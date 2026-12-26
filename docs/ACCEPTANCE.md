@@ -183,6 +183,69 @@ $ grep -c 'PRIVATE_SECRET_92831' /tmp/mgs_p5_final_5.jsonl
 
 `--wall-clock` 使用 `ParallelDecisionSource` 真并发发出，第 1 回合通信阶段 3 条 `AIRequestDispatched` 的 `dispatched_at_ms` 一致（差 0ms < 2000ms）；默认 VirtualClock 模式保证同 seed 日志哈希可重复。
 
+## P6 已覆盖（自动化，断网）
+
+命令：`cargo test --workspace --offline`（AI 5 + Core 19 单元 + Core 13 集成 + Engine P3 12 + Engine P4 3 + Engine P5 9 + Engine P6 6 = **67 passed，0 failed，0 warning**）。
+
+| 项 | 对应自动化测试 | 状态 |
+|---|---|---|
+| 15（存档关闭后仍存在并继续读取） | `p6_acceptance_15_save_roundtrip`（双槽轮换、无 .tmp 残留、首字段 schema_version、单文件资产状态、快照重建与 `--resume` 空跑不改判） | 已通过 |
+| 39（旧世界使用开局锁定的数据版本） | `p6_acceptance_39_world_data_version_lock`（只改价格不改版本字符串亦检出 `snapshot_hash` 变化并拒绝加载，禁止自动套用最新版） | 已通过 |
+| 41（双槽写入校验与损坏恢复） | `p6_acceptance_41_save_slot_recovery`（半截 JSON / 校验和篡改均给出坏文件、错误类型与可恢复槽位；`recover_slot` 只改 manifest 不覆盖唯一有效备份） | 已通过 |
+| 51（濒死弹窗强杀重启、游标续算与决策幂等） | `p6_acceptance_51_resume_idempotent`（两人同回合濒死、首弹干预后 `CrashAfterSave`，重启从 `AwaitingIntervention` + `pending_prompts` + `resolve_cursor` 续跑；HP/神力/干预次数不重复变化，重复 `decision_id` 写 `DuplicateDecisionIgnored`） | 已通过 |
+| 12.1 加载校验顺序与日志截断 | `p6_load_validation_order_and_log_tail_truncated`（schema_version → manifest → 校验和 → save_seq → phase 枚举；`LogTailTruncated` 记录截断行数与最大 save_seq，状态重建只读存档） | 已通过 |
+| 12.1 resolve 游标追加写盘 | `p6_resolve_cursor_checkpoint_per_action`（每次落盘 save_seq +1、槽严格轮换、写入次数覆盖游标追加） | 已通过 |
+
+CLI 实跑原始输出（Linux 断网；带 `--save-dir` 时每次落盘按 12.1 使 save_seq +1，故日志哈希与 P5 无落盘模式不同；同 seed 存档 + 同 fixture 续跑哈希一致）：
+
+```text
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir /tmp/mgs_p6_save --out /tmp/mgs_p6_5.jsonl
+world_id=W01 seed=5 provider=fixture
+round=4 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=82 log_sha256=08c82c10f37a1f81b5466a66ea1ccbdad1d4f09e96cfbd8c65d56c2c82109922
+logical_calls=15 request_attempts=26 rejected_actions=0
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+save_dir=/tmp/mgs_p6_save save_writes=36 active_slot=slot_B save_seq=37
+log_file=/tmp/mgs_p6_5.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir /tmp/mgs_p6_save --resume --out /tmp/mgs_p6_resume.jsonl
+world_id=W01 seed=5 provider=fixture
+round=4 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=82 log_sha256=08c82c10f37a1f81b5466a66ea1ccbdad1d4f09e96cfbd8c65d56c2c82109922
+logical_calls=15 request_attempts=26 rejected_actions=0
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+save_dir=/tmp/mgs_p6_save save_writes=0 active_slot=none save_seq=0
+log_file=/tmp/mgs_p6_resume.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 42 --provider fixture --save-dir /tmp/mgs_p6_save42 --out /tmp/mgs_p6_42.jsonl
+world_id=W01 seed=42 provider=fixture
+round=12 phase=world_end
+world_end_reason=round_limit_reached
+dropped_reasons=[]
+events=207 log_sha256=3283fd4267ff7906d495b5332b6f2e30fbc93df59710eff2bbb0694f6961e1ee
+logical_calls=39 request_attempts=74 rejected_actions=4
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+save_dir=/tmp/mgs_p6_save42 save_writes=106 active_slot=slot_B save_seq=107
+log_file=/tmp/mgs_p6_42.jsonl
+
+$ ls -1 /tmp/mgs_p6_save
+events.jsonl
+manifest.json
+review.jsonl
+slot_A.json
+slot_B.json
+
+$ grep -c PRIVATE_SECRET_92831 /tmp/mgs_p6_5.jsonl
+0
+```
+
 ## 验收 2 状态
 
 - 底层命令 `cargo run --offline -p maingodspace-engine -- --world W01 --seed 42 --provider fixture` 已在 Linux 实跑通过。
@@ -190,4 +253,4 @@ $ grep -c 'PRIVATE_SECRET_92831' /tmp/mgs_p5_final_5.jsonl
 
 ## 后续阶段
 
-P6–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+P7–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
