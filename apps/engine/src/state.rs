@@ -1,0 +1,361 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! Engine 运行时状态、效果执行与结束判定（规格 3.4 / 3.5 / 5.4 / 12.1 / 12.2）。
+//! 所有客观状态变化只由本模块依据 Core 规则执行，AI 文本不能改写状态。
+
+use std::collections::BTreeMap;
+
+use maingodspace_core::damage::{apply_damage, apply_heal};
+use maingodspace_core::model::{
+    CharacterCard, Clocks, Constants, Phase, Rules, SaveSnapshot, Treasury, WorldData,
+};
+use serde_json::Value;
+
+use crate::events::EventBuilder;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorldEndRecord {
+    pub reason: String,
+    pub dropped_reasons: Vec<String>,
+    pub round: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct EngineState {
+    pub constants: Constants,
+    pub rules: Rules,
+    pub world: WorldData,
+    pub characters: Vec<CharacterCard>,
+    pub scene_by_character: BTreeMap<String, String>,
+    pub facts: BTreeMap<String, Value>,
+    pub inventory: BTreeMap<String, Vec<String>>,
+    pub clues: BTreeMap<String, Vec<String>>,
+    pub phase: Phase,
+    pub round: u32,
+    pub save_seq: u64,
+    pub treasury: Treasury,
+    pub interventions_used: u32,
+    pub resolve_cursor: Vec<String>,
+    pub pending_prompts: Vec<String>,
+    pub handled_decision_ids: Vec<String>,
+    pub objectives_completed: Vec<String>,
+    pub objectives_impossible: bool,
+    pub player_aborted: bool,
+    pub world_ended: Option<WorldEndRecord>,
+    pub logical_calls: u32,
+    pub request_attempts: u32,
+    pub ai_clock_remaining: f64,
+    pub intervention_clock_remaining: f64,
+    pub consecutive_invalid_actions: BTreeMap<String, u32>,
+}
+
+impl EngineState {
+    pub fn new(constants: Constants, rules: Rules, world: WorldData, characters: Vec<CharacterCard>) -> Self {
+        let mut scene_by_character = BTreeMap::new();
+        let mut inventory = BTreeMap::new();
+        let mut clues = BTreeMap::new();
+        for c in &characters {
+            scene_by_character.insert(c.id.clone(), world.starting_scene_id.clone());
+            inventory.insert(c.id.clone(), Vec::new());
+            clues.insert(c.id.clone(), Vec::new());
+        }
+        let mut facts = BTreeMap::new();
+        for scene in &world.scenes {
+            for fact in &scene.facts {
+                facts.insert(format!("{}:{}", scene.scene_id, fact.fact_id), fact.initial_value.clone());
+            }
+        }
+        let initial_balance = constants.treasury.initial_balance;
+        let budget = (f64::from(initial_balance) * constants.treasury.run_budget_ratio).floor() as i32;
+        let intervention_clock = f64::from(constants.intervention_clock.prompt_timeout_seconds);
+        let ai_clock = f64::from(constants.ai_budget.round_deadline_seconds);
+        Self {
+            constants,
+            rules,
+            world,
+            characters,
+            scene_by_character,
+            facts,
+            inventory,
+            clues,
+            phase: Phase::Broadcast,
+            round: 1,
+            save_seq: 1,
+            treasury: Treasury { vault_balance: initial_balance, run_available: budget, run_spent: 0 },
+            interventions_used: 0,
+            resolve_cursor: Vec::new(),
+            pending_prompts: Vec::new(),
+            handled_decision_ids: Vec::new(),
+            objectives_completed: Vec::new(),
+            objectives_impossible: false,
+            player_aborted: false,
+            world_ended: None,
+            logical_calls: 0,
+            request_attempts: 0,
+            ai_clock_remaining: ai_clock,
+            intervention_clock_remaining: intervention_clock,
+            consecutive_invalid_actions: BTreeMap::new(),
+        }
+    }
+
+    pub fn scene(&self, character_id: &str) -> &maingodspace_core::model::Scene {
+        let scene_id = self.scene_by_character.get(character_id).map(String::as_str).unwrap_or("");
+        self.world.scenes.iter().find(|s| s.scene_id == scene_id)
+            .unwrap_or_else(|| &self.world.scenes[0])
+    }
+
+    pub fn character(&self, character_id: &str) -> Option<&CharacterCard> {
+        self.characters.iter().find(|c| c.id == character_id)
+    }
+
+    pub fn character_mut(&mut self, character_id: &str) -> Option<&mut CharacterCard> {
+        self.characters.iter_mut().find(|c| c.id == character_id)
+    }
+
+    pub fn alive_character_ids(&self) -> Vec<String> {
+        self.characters.iter().filter(|c| c.alive).map(|c| c.id.clone()).collect()
+    }
+
+    pub fn fact_value(&self, scene_id: &str, fact_type: &str) -> Option<&Value> {
+        let scene = self.world.scenes.iter().find(|s| s.scene_id == scene_id)?;
+        let fact = scene.facts.iter().find(|f| f.fact_type == fact_type)?;
+        self.facts.get(&format!("{}:{}", scene_id, fact.fact_id))
+    }
+
+    /// 3.4 phase 转移合法性（验收 45）：world_end 之后不得再进入任何阶段。
+    pub fn set_phase(&mut self, next: Phase) -> Result<(), String> {
+        if self.world_ended.is_some() {
+            return Err("world_end 已锁存，不得再改变 phase".into());
+        }
+        let allowed = self.rules.phase_transitions.get(self.phase.as_str());
+        if !allowed.is_some_and(|list| list.contains(&next.as_str().to_string())) {
+            return Err(format!("非法 phase 转移：{} → {}", self.phase.as_str(), next.as_str()));
+        }
+        self.phase = next;
+        Ok(())
+    }
+
+    /// 按 3.5 优先级判定世界结束；只取第一条命中，其余写入 dropped_reasons。
+    pub fn decide_world_end(&self) -> Option<(String, Vec<String>)> {
+        let mut candidates: Vec<String> = Vec::new();
+        if self.player_aborted {
+            candidates.push("player_aborted".into());
+        }
+        if self.characters.iter().all(|c| !c.alive) && !self.characters.is_empty() {
+            candidates.push("all_dead".into());
+        }
+        if self.objectives_impossible
+            && self.world.ending_conditions.get("world_failed").is_some() {
+            candidates.push("world_failed".into());
+        }
+        if self.world.ending_conditions.get("world_cleared").is_some_and(|conds| {
+            conds.iter().any(|c| c.strip_prefix("objective:").is_some_and(|id| self.objectives_completed.iter().any(|o| o == id)))
+        }) {
+            candidates.push("world_cleared".into());
+        }
+        if self.round >= self.world.max_rounds {
+            candidates.push("round_limit_reached".into());
+        }
+        let priority = &self.rules.world_end_priority;
+        candidates.sort_by_key(|c| priority.iter().position(|p| p == c).unwrap_or(usize::MAX));
+        candidates.dedup();
+        candidates.first().map(|reason| (reason.clone(), candidates[1..].to_vec()))
+    }
+
+    /// 3.5 判定时点：resolve 全部完成且 pending_prompts / resolve_cursor 清空后只判一次。
+    pub fn lock_world_end(&mut self) {
+        if self.world_ended.is_some() {
+            return;
+        }
+        if !self.pending_prompts.is_empty() || !self.resolve_cursor.is_empty() {
+            return;
+        }
+        if let Some((reason, dropped_reasons)) = self.decide_world_end() {
+            self.world_ended = Some(WorldEndRecord { reason, dropped_reasons, round: self.round });
+            self.phase = Phase::WorldEnd;
+            self.resolve_cursor.clear();
+        }
+    }
+
+    /// 根据程序可解释的状态推导目标完成（验收 5 / 54）：
+    /// O01「找到离开旧站的可验证路径」须取得库房内 I05（含出口标识）；
+    /// O02「至少一名角色带回可交易情报」由大厅平面图线索 c03 或 I05 满足。
+    pub fn refresh_objectives(&mut self) {
+        if self.clues.values().any(|v| v.iter().any(|c| c == "c03"))
+            && !self.objectives_completed.contains(&"O02".to_string()) {
+            self.objectives_completed.push("O02".into());
+        }
+        if self.inventory.values().any(|v| v.iter().any(|i| i == "I05")) {
+            for obj in ["O01", "O02"] {
+                if !self.objectives_completed.contains(&obj.to_string()) {
+                    self.objectives_completed.push(obj.into());
+                }
+            }
+        }
+    }
+
+    /// 执行数据定义的成功/失败效果；任何无合法来源的物品或不可变事实一律拒绝并留痕。
+    pub fn apply_effect(
+        &mut self,
+        effect: &str,
+        actor: &str,
+        events: &mut EventBuilder,
+        correlation_id: &str,
+    ) -> Vec<String> {
+        let mut errs = Vec::new();
+        let scene_id = self.scene_by_character.get(actor).cloned().unwrap_or_default();
+        let mut new_scene: Option<String> = None;
+        if let Some(to) = effect.strip_prefix("scene:") {
+            let scene = self.scene(&actor);
+            let legal = scene.exits.iter().any(|e| e.to_scene_id == to && !e.locked)
+                && self.world.scenes.iter().any(|s| s.scene_id == to);
+            if legal {
+                new_scene = Some(to.to_string());
+            } else {
+                errs.push(format!("效果 {} 被拒：转场未在数据中定义或已锁定", effect));
+            }
+        } else if let Some(spec) = effect.strip_prefix("fact:") {
+            let (fact_type, value) = spec.split_once('=').unwrap_or((spec, ""));
+            let parsed: Value = match value {
+                "true" => Value::Bool(true),
+                "false" => Value::Bool(false),
+                _ => value.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::String(value.to_string())),
+            };
+            let found = self.world.scenes.iter().find(|s| s.scene_id == scene_id)
+                .and_then(|s| s.facts.iter().find(|f| f.fact_type == fact_type));
+            match found {
+                Some(f) if f.mutable
+                    && (f.visible_to.iter().any(|v| v == "all" || v == actor)
+                        || f.discovered_by.iter().any(|d| d == actor))
+                    && f.allowed_values.contains(&parsed) => {
+                    self.facts.insert(format!("{}:{}", scene_id, f.fact_id), parsed.clone());
+                    events.push("WorldFactChanged", Some(actor), None,
+                        serde_json::json!({"scene_id": scene_id, "fact_id": f.fact_id, "fact_type": fact_type, "new": parsed}),
+                        "public", "program", self.round, correlation_id, self.save_seq);
+                    // 事实解锁（"unlocked" / true）同步解锁当前场景的锁定出口，供同回合后续行动动态重验。
+                    if parsed == Value::String("unlocked".into()) || parsed == Value::Bool(true) {
+                        let mut opened = Vec::new();
+                        if let Some(scene) = self.world.scenes.iter_mut().find(|s| s.scene_id == scene_id) {
+                            for exit in &mut scene.exits {
+                                if exit.locked {
+                                    exit.locked = false;
+                                    opened.push(exit.to_scene_id.clone());
+                                }
+                            }
+                        }
+                        for to in opened {
+                            events.push("WorldAdvanced", Some(actor), None,
+                                serde_json::json!({"exit_unlocked": to}),
+                                "public", "program", self.round, correlation_id, self.save_seq);
+                        }
+                    }
+                }
+                _ => errs.push(format!("效果 {} 被拒：事实不存在、不可变或值不在允许集合", effect)),
+            }
+        } else if let Some(item_id) = effect.strip_prefix("item_granted:") {
+            let allowed = self.world.rewards.get("items").and_then(|v| v.as_array())
+                .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(item_id)));
+            if allowed {
+                let inv = self.inventory.entry(actor.to_string()).or_default();
+                if !inv.iter().any(|i| i == item_id) {
+                    inv.push(item_id.to_string());
+                    events.push("ItemGranted", Some(actor), None,
+                        serde_json::json!({"item_id": item_id, "source": "scene_action"}),
+                        "public", "program", self.round, correlation_id, self.save_seq);
+                }
+            } else {
+                errs.push(format!("效果 {} 被拒：物品未在数据表定义，AI 不得凭空生成物品", effect));
+            }
+        } else if let Some(clue_id) = effect.strip_prefix("gain_clue:") {
+            let clues = self.clues.entry(actor.to_string()).or_default();
+            if !clues.iter().any(|c| c == clue_id) {
+                clues.push(clue_id.to_string());
+            }
+            events.push("WorldFactChanged", Some(actor), None,
+                serde_json::json!({"clue_id": clue_id, "scope": "discovered"}),
+                "public", "program", self.round, correlation_id, self.save_seq);
+        } else if let Some(amount) = effect.strip_prefix("damage:") {
+            if let Ok(dmg) = amount.parse::<i32>() {
+                let (round, save_seq) = (self.round, self.save_seq);
+                if let Some(c) = self.character_mut(actor) {
+                    let (new_hp, died) = apply_damage(c.status.hp, dmg);
+                    c.status.hp = new_hp;
+                    events.push("DamageApplied", Some(actor), None,
+                        serde_json::json!({"amount": dmg, "hp_after": new_hp}),
+                        "public", "program", round, correlation_id, save_seq);
+                    if died {
+                        c.alive = false;
+                        events.push("CharacterDied", Some(actor), None,
+                            serde_json::json!({"cause": "damage"}),
+                            "public", "program", round, correlation_id, save_seq);
+                    }
+                }
+            } else {
+                errs.push(format!("效果 {} 伤害数值非法", effect));
+            }
+        } else if let Some(amount) = effect.strip_prefix("heal:") {
+            if let Ok(amt) = amount.parse::<i32>() {
+                let (round, save_seq) = (self.round, self.save_seq);
+                if let Some(c) = self.character_mut(actor) {
+                    c.status.hp = apply_heal(c.status.hp, c.status.max_hp, amt);
+                    let hp_after = c.status.hp;
+                    events.push("WorldAdvanced", Some(actor), None,
+                        serde_json::json!({"heal": amt, "hp_after": hp_after}),
+                        "public", "program", round, correlation_id, save_seq);
+                }
+            }
+        } else if matches!(effect, "reveal_visible_information" | "noise_alert" | "no_clue" | "no_item") {
+            events.push("WorldAdvanced", Some(actor), None,
+                serde_json::json!({"effect": effect}),
+                "public", "program", self.round, correlation_id, self.save_seq);
+        } else {
+            errs.push(format!("效果 {} 未在数据规则中定义，拒绝执行", effect));
+        }
+        if let Some(to) = new_scene {
+            self.scene_by_character.insert(actor.to_string(), to.clone());
+            events.push("WorldAdvanced", Some(actor), None,
+                serde_json::json!({"scene_from": scene_id, "scene_to": to}),
+                "public", "program", self.round, correlation_id, self.save_seq);
+        }
+        self.refresh_objectives();
+        errs
+    }
+
+    /// 12.1 单文件存档快照：所有可变资产状态与三个续跑字段在同一份快照内。
+    pub fn to_snapshot(&self) -> SaveSnapshot {
+        SaveSnapshot {
+            schema_version: 1,
+            save_seq: self.save_seq,
+            phase: self.phase,
+            round: self.round,
+            world_id: self.world.world_id.clone(),
+            seed: None,
+            resolve_cursor: self.resolve_cursor.clone(),
+            pending_prompts: self.pending_prompts.clone(),
+            handled_decision_ids: self.handled_decision_ids.clone(),
+            characters: self.characters.clone(),
+            treasury: self.treasury.clone(),
+            interventions: serde_json::json!({"used": self.interventions_used}),
+            permanent_growth: serde_json::json!({}),
+            memory_bodies: vec![],
+            inheritance_records: vec![],
+            progress: serde_json::json!({
+                "logical_calls": self.logical_calls,
+                "request_attempts": self.request_attempts,
+                "objectives_completed": self.objectives_completed,
+                "scene_by_character": self.scene_by_character,
+                "facts": self.facts,
+                "inventory": self.inventory,
+                "clues": self.clues
+            }),
+            data_version_lock: serde_json::json!({
+                "world_data_version": self.world.world_data_version,
+                "rules_version": self.rules.rules_version,
+                "constants_version": self.constants.constants_version
+            }),
+            clocks: Clocks {
+                intervention_clock_remaining: Some(self.intervention_clock_remaining),
+                ai_clock_remaining: Some(self.ai_clock_remaining),
+            },
+        }
+    }
+}
