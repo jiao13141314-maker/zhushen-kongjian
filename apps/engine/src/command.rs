@@ -4,9 +4,10 @@
 
 use std::collections::BTreeMap;
 
-use maingodspace_core::model::{ActionDef, EventEntry};
+use maingodspace_core::model::{ActionDef, EventEntry, Severity};
 use serde_json::Value;
 
+use crate::schedule::{DispatchResult, RequestClock};
 use crate::state::EngineState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -66,19 +67,135 @@ pub enum ScriptPayload {
     Skip,
 }
 
+/// 7.2 结构化私聊投递：记录原发送者，便于回应校验与「已读未回应」留痕。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReceivedPrivate {
+    pub from_character_id: String,
+    pub body: String,
+}
+
 pub struct RoleContext<'a> {
     pub state: &'a EngineState,
     pub character_id: &'a str,
     pub call_type: CallType,
     pub call_seq: u32,
+    /// 仅本角色参与的私聊原文（7.2 / 7.3），第三方上下文绝不出现。
     pub received_private: Vec<&'a str>,
     /// 已固化的公开事件（供 AI 网关按 6.1 裁剪；私聊正文不在其中）。
     pub public_events: Vec<&'a EventEntry>,
 }
 
 /// 决策源接口：P3 使用确定性 fixture 脚本，P4 接入 packages/ai 的 live / fixture 双 provider。
+/// P5 增加 decide_batch：阶段内所有角色请求并发发出，默认实现保持串行兼容。
 pub trait DecisionSource {
     fn decide(&mut self, ctx: &RoleContext<'_>) -> Result<ScriptPayload, String>;
+
+    fn decide_batch(
+        &mut self,
+        contexts: &[RoleContext<'_>],
+        clock: &dyn RequestClock,
+    ) -> Vec<DispatchResult> {
+        contexts
+            .iter()
+            .map(|ctx| {
+                let dispatched_at_ms = clock.now_ms();
+                let outcome = self.decide(ctx);
+                let arrived_at_ms = clock.now_ms();
+                DispatchResult {
+                    role_id: ctx.character_id.to_string(),
+                    call_seq: ctx.call_seq,
+                    request_id: format!(
+                        "req-r{}-{}-{}-s{}",
+                        ctx.state.round,
+                        ctx.call_type.as_str(),
+                        ctx.character_id,
+                        ctx.call_seq
+                    ),
+                    outcome,
+                    dispatched_at_ms,
+                    arrived_at_ms,
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    timed_out: false,
+                }
+            })
+            .collect()
+    }
+}
+
+/// 4.1.2 / 9.2 / 验收 35：absolute 底线强校验结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BoundaryDecision {
+    Allow,
+    /// 例外按配置生效，必须写入日志（调用方负责写 BoundaryViolation）。
+    AllowByException { boundary_id: String, exception: String },
+    Reject { boundary_id: String, reason: String },
+}
+
+/// 4.1.2 / 9.2 / 验收 35：absolute 底线强校验（仅硬拦截 absolute，strong/soft 留给 AI 权衡）。
+/// 基于结构化字段与动作标签，不做自然语言模糊匹配。
+pub fn validate_boundary(state: &EngineState, actor: &str, action: &ActionDef) -> BoundaryDecision {
+    let character = match state.character(actor) {
+        Some(c) => c,
+        None => return BoundaryDecision::Allow,
+    };
+    for boundary in &character.boundaries {
+        if boundary.severity != Severity::Absolute || boundary.forbidden_action != action.action_id {
+            continue;
+        }
+        if boundary_exception_applies(state, actor, boundary.exception.as_deref()) {
+            return BoundaryDecision::AllowByException {
+                boundary_id: boundary.boundary_id.clone(),
+                exception: boundary.exception.clone().unwrap_or_default(),
+            };
+        }
+        if boundary_trigger_applies(state, actor, &boundary.trigger) {
+            return BoundaryDecision::Reject {
+                boundary_id: boundary.boundary_id.clone(),
+                reason: boundary.refusal_behavior.clone(),
+            };
+        }
+    }
+    BoundaryDecision::Allow
+}
+
+/// trigger 的声明式判定：只认结构化场景事实/动作标签，不解析自由文本长段。
+fn boundary_trigger_applies(state: &EngineState, actor: &str, trigger: &str) -> bool {
+    if trigger.contains("forbidden_sign") {
+        let scene = state.scene(actor);
+        return scene.facts.iter().any(|f| {
+            f.fact_type == "forbidden_sign"
+                && state.fact_value(&scene.scene_id, &f.fact_type)
+                    == Some(&Value::Bool(true))
+        });
+    }
+    // 触发条件直接绑定 forbidden_action 时，动作 ID 命中即触发。
+    trigger.contains("禁止入内") || trigger.contains("forbidden_action")
+}
+
+/// exception 按配置生效并留痕（由调用方写 BoundaryViolation 事件）。
+fn boundary_exception_applies(
+    state: &EngineState,
+    actor: &str,
+    exception: Option<&str>,
+) -> bool {
+    let Some(exception) = exception else { return false };
+    if exception.contains("all_alive") {
+        return state.alive_character_ids().len() == state.characters.len();
+    }
+    if let Some(fact) = exception.strip_prefix("fact:") {
+        let scene = state.scene(actor);
+        let (fact_id, expected) = fact.split_once('=').unwrap_or((fact, "true"));
+        let expected_value = if expected == "true" {
+            Value::Bool(true)
+        } else if expected == "false" {
+            Value::Bool(false)
+        } else {
+            Value::String(expected.to_string())
+        };
+        return state.fact_value(&scene.scene_id, fact_id) == Some(&expected_value);
+    }
+    false
 }
 
 /// 按 (round, character_id, call_type, call_seq) 精确索引的确定性决策源。
@@ -271,22 +388,33 @@ pub fn default_w01_script() -> FixtureDecisionSource {
     src.insert(1, "R03", CallType::PrivateReply, 0, ScriptPayload::Reply(Some(ReplyIntent {
         character_id: "R03".into(), to_character_id: "R02".into(), body: "收到，我先观察一下".into(),
     })));
-    src.insert(1, "R01", CallType::Action, 0, act("R01", "survey_room", "我勘查平面图与售票窗口"));
+    src.insert(1, "R01", CallType::Action, 0, act("R01", "move_to_corridor", "我穿过铁门前往走廊"));
     src.insert(1, "R02", CallType::Action, 0, act("R02", "move_to_corridor", "我穿过铁门前往走廊"));
     src.insert(1, "R03", CallType::Action, 0, act("R03", "move_to_corridor", "我跟着穿过铁门前往走廊"));
 
-    // 第 2 回合：R02 撬门（acquire 优先）→ R03 在同一回合随后进入库房（动态前置条件重验）。
-    src.insert(2, "R01", CallType::Action, 0, act("R01", "move_to_corridor", "我前往走廊"));
+    // 第 2 回合：R02 撬门（acquire 优先）→ R01 在同一回合随后进入库房（动态前置条件重验）。
+    // R03 的 absolute 底线 R03-B01 禁止进入 forbidden_sign 区域，因此由 R01 进入库房。
+    src.insert(2, "R01", CallType::Action, 0, act("R01", "enter_forbidden_area", "我进入禁止入内区域"));
     src.insert(2, "R02", CallType::Action, 0, act("R02", "force_door", "我撬开库房门，我成功打开了门"));
-    src.insert(2, "R03", CallType::Action, 0, act("R03", "enter_forbidden_area", "我进入禁止入内区域"));
+    src.insert(2, "R03", CallType::Action, 0, act("R03", "wait", "我守住走廊并提醒同伴"));
 
-    // 第 3 回合：若门已开，R03 进入库房后取走对讲机；否则留在走廊等待。
+    // 第 3～4 回合：R02 进入库房；R01 已在库房，负责取走对讲机。
     src.insert(3, "R01", CallType::Action, 0, act("R01", "wait", "我守住走廊"));
-    src.insert(3, "R02", CallType::Action, 0, act("R02", "wait", "我观察警示灯"));
-    src.insert(3, "R03", CallType::Action, 0, act("R03", "take_radio", "我取走对讲机"));
+    src.insert(3, "R02", CallType::Action, 0, act("R02", "enter_forbidden_area", "我进入库房"));
+    src.insert(3, "R03", CallType::Action, 0, act("R03", "wait", "我守住走廊"));
+    src.insert(4, "R01", CallType::Action, 0, act("R01", "take_radio", "我取走对讲机"));
+    src.insert(4, "R02", CallType::Action, 0, act("R02", "wait", "我守住库房"));
+    src.insert(4, "R03", CallType::Action, 0, act("R03", "wait", "我守住走廊"));
+
+    // 第 5～7 回合：取物检定失败时继续尝试，成功即世界结束（不会进入后续回合）。
+    for round in 5..=7 {
+        src.insert(round, "R01", CallType::Action, 0, act("R01", "take_radio", "我再次寻找对讲机"));
+        src.insert(round, "R02", CallType::Action, 0, act("R02", "wait", "我守住库房"));
+        src.insert(round, "R03", CallType::Action, 0, act("R03", "wait", "我守住走廊"));
+    }
 
     // 其余回合全部等待，保证完整跑完 max_rounds 且不产生 fixture_miss 噪声。
-    for round in 4..=12 {
+    for round in 8..=12 {
         for role in ["R01", "R02", "R03"] {
             src.insert(round, role, CallType::Action, 0, act(role, "wait", "我保持警戒并等待"));
         }
