@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 maingodspace-core = { path = "../../packages/core" }
+maingodspace-ai = { path = "../../packages/ai" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
