@@ -1,8 +1,83 @@
 // Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
-// P1 只建立桌面壳骨架，不实现 UI 与业务逻辑（规格 17 / 14.6）。
+//! Tauri 2 原生入口：桌面端直接链接 maingodspace-engine，
+//! 与 Engine 同进程直连，不另起子进程、不走本地回环服务（验收 27）；
+//! UI 只调用合法 Engine 接口（验收 17）。
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod session;
+
+use maingodspace_engine::intervention::InterventionChoice;
+use maingodspace_engine::player_intervention::{PlayerCommand, UiView};
+use maingodspace_engine::CommandOutcome;
+use session::{SessionState, StartOptions, SubmitOutcome};
+use tauri::{Manager, State};
+
+#[tauri::command]
+fn start_session(state: State<'_, SessionState>, options: StartOptions) -> Result<(), String> {
+    state.start(options)
+}
+
+/// 只读投影：全部数值来自 Engine 落盘快照与复盘日志。
+#[tauri::command]
+fn ui_view(state: State<'_, SessionState>) -> Result<UiView, String> {
+    state.ui_view()
+}
+
+/// 提交干预意图，由 Engine 在阶段边界统一裁定、扣费并落盘。
+#[tauri::command]
+fn submit_command(
+    state: State<'_, SessionState>,
+    command: PlayerCommand,
+) -> Result<SubmitOutcome, String> {
+    state.submit_command(command)
+}
+
+/// 免死弹窗只接受「干预」与「不干预」两种明确选择。
+#[tauri::command]
+fn submit_death_choice(
+    state: State<'_, SessionState>,
+    decision_id: String,
+    character_id: String,
+    choice: InterventionChoice,
+) -> Result<SubmitOutcome, String> {
+    state.submit_death_choice(decision_id, character_id, choice)
+}
+
+#[tauri::command]
+fn recent_outcomes(state: State<'_, SessionState>) -> Vec<CommandOutcome> {
+    state.recent_outcomes()
+}
+
+#[tauri::command]
+fn last_error(state: State<'_, SessionState>) -> Option<String> {
+    state.last_error()
+}
+
+/// 9.5 正常关闭窗口：保存 awaiting_intervention 与剩余倒计时。
+#[tauri::command]
+fn save_remaining_clock(state: State<'_, SessionState>) -> Result<(), String> {
+    state.save_remaining_clock()
+}
+
 fn main() {
-    // P7 接入 apps/engine 库：桌面端直接链接 Engine，不起第二个进程、不走 localhost。
-    println!("MainGodSpace desktop shell skeleton (P1; UI not implemented)");
+    tauri::Builder::default()
+        .manage(SessionState::default())
+        .invoke_handler(tauri::generate_handler![
+            start_session,
+            ui_view,
+            submit_command,
+            submit_death_choice,
+            recent_outcomes,
+            last_error,
+            save_remaining_clock,
+        ])
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                if let Some(state) = window.try_state::<SessionState>() {
+                    let _ = state.save_remaining_clock();
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("启动主神空间桌面端失败");
 }
