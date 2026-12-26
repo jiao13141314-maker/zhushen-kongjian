@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use maingodspace_core::model::ActionDef;
+use maingodspace_core::model::{ActionDef, EventEntry};
 use serde_json::Value;
 
 use crate::state::EngineState;
@@ -72,6 +72,8 @@ pub struct RoleContext<'a> {
     pub call_type: CallType,
     pub call_seq: u32,
     pub received_private: Vec<&'a str>,
+    /// 已固化的公开事件（供 AI 网关按 6.1 裁剪；私聊正文不在其中）。
+    pub public_events: Vec<&'a EventEntry>,
 }
 
 /// 决策源接口：P3 使用确定性 fixture 脚本，P4 接入 packages/ai 的 live / fixture 双 provider。
