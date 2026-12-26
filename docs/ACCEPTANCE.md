@@ -120,6 +120,69 @@ refixture 失败：必须同时显式传入 --from-live 与 --confirm 才会重�
 rc=2
 ```
 
+## P5 已覆盖（自动化，断网）
+
+命令：`cargo test --workspace --offline`（AI 5 集成测试 + Core 19 单元测试 + Core 13 集成测试 + Engine P3 12 集成测试 + Engine P4 3 集成测试 + Engine P5 9 集成测试 = **61 passed，0 failed，0 warning**）。
+
+| 项 | 对应自动化测试 | 状态 |
+|---|---|---|
+| 8（私聊正文只对双方和主神复盘可见） | `p5_acceptance_8_private_body_only_visible_to_participants_and_review`（公开日志 / 第三方 / 已读未回应审计隔离，双方与复盘可见） | 已通过 |
+| 13（单角色 API 报错不影响其他角色） | `p5_acceptance_13_single_provider_error_isolated_from_other_roles`（`ParallelDecisionSource` 注入 provider 500） | 已通过 |
+| 24（3 路并发发出、时间戳差 < 2 秒、整回合 ≤ 90 秒） | `p5_acceptance_24_three_roles_dispatched_concurrently_within_90s`（Condvar 三路同步屏障 + `WallClock` 实测） | 已通过 |
+| 29（私聊回应最多一次、最多两条消息） | `p5_acceptance_29_private_reply_at_most_once_and_no_third_message`（单聊一问一答、多条私聊只回应 1 条、其余已读未回应不通知发送方、非法回应写 `CommunicationRejected`） | 已通过 |
+| 30（三类调用预算与未触发回应不虚增） | `p5_acceptance_30_call_budget_covers_three_stages_without_phantom_reply_calls` | 已通过 |
+| 31（90 秒截止取消未完成请求、已完成提交不重复） | `p5_acceptance_31_round_deadline_cancels_pending_without_duplicate_submission` | 已通过 |
+| 35（absolute 底线强校验，strong/soft 保留权衡，exception 留痕） | `p5_acceptance_35_absolute_boundary_enforced_with_replacement_and_exception_log`（`BoundaryViolation`、一次替代行动、`exception_applied` 留痕、strong 不硬拦） | 已通过 |
+| 52（并发预占不超上限、迟到丢弃写 `AIRequestLate`） | `p5_acceptance_52_concurrent_reservation_and_late_response_drop`（3 路迟到 36s 响应，超 1 秒，计入 token 但不改状态、不计 `logical_calls`） | 已通过 |
+| 53（token 硬顶降级、null 不误触发） | `p5_acceptance_53_token_hard_cap_degrades_and_null_never_triggers`（输入 3000 / 输出 800 触顶，默认 null 正常跑通） | 已通过 |
+
+P2 行内依赖 Engine 运行时的回填：
+
+- 42（Engine 实际超时收尾）：`run_call_stage` 每轮按阶段/整回合截止取消未完成请求并写 `AIRequestTimedOut` / `AIRequestCancelled`，由 P5 验收 31 与 52 覆盖。
+- 44（Engine 实际并发预占）：请求发出前一次性原子预占 `request_attempts`，由 P5 验收 30 与 52 覆盖。
+
+CLI 实跑原始输出（P5 实现后 Linux 断网；默认脚本按 R03 absolute 底线调整，见 `docs/DECISIONS.md` D-003）：
+
+```text
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out /tmp/mgs_p5_final_5.jsonl
+world_id=W01 seed=5 provider=fixture
+round=4 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=82 log_sha256=04d52fcca0ca4b1e4fbc8f377c9e2d3132e8dab6209015fa0f9ecb8752e8c054
+logical_calls=15 request_attempts=26 rejected_actions=0
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+log_file=/tmp/mgs_p5_final_5.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 42 --provider fixture --out /tmp/mgs_p5_final_42.jsonl
+world_id=W01 seed=42 provider=fixture
+round=12 phase=world_end
+world_end_reason=round_limit_reached
+dropped_reasons=[]
+events=207 log_sha256=9c4eff63b50c034bf136f5e05a2f79055ed227efbd3b1aeb8bc69bcf2c3a81c5
+logical_calls=39 request_attempts=74 rejected_actions=4
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+log_file=/tmp/mgs_p5_final_42.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --wall-clock --out /tmp/mgs_p5_wall.jsonl
+world_id=W01 seed=5 provider=fixture
+round=4 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=82 log_sha256=ee3158e144eae75df479f14698fb91beb1cf5f6be7c7adef0ba7abbee5fc563d
+logical_calls=15 request_attempts=26 rejected_actions=0
+input_tokens=0 output_tokens=0 late_drops=0 timed_out=0 cancelled=0
+max_dispatch_span_ms=0
+log_file=/tmp/mgs_p5_wall.jsonl
+
+$ grep -c 'PRIVATE_SECRET_92831' /tmp/mgs_p5_final_5.jsonl
+0
+```
+
+`--wall-clock` 使用 `ParallelDecisionSource` 真并发发出，第 1 回合通信阶段 3 条 `AIRequestDispatched` 的 `dispatched_at_ms` 一致（差 0ms < 2000ms）；默认 VirtualClock 模式保证同 seed 日志哈希可重复。
+
 ## 验收 2 状态
 
 - 底层命令 `cargo run --offline -p maingodspace-engine -- --world W01 --seed 42 --provider fixture` 已在 Linux 实跑通过。
@@ -127,4 +190,4 @@ rc=2
 
 ## 后续阶段
 
-P5–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+P6–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
