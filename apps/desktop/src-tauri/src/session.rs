@@ -1,0 +1,303 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! 桌面会话：直接链接 maingodspace-engine，不另起进程、不走 localhost（验收 27）。
+//! UI 视图由 P6 双槽存档 + 复盘日志只读重建，UI 不做状态合并、不缓存推断值。
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use maingodspace_core::schema::load_data_dir;
+use maingodspace_engine::command::default_w01_script;
+use maingodspace_engine::events::EventBuilder;
+use maingodspace_engine::intervention::{InterventionChoice, InterventionDecision, InterventionResponse, InterventionSource};
+use maingodspace_engine::persistence::{data_version_lock, load_logs_truncated, load_snapshot, save_snapshot};
+use maingodspace_engine::player_intervention::{
+    project_ui, CommandOutcome, PlayerCommand, PlayerCommandSink,
+    PlayerInterventionHook, RerollContext, UiView,
+};
+use maingodspace_engine::schedule::VirtualClock;
+use maingodspace_engine::state::EngineState;
+use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StartOptions {
+    pub seed: u64,
+    pub save_dir: String,
+    #[serde(default)]
+    pub resume: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubmitOutcome {
+    pub accepted: bool,
+    pub message: String,
+}
+
+#[derive(Default)]
+pub struct SessionInner {
+    pub running: bool,
+    pub save_dir: Option<PathBuf>,
+    pub pending_commands: VecDeque<PlayerCommand>,
+    pub pending_choices: VecDeque<InterventionDecision>,
+    pub outcomes: Vec<CommandOutcome>,
+    pub last_error: Option<String>,
+    /// 免死弹窗进入可交互状态的时刻与初始剩余秒数（9.5 倒计时起点）。
+    pub prompt_deadline: Option<(Instant, f64)>,
+}
+
+#[derive(Clone, Default)]
+pub struct SessionState {
+    pub inner: Arc<Mutex<SessionInner>>,
+}
+
+impl SessionState {
+    pub fn data_dir() -> PathBuf {
+        if let Ok(dir) = std::env::var("MGS_DATA_DIR") {
+            return PathBuf::from(dir);
+        }
+        let cwd = std::env::current_dir().unwrap_or_default().join("data");
+        if cwd.join("constants.json").exists() {
+            return cwd;
+        }
+        if let Ok(exe) = std::env::current_exe() {
+            let beside = exe.parent().map(|p| p.join("data")).unwrap_or_default();
+            if beside.join("constants.json").exists() {
+                return beside;
+            }
+        }
+        PathBuf::from("data")
+    }
+
+    pub fn start(&self, options: StartOptions) -> Result<(), String> {
+        let save_dir = PathBuf::from(&options.save_dir);
+        std::fs::create_dir_all(&save_dir)
+            .map_err(|e| format!("创建存档目录失败：{}", e))?;
+        {
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            if inner.running {
+                return Err("当前会话仍在运行，请等待本局结束".into());
+            }
+            inner.running = true;
+            inner.save_dir = Some(save_dir.clone());
+            inner.last_error = None;
+            inner.outcomes.clear();
+            inner.pending_commands.clear();
+            inner.pending_choices.clear();
+            inner.prompt_deadline = None;
+        }
+        let shared = self.inner.clone();
+        let data_dir = Self::data_dir();
+        std::thread::spawn(move || {
+            let source = DesktopSource { inner: shared.clone() };
+            let commands = DesktopCommands { inner: shared.clone() };
+            let reroll = DesktopReroll { inner: shared.clone() };
+            let request = RunRequest {
+                world_id: "W01".into(),
+                seed: options.seed,
+                data_dir,
+                source: Box::new(default_w01_script()),
+                strict: false,
+                clock: Arc::new(VirtualClock::new()),
+            };
+            let run_options = RunOptions {
+                save_dir: Some(save_dir),
+                intervention: Some(Box::new(source)),
+                resume: options.resume,
+                player_intervention: Some(Box::new(reroll)),
+                player_commands: Some(Box::new(commands)),
+            };
+            if let Err(errs) = run_world_with_options(request, run_options) {
+                if let Ok(mut inner) = shared.lock() {
+                    inner.last_error = Some(errs.join("；"));
+                }
+            }
+            if let Ok(mut inner) = shared.lock() {
+                inner.running = false;
+                inner.prompt_deadline = None;
+            }
+        });
+        Ok(())
+    }
+
+    /// 9.5 正常关闭窗口：把当前弹窗剩余秒数写回存档，重开后继续倒计时。
+    pub fn save_remaining_clock(&self) -> Result<(), String> {
+        let (save_dir, remaining) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            let remaining = inner.prompt_deadline.map(|(started, base)| {
+                (base - started.elapsed().as_secs_f64()).max(0.0)
+            });
+            (inner.save_dir.clone(), remaining)
+        };
+        let Some(dir) = save_dir else { return Ok(()); };
+        let data_dir = Self::data_dir();
+        let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
+        if !data.worlds.iter().any(|w| w.world_id == "W01") {
+            return Err("世界 W01 不存在".into());
+        }
+        let lock = data_version_lock(&data_dir, "W01")?;
+        let loaded = load_snapshot(&dir, &data.rules, &lock)
+            .map_err(|f| f.to_string())?;
+        let mut snap = loaded.snapshot;
+        if let Some(rem) = remaining {
+            snap.clocks.intervention_clock_remaining = Some(rem);
+        }
+        save_snapshot(&dir, &snap, &data.rules, &lock).map_err(|e| e)?;
+        Ok(())
+    }
+
+    /// 从 Engine 落盘快照只读重建三栏与复盘投影。
+    pub fn ui_view(&self) -> Result<UiView, String> {
+        let (save_dir, prompt_deadline) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone(), inner.prompt_deadline)
+        };
+        let dir = save_dir.ok_or_else(|| "尚未启动会话".to_string())?;
+        let data_dir = Self::data_dir();
+        let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
+        let world = data.worlds.iter().find(|w| w.world_id == "W01")
+            .ok_or_else(|| "世界 W01 不存在".to_string())?;
+        let lock = data_version_lock(&data_dir, "W01")?;
+        let loaded = load_snapshot(&dir, &data.rules, &lock)
+            .map_err(|f| f.to_string())?;
+        let state = EngineState::from_snapshot(
+            &loaded.snapshot, data.constants, data.rules, world.clone()
+        )?;
+        let (logs, _, _) = load_logs_truncated(&dir, loaded.snapshot.save_seq)?;
+        let events = EventBuilder::from_entries(logs);
+        let mut view = project_ui(&state, &events);
+        if let (Some(prompt), Some((started, base))) = (&mut view.prompt, prompt_deadline) {
+            prompt.remaining_seconds = (base - started.elapsed().as_secs_f64()).max(0.0);
+        }
+        view.events = events.review_entries().into_iter().cloned().collect();
+        Ok(view)
+    }
+
+    pub fn submit_command(&self, command: PlayerCommand) -> Result<SubmitOutcome, String> {
+        let view = self.ui_view()?;
+        if !intervention_available_for_view(&view) {
+            return Ok(SubmitOutcome {
+                accepted: false,
+                message: "干预入口已置灰或免死弹窗待答，无法提交干预".into(),
+            });
+        }
+        let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+        inner.pending_commands.push_back(command);
+        Ok(SubmitOutcome { accepted: true, message: "指令已提交，等待 Engine 在阶段边界裁定".into() })
+    }
+
+    pub fn submit_death_choice(
+        &self,
+        decision_id: String,
+        character_id: String,
+        choice: InterventionChoice,
+    ) -> Result<SubmitOutcome, String> {
+        let view = self.ui_view()?;
+        let Some(prompt) = &view.prompt else {
+            return Ok(SubmitOutcome { accepted: false, message: "当前没有待答免死弹窗".into() });
+        };
+        if prompt.decision_id != decision_id || prompt.character_id != character_id {
+            return Ok(SubmitOutcome { accepted: false, message: "决策 ID 或角色与当前弹窗不匹配".into() });
+        }
+        let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+        inner.pending_choices.push_back(InterventionDecision { decision_id, character_id, choice });
+        inner.prompt_deadline = None;
+        Ok(SubmitOutcome { accepted: true, message: "已提交，等待 Engine 记录裁定".into() })
+    }
+
+    pub fn recent_outcomes(&self) -> Vec<CommandOutcome> {
+        self.inner.lock().map(|i| i.outcomes.clone()).unwrap_or_default()
+    }
+
+    pub fn last_error(&self) -> Option<String> {
+        self.inner.lock().ok().and_then(|i| i.last_error.clone())
+    }
+}
+
+fn intervention_available_for_view(view: &UiView) -> bool {
+    view.phase != "world_end"
+        && view.phase != "awaiting_intervention"
+        && view.interventions_remaining > 0
+        && view.intervention_entries.iter().any(|e| e.enabled)
+}
+
+/// 桌面端免死决策源：从 UI 队列取首个答复，60 秒无应答按不干预。
+struct DesktopSource {
+    inner: Arc<Mutex<SessionInner>>,
+}
+
+impl InterventionSource for DesktopSource {
+    fn decide(
+        &mut self,
+        character_id: &str,
+        decision_id: &str,
+        remaining_seconds: f64,
+    ) -> InterventionResponse {
+        {
+            if let Ok(mut inner) = self.inner.lock() {
+                inner.prompt_deadline = Some((Instant::now(), remaining_seconds));
+            }
+        }
+        let deadline = Instant::now() + Duration::from_secs_f64(remaining_seconds.max(0.0));
+        loop {
+            {
+                if let Ok(mut inner) = self.inner.lock() {
+                    if let Some(pos) = inner.pending_choices.iter().position(|d| d.decision_id == decision_id) {
+                        if let Some(chosen) = inner.pending_choices.remove(pos) {
+                            inner.prompt_deadline = None;
+                            return InterventionResponse::Decision(chosen);
+                        }
+                    }
+                }
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                if let Ok(mut inner) = self.inner.lock() {
+                    inner.prompt_deadline = None;
+                }
+                let _ = (character_id, decision_id);
+                return InterventionResponse::Timeout;
+            }
+            std::thread::sleep(Duration::from_millis(50).min(deadline - now));
+        }
+    }
+}
+
+/// 阶段边界指令队列：UI 只提交意图，Engine 统一校验、扣费并落盘。
+struct DesktopCommands {
+    inner: Arc<Mutex<SessionInner>>,
+}
+
+impl PlayerCommandSink for DesktopCommands {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.inner.lock().ok()?.pending_commands.pop_front()
+    }
+
+    fn report(&mut self, outcome: &CommandOutcome) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.outcomes.push(outcome.clone());
+            if inner.outcomes.len() > 50 {
+                inner.outcomes.remove(0);
+            }
+        }
+    }
+}
+
+/// 重掷窗口决策源：只在 resolve 的 CheckResolved 之后、下游结算落盘前消费。
+struct DesktopReroll {
+    inner: Arc<Mutex<SessionInner>>,
+}
+
+impl PlayerInterventionHook for DesktopReroll {
+    fn reroll_decision(&mut self, context: &RerollContext) -> Option<PlayerCommand> {
+        let mut inner = self.inner.lock().ok()?;
+        let pos = inner.pending_commands.iter().position(|cmd| {
+            matches!(cmd, PlayerCommand::Reroll { character_id, action_id, check_id }
+                if character_id == &context.character_id
+                    && action_id == &context.action_id
+                    && check_id == &context.check_id)
+        })?;
+        inner.pending_commands.remove(pos)
+    }
+}
