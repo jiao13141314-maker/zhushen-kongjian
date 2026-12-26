@@ -1,6 +1,7 @@
 // Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
 //! 5.2 检定修正映射与 3D6 检定（纯函数，参数全部来自 rules.json / constants.json）。
 
+use crate::dice::derive_check_rolls;
 use crate::model::{CheckRules, Difficulty, Equipment};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +74,53 @@ pub fn check_3d6(rolls: &[u8], modifier: i32, target: i32) -> CheckOutcome {
         success: total >= target,
         margin: total - target,
     }
+}
+
+/// 串联 5.6.1 骰子派生 → 5.2 修正映射 → 5.3 程序裁定，供 Engine 结算阶段调用。
+/// AI 只能提供意图，不能传入骰值或裁定结果。
+pub struct CheckContext<'a> {
+    pub seed: u64,
+    pub round: u32,
+    pub action_order: u32,
+    pub character_id: &'a str,
+    pub check_id: &'a str,
+    pub attr_value: i32,
+    pub skill_level: i32,
+    pub equipment: &'a [Equipment],
+    pub action_id: &'a str,
+    pub other_modifiers: &'a [i32],
+    pub difficulty: Difficulty,
+    pub re_roll_index: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedCheck {
+    pub rolls: Vec<u8>,
+    pub modifier: i32,
+    pub outcome: CheckOutcome,
+}
+
+pub fn resolve_check(ctx: &CheckContext<'_>, rules: &CheckRules) -> ResolvedCheck {
+    let rolls = derive_check_rolls(
+        ctx.seed,
+        ctx.round,
+        ctx.action_order,
+        ctx.character_id,
+        ctx.check_id,
+        ctx.re_roll_index,
+        rules,
+    );
+    let modifier = total_modifier(
+        ctx.attr_value,
+        ctx.skill_level,
+        ctx.equipment,
+        ctx.action_id,
+        ctx.other_modifiers,
+        rules,
+    );
+    let target = difficulty_target(ctx.difficulty, rules);
+    let outcome = check_3d6(&rolls, modifier, target);
+    ResolvedCheck { rolls, modifier, outcome }
 }
 
 #[cfg(test)]
