@@ -74,6 +74,52 @@ log_file=/tmp/mgs_42_a.jsonl
 
 同 seed 重复运行两次，日志 SHA-256 完全一致（seed 5 与 seed 42 均一致）。
 
+## P4 已覆盖（自动化，断网）
+
+命令：`cargo test --workspace --offline`（Core 19 单元测试 + Core 13 集成测试 + AI 5 集成测试 + Engine P3 12 集成测试 + Engine P4 3 集成测试 = **52 passed，0 failed，0 warning**）。
+
+| 项 | 对应自动化测试 | 状态 |
+|---|---|---|
+| 14（非法结构化输出有限重试后安全拒绝） | `p4_acceptance_14_bad_json_twice_is_safely_rejected`、`p4_acceptance_14_engine_invalid_output_correction_then_safe_reject`、`p4_output_validation_categories`、`p4_failure_categories_and_recording_redaction` | 已通过 |
+| 32（fixture 身份与版本校验，不回退 live） | `p4_acceptance_32_fixture_identity_mismatch_never_calls_live`、`p4_acceptance_32_engine_fixture_miss_never_calls_live` | 已通过 |
+| 33（同 fixture/存档/种子/版本重复运行哈希一致） | `p4_acceptance_33_record_live_then_fixture_replay_determinism`（先录制、再连续回放两次，事件日志哈希与世界状态快照完全一致） | 已通过 |
+| 47（上下文按 6.1 顺序裁剪，输入 ≤ 3000 tokens） | `p4_acceptance_47_context_trim_budget_and_never_trim_protected`（含五段顺序、system FromFile、角色卡/动作集/可见信息/私聊原文永不裁） | 已通过 |
+
+P4 收尾发现并修复的隐私缺陷（7.2 / 7.3）：`EventBuilder::to_jsonl()` 原实现输出含 private 的全部事件，已改为只输出公开日志；新增 `review_jsonl()` 供主神复盘只读视图。`p3_acceptance_40` 与 `p4_acceptance_33` 同步校验公开日志不含 `PRIVATE_SECRET_92831`。
+
+CLI 实跑原始输出（P4 修订后 Linux 断网，含公开日志隐私校验）：
+
+```text
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out /tmp/mgs_p4_5.jsonl
+world_id=W01 seed=5 provider=fixture
+round=3 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=47 log_sha256=3e114c3a111f1cea105c4b13fcade5c1a0db3d7b385fd3faa22b5d7814fdf580
+logical_calls=12 request_attempts=20 rejected_actions=0
+log_file=/tmp/mgs_p4_5.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 42 --provider fixture --out /tmp/mgs_p4_42.jsonl
+world_id=W01 seed=42 provider=fixture
+round=12 phase=world_end
+world_end_reason=round_limit_reached
+dropped_reasons=[]
+events=133 log_sha256=4bdab12bd9c045f854d89a88d30abed443b27bff0c144c598cdd9471df4b209d
+logical_calls=39 request_attempts=74 rejected_actions=1
+log_file=/tmp/mgs_p4_42.jsonl
+
+$ grep -c 'PRIVATE_SECRET_92831' /tmp/mgs_p4_5.jsonl
+0
+```
+
+`refixture` 确认闸门原始输出：
+
+```text
+$ cargo run --offline -q -p maingodspace-ai --bin refixture -- --from-live
+refixture 失败：必须同时显式传入 --from-live 与 --confirm 才会重录（会产生 API 费用）
+rc=2
+```
+
 ## 验收 2 状态
 
 - 底层命令 `cargo run --offline -p maingodspace-engine -- --world W01 --seed 42 --provider fixture` 已在 Linux 实跑通过。
@@ -81,4 +127,4 @@ log_file=/tmp/mgs_42_a.jsonl
 
 ## 后续阶段
 
-P4–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+P5–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。

@@ -2,18 +2,18 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P3（Engine 回合循环与终端）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环、确定性 CLI 与 44 个断网测试；AI 网关（P4）、多角色隐私（P5）、存档双槽（P6）、桌面 UI（P7）尚未实现。Windows Tauri 2 打包与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
+> 当前进度：**P4（AI 网关、结构化输出、提示词与 fixture）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制，共 **52 个断网测试**；多角色隐私与并发预占（P5）、存档双槽（P6）、桌面 UI（P7）尚未实现。Windows Tauri 2 打包与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
 
 ## 目录结构
 
 ```text
 apps/desktop/       Tauri 2 桌面壳 + React/TS 界面（P1 骨架，P7 实现）
-apps/engine/        回合引擎库 + CLI 入口（P3 已实现五阶段循环与 fixture CLI）
+apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source）
 packages/core/      纯规则核心：检定、排序、骰子派生、价格、schema 校验
-packages/ai/        AI 网关 live / fixture（P1 骨架，P4 实现）
+packages/ai/        AI 网关（P4）：live/fixture、提示词、上下文裁剪、结构化输出、录制与 refixture
 data/               可编辑 JSON 数据、system prompt、JSON Schema
 docs/               SPEC.md / RULES.md / AI_PROTOCOL.md / DATA_SCHEMA.md / ACCEPTANCE.md / DECISIONS.md
-recordings/         模型响应录制与 fixture（P4 起填充）
+recordings/         模型响应录制与 fixture（live 录制写入，自动化测试用临时目录）
 scripts/            PowerShell 脚本与同名 .cmd 包装
 ```
 
@@ -26,13 +26,14 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 运行测试
 
 ```bash
-# 断网运行全部 workspace 测试（P3：44 passed，0 failed，0 warning）
+# 断网运行全部 workspace 测试（P4：52 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
-# 仅 Core 纯规则与数据校验
+# 仅 Core 纯规则与数据校验 / 仅 AI 网关与 fixture 回放
 cargo test -p maingodspace-core --offline
+cargo test -p maingodspace-ai --offline
 
-# Engine 独立跑完一局并输出 JSONL 事件日志（fixture，不调用 API）
+# Engine 独立跑完一局并输出公开 JSONL 事件日志（fixture，不调用 API）
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out logs/run_W01_5.jsonl
 ```
 
@@ -41,6 +42,8 @@ Windows 下可双击 `scripts/test-all.cmd`、`scripts/test-core.cmd`，或运�
 ## 配置 API
 
 复制 `config.example.json` 为本地配置，密钥**不要写进文件**，通过环境变量 `MGS_AI_API_KEY` 提供。自动化测试默认使用 fixture 模式，不调用真实 API、不产生费用。
+
+live 重录需显式确认且会产生费用：`scripts/refixture.ps1 --from-live --confirm --requests <待重录请求.jsonl> [--bump-epoch]`；仅传 `--from-live` 会拒绝执行（退出码 2）。录制文件只含请求摘要与响应原文，密钥、Authorization 头、本地绝对路径与私聊正文均不入录。
 
 ## 存档位置
 
