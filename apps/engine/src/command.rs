@@ -1,0 +1,293 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! 指令与校验（规格 5.1 / 5.3 / 6.3 / 7.2 / 9.2 白名单 / 验收 6 / 7 / 23 / 46）。
+//! AI 只提交意图；结果声明一律剥离，客观状态只由 Engine + Core 裁定。
+
+use std::collections::BTreeMap;
+
+use maingodspace_core::model::ActionDef;
+use serde_json::Value;
+
+use crate::state::EngineState;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CallType {
+    Communication,
+    PrivateReply,
+    Action,
+}
+
+impl CallType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CallType::Communication => "communication",
+            CallType::PrivateReply => "private_reply",
+            CallType::Action => "action",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommunicationIntent {
+    pub character_id: String,
+    pub kind: CommunicationKind,
+    pub target_id: Option<String>,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommunicationKind {
+    Public,
+    Private,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplyIntent {
+    pub character_id: String,
+    pub to_character_id: String,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionIntent {
+    pub character_id: String,
+    pub action_id: String,
+    pub target: Option<String>,
+    pub intent_text: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ScriptPayload {
+    Communication(CommunicationIntent),
+    Reply(Option<ReplyIntent>),
+    Action(ActionIntent),
+    /// 模拟非法输出，触发 6.3 有限纠错。
+    Malformed(String),
+    /// 本阶段放弃调用（不计入 logical_calls，但已发生的请求计入 request_attempts）。
+    Skip,
+}
+
+pub struct RoleContext<'a> {
+    pub state: &'a EngineState,
+    pub character_id: &'a str,
+    pub call_type: CallType,
+    pub call_seq: u32,
+    pub received_private: Vec<&'a str>,
+}
+
+/// 决策源接口：P3 使用确定性 fixture 脚本，P4 接入 packages/ai 的 live / fixture 双 provider。
+pub trait DecisionSource {
+    fn decide(&mut self, ctx: &RoleContext<'_>) -> Result<ScriptPayload, String>;
+}
+
+/// 按 (round, character_id, call_type, call_seq) 精确索引的确定性决策源。
+/// default_skip=true 时，未脚本化的调用干净放弃（用于完整跑完一局）；
+/// false 时未命中即报错（用于严格校验 fixture 覆盖面）。
+#[derive(Debug, Clone, Default)]
+pub struct FixtureDecisionSource {
+    pub entries: BTreeMap<(u32, String, CallType, u32), ScriptPayload>,
+    pub default_skip: bool,
+}
+
+impl FixtureDecisionSource {
+    pub fn insert(&mut self, round: u32, character_id: &str, call_type: CallType, call_seq: u32, payload: ScriptPayload) {
+        self.entries.insert((round, character_id.to_string(), call_type, call_seq), payload);
+    }
+
+    pub fn with_default_skip(mut self) -> Self {
+        self.default_skip = true;
+        self
+    }
+}
+
+impl DecisionSource for FixtureDecisionSource {
+    fn decide(&mut self, ctx: &RoleContext<'_>) -> Result<ScriptPayload, String> {
+        match self.entries
+            .get(&(ctx.state.round, ctx.character_id.to_string(), ctx.call_type, ctx.call_seq))
+            .cloned() {
+            Some(payload) => Ok(payload),
+            None if self.default_skip => Ok(ScriptPayload::Skip),
+            None => Err(format!("fixture 未命中：round={} role={} call_type={} seq={}",
+                ctx.state.round, ctx.character_id, ctx.call_type.as_str(), ctx.call_seq)),
+        }
+    }
+}
+
+/// 5.3 / 验收 7：剥离 AI 文本中的未经裁定结果声明，只保留合法意图。
+pub fn strip_result_claims(text: &str) -> String {
+    let banned = [
+        "我成功打开", "门已打开", "成功撬开", "检定成功", "我获得了", "拿到物品",
+        "我击中了", "造成伤害", "已经死亡", "他死了", "她死了", "我宣布成功",
+    ];
+    text.split(['。', '！', '.', '!', '，', ',', '；', ';'])
+        .filter(|seg| !banned.iter().any(|b| seg.contains(b)))
+        .map(str::trim)
+        .filter(|seg| !seg.is_empty())
+        .collect::<Vec<_>>()
+        .join("。")
+}
+
+/// 5.1 / 验收 6：action_id 必须属于当前场景合法动作集，且角色存活、有权限。
+pub fn validate_action(state: &EngineState, intent: &ActionIntent) -> Result<ActionDef, String> {
+    let character = state.character(&intent.character_id)
+        .ok_or_else(|| format!("角色 {} 不存在", intent.character_id))?;
+    if !character.alive {
+        return Err(format!("角色 {} 已死亡，不能提交行动", intent.character_id));
+    }
+    let scene = state.scene(&intent.character_id);
+    let action = scene.legal_actions.iter()
+        .find(|a| a.action_id == intent.action_id)
+        .ok_or_else(|| format!("action_id {} 不在场景 {} 合法动作集内", intent.action_id, scene.scene_id))?;
+    let role_allowed = action.allowed_roles.iter().any(|r| r == "all" || r == &intent.character_id);
+    if !role_allowed {
+        return Err(format!("角色 {} 无权执行 {}", intent.character_id, intent.action_id));
+    }
+    Ok(action.clone())
+}
+
+/// 5.6 / 验收 36：结算时重验动态前置条件；前序行动改变状态后失效条件不得强行沿用。
+pub fn check_preconditions(state: &EngineState, action: &ActionDef, actor: &str) -> Result<(), String> {
+    let scene_id = state.scene_by_character.get(actor).cloned().unwrap_or_default();
+    for cond in &action.preconditions {
+        let ok = if cond == "target_in_scene" {
+            let scene = state.scene(actor);
+            let target = action.target_type.as_str();
+            scene.interactables.iter().any(|i| i.contains(target)) || !scene.interactables.is_empty()
+        } else if let Some(to_scene) = cond.strip_prefix("exit_unlocked:") {
+            state.scene(actor).exits.iter().any(|e| e.to_scene_id == to_scene && !e.locked)
+        } else if let Some(fact_type) = cond.strip_prefix("target:") {
+            state.fact_value(&scene_id, fact_type).is_some()
+        } else if let Some(spec) = cond.strip_prefix("fact:") {
+            let (fact_type, expected) = spec.split_once('=').unwrap_or((spec, ""));
+            let expected_value: Value = match expected {
+                "true" => Value::Bool(true),
+                "false" => Value::Bool(false),
+                _ => expected.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::String(expected.to_string())),
+            };
+            state.fact_value(&scene_id, fact_type) == Some(&expected_value)
+        } else if let Some(item_id) = cond.strip_prefix("item:") {
+            state.world.rewards.get("items").and_then(|v| v.as_array())
+                .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(item_id)))
+        } else {
+            return Err(format!("未知前置条件 {}", cond));
+        };
+        if !ok {
+            return Err(format!("动态前置条件 {} 不满足（角色 {} / 动作 {}）", cond, actor, action.action_id));
+        }
+    }
+    Ok(())
+}
+
+/// 7.2 / 验收 28：通讯阶段校验（私聊目标须存活且非本人，每人最多 1 次主动发起）。
+pub fn validate_communication(
+    state: &EngineState,
+    intent: &CommunicationIntent,
+    initiated: &std::collections::BTreeSet<String>,
+) -> Result<(), String> {
+    if !state.character(&intent.character_id).is_some_and(|c| c.alive) {
+        return Err("已死亡角色不能发起通讯".into());
+    }
+    if initiated.contains(&intent.character_id) {
+        return Err("每角色每回合最多主动发起 1 次通讯".into());
+    }
+    if intent.kind == CommunicationKind::Private {
+        let target = intent.target_id.as_deref().unwrap_or("");
+        if target == intent.character_id || !state.character(target).is_some_and(|c| c.alive) {
+            return Err(format!("私聊目标 {} 非法", target));
+        }
+    }
+    Ok(())
+}
+
+/// 7.2 / 验收 29：私聊回应最多 1 次，仅针对本回合已收到的有效私聊。
+pub fn validate_reply(
+    state: &EngineState,
+    intent: &ReplyIntent,
+    received_from_initiator: &std::collections::BTreeSet<String>,
+    replied: &std::collections::BTreeSet<String>,
+) -> Result<(), String> {
+    if replied.contains(&intent.character_id) {
+        return Err("每角色每回合最多私聊回应 1 次".into());
+    }
+    if !received_from_initiator.contains(&intent.to_character_id) {
+        return Err("回应只能针对本回合已收到的有效私聊".into());
+    }
+    if !state.character(&intent.character_id).is_some_and(|c| c.alive)
+        || !state.character(&intent.to_character_id).is_some_and(|c| c.alive) {
+        return Err("私聊双方须存活".into());
+    }
+    Ok(())
+}
+
+/// 9.2 / 验收 46：改写事实白名单——只认 mutable:true 字段；
+/// objectives、他人 HP、未发现事实一律拒绝。
+pub fn validate_rewrite_fact(state: &EngineState, actor: &str, fact_id: &str, value: &Value) -> Result<(), String> {
+    if fact_id.starts_with("objective") || fact_id.contains("hp") || fact_id.contains("objectives") {
+        return Err(format!("改写事实被拒：{} 不在可改写白名单（objectives / 他人 HP 不可改）", fact_id));
+    }
+    let scene_id = state.scene_by_character.get(actor).cloned().unwrap_or_default();
+    let found = state.world.scenes.iter()
+        .find(|s| s.scene_id == scene_id)
+        .and_then(|s| s.facts.iter().find(|f| f.fact_id == fact_id || f.fact_type == fact_id));
+    match found {
+        Some(f) => {
+            if !f.mutable {
+                return Err(format!("改写事实被拒：{} 为不可变事实", fact_id));
+            }
+            let discoverable = f.visible_to.iter().any(|v| v == "all" || v == actor)
+                || f.discovered_by.iter().any(|d| d == actor);
+            if !discoverable {
+                return Err(format!("改写事实被拒：{} 对 {} 尚未发现", fact_id, actor));
+            }
+            if !f.allowed_values.contains(value) {
+                return Err(format!("改写事实被拒：值 {} 不在 allowed_values 内", value));
+            }
+            Ok(())
+        }
+        None => Err(format!("改写事实被拒：当前场景不存在事实 {}", fact_id)),
+    }
+}
+
+/// W01 默认确定性脚本：覆盖公开通讯、私聊与回应、PRIVATE_SECRET_92831、检定、同门冲突与动态重验。
+pub fn default_w01_script() -> FixtureDecisionSource {
+    let mut src = FixtureDecisionSource::default();
+    let comm = |role: &str, kind: CommunicationKind, target: Option<&str>, body: &str| {
+        ScriptPayload::Communication(CommunicationIntent {
+            character_id: role.into(), kind, target_id: target.map(str::to_string), body: body.into(),
+        })
+    };
+    let act = |role: &str, action_id: &str, intent_text: &str| {
+        ScriptPayload::Action(ActionIntent {
+            character_id: role.into(), action_id: action_id.into(), target: None, intent_text: intent_text.into(),
+        })
+    };
+
+    // 第 1 回合：公开通讯 + 私聊 + 回应；行动阶段在通讯固化后开始。
+    src.insert(1, "R01", CallType::Communication, 0, comm("R01", CommunicationKind::Public, None, "先勘查大厅平面图"));
+    src.insert(1, "R02", CallType::Communication, 0, comm("R02", CommunicationKind::Private, Some("R03"), "走廊有拖拽痕迹 PRIVATE_SECRET_92831，一起去看看"));
+    src.insert(1, "R03", CallType::Communication, 0, ScriptPayload::Malformed("bad-output".into()));
+    src.insert(1, "R03", CallType::Communication, 1, ScriptPayload::Skip);
+    src.insert(1, "R03", CallType::PrivateReply, 0, ScriptPayload::Reply(Some(ReplyIntent {
+        character_id: "R03".into(), to_character_id: "R02".into(), body: "收到，我先观察一下".into(),
+    })));
+    src.insert(1, "R01", CallType::Action, 0, act("R01", "survey_room", "我勘查平面图与售票窗口"));
+    src.insert(1, "R02", CallType::Action, 0, act("R02", "move_to_corridor", "我穿过铁门前往走廊"));
+    src.insert(1, "R03", CallType::Action, 0, act("R03", "move_to_corridor", "我跟着穿过铁门前往走廊"));
+
+    // 第 2 回合：R02 撬门（acquire 优先）→ R03 在同一回合随后进入库房（动态前置条件重验）。
+    src.insert(2, "R01", CallType::Action, 0, act("R01", "move_to_corridor", "我前往走廊"));
+    src.insert(2, "R02", CallType::Action, 0, act("R02", "force_door", "我撬开库房门，我成功打开了门"));
+    src.insert(2, "R03", CallType::Action, 0, act("R03", "enter_forbidden_area", "我进入禁止入内区域"));
+
+    // 第 3 回合：若门已开，R03 进入库房后取走对讲机；否则留在走廊等待。
+    src.insert(3, "R01", CallType::Action, 0, act("R01", "wait", "我守住走廊"));
+    src.insert(3, "R02", CallType::Action, 0, act("R02", "wait", "我观察警示灯"));
+    src.insert(3, "R03", CallType::Action, 0, act("R03", "take_radio", "我取走对讲机"));
+
+    // 其余回合全部等待，保证完整跑完 max_rounds 且不产生 fixture_miss 噪声。
+    for round in 4..=12 {
+        for role in ["R01", "R02", "R03"] {
+            src.insert(round, role, CallType::Action, 0, act(role, "wait", "我保持警戒并等待"));
+        }
+    }
+    src.with_default_skip()
+}
