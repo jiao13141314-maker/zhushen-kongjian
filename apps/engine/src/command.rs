@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use maingodspace_core::model::{ActionDef, EventEntry, Severity};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::schedule::{DispatchResult, RequestClock};
@@ -48,7 +49,7 @@ pub struct ReplyIntent {
     pub body: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ActionIntent {
     pub character_id: String,
     pub action_id: String,
@@ -68,7 +69,7 @@ pub enum ScriptPayload {
 }
 
 /// 7.2 结构化私聊投递：记录原发送者，便于回应校验与「已读未回应」留痕。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceivedPrivate {
     pub from_character_id: String,
     pub body: String,
