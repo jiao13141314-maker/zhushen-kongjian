@@ -251,6 +251,56 @@ $ grep -c PRIVATE_SECRET_92831 /tmp/mgs_p6_5.jsonl
 - 底层命令 `cargo run --offline -p maingodspace-engine -- --world W01 --seed 42 --provider fixture` 已在 Linux 实跑通过。
 - `scripts/run-engine.ps1` / `scripts/run-engine.cmd` 已实现并透传参数，Windows PowerShell 实跑仍标 `not_verified`（沙箱无 Windows / pwsh）。
 
+## P7 已覆盖（自动化，断网）
+
+- 全量：`cargo test --workspace --offline` → **76 passed, 0 failed, 0 warning**（P6 67 个既有测试全绿，P7 新增 `apps/engine/tests/engine_p7.rs` 9 个测试全绿）。
+- 桌面原生会话 `apps/desktop/src-tauri/src/session.rs` 在隔离临时 crate 中通过真实类型检查与与 Engine 联动冒烟测试（`desktop_session_drives_engine_and_rebuilds_readonly_view`：seed 5 跑至 `world_end`，只读重建 `UiView`，3 名角色、7 个干预条目、金库 1000、`save_remaining_clock()` 无错误，1.71s 通过）。
+
+| 验收项 | 测试 / 证据 | 状态 |
+|---|---|---|
+| 9 空投扣费与客观痕迹 | `p7_acceptance_9_air_drop_deducts_and_leaves_trace`（30 神力、1 次额度、`air_drop_trace`、不进背包、非法物品拒绝不扣费） | 已通过 |
+| 10 奖励二次确认与显示代价 | `p7_acceptance_10_reward_requires_confirmation_and_shows_price`（120 神力、未确认不扣费、异常现象不含「主神」） | 已通过 |
+| 11 / 12 / 49 免死额度与超时 | `p7_acceptance_11_12_26_49_death_override_quota_and_timeout`（HP 保留 1、扣 100、他人只见「他被什么东西拽回来了」、按 `character_id` 排队、60 秒超时、第 3 次后入口置灰且不再弹窗） | 已通过 |
+| 17 / 27 架构与同进程直连 | `p7_acceptance_17_27_architecture_no_second_process_and_core_independent`（桌面直接链接 `maingodspace-engine`、无子进程/本地回环、Core 无桌面依赖） | 已通过 |
+| 25 / 34 神力账本与结算一次 | `p7_acceptance_25_and_34_treasury_math_and_settlement_once`（1000→1200→1100/800/100、不重复返还、`vault - run_available = 300`） | 已通过 |
+| 26 免死队列逐个弹窗 | 同上（`queue_position` 1→2、`queue_size=2`） | 已通过 |
+| 46 改写事实白名单 | `p7_acceptance_46_fact_mutation_whitelist_and_rejections`（`WorldFactChanged`、公开可见性、不可变/未发现/越权值/不存在场景拒绝、非事实字段标 mutable 拒绝加载） | 已通过 |
+| 9.2 重掷窗口与次数 | `p7_reroll_window_keeps_old_check_and_charges_once`（保留原 `CheckResolved`、追加 `re_roll_index=1`、扣 40 与 1 次额度） | 已通过 |
+| 8 三栏只读投影与复盘三档 | `p7_ui_projection_and_review_readonly_filters` + 前端 `npm run build`（公开日志不含 `PRIVATE_SECRET_92831`，复盘含私聊全文，第三方与公开不可见） | 已通过 |
+| 阶段边界指令队列 | `p7_player_command_sink_executes_at_stage_boundary`（UI 提交意图，Engine 统一裁定、扣费并落盘） | 已通过 |
+
+原始输出（Linux 断网）：
+
+```text
+$ cargo test --workspace --offline
+running 5 tests  -> 5 passed; 0 failed
+running 19 tests -> 19 passed; 0 failed
+running 13 tests -> 13 passed; 0 failed
+running 12 tests -> 12 passed; 0 failed
+running 3 tests  -> 3 passed; 0 failed
+running 9 tests  -> 9 passed; 0 failed
+running 6 tests  -> 6 passed; 0 failed
+running 9 tests  -> 9 passed; 0 failed  # apps/engine/tests/engine_p7.rs
+合计 76 passed, 0 failed, 0 warning
+
+$ cd apps/desktop && npm run build
+> tsc --noEmit && vite build
+✓ 40 modules transformed.
+dist/index.html                   0.32 kB │ gzip:  0.25 kB
+dist/assets/index-CeLCZmqG.css    8.17 kB │ gzip:  2.21 kB
+dist/assets/index-BmHIxaN5.js   165.07 kB │ gzip: 53.86 kB
+✓ built in 549ms
+
+$ CARGO_TARGET_DIR=/workspace/target cargo test --manifest-path <临时会话检查 crate> --offline --test session_smoke
+test desktop_session_drives_engine_and_rebuilds_readonly_view ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+```
+
+### 未验证项（如实标注）
+
+- **Tauri 2 Windows 构建与 EXE 双击启动**：`not_verified`。Linux 沙箱执行 `cargo check` 于 `apps/desktop/src-tauri` 时在 `javascriptcore-rs-sys` 依赖处失败：`Package 'javascriptcoregtk-4.1' was not found in the pkg-config search path`。按 D-001 不切栈，需 Windows + MSVC + WebView2 验证。
+- **PowerShell 实跑**：`not_verified`（沙箱无 Windows / pwsh）。
+
 ## 后续阶段
 
-P7–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+P8 逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
