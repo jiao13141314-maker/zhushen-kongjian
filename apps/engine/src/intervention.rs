@@ -3,11 +3,13 @@
 //! 弹窗队列与 handled_decision_ids 与 phase 写在同一份存档快照，恢复后不重算、不重复扣费。
 
 use maingodspace_core::model::Phase;
+use serde::{Deserialize, Serialize};
 
 use crate::events::EventBuilder;
 use crate::state::EngineState;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum InterventionChoice {
     Intervene,
     Decline,
@@ -60,14 +62,16 @@ pub fn prompt_death_if_needed(
     if c.status.hp > 0 {
         return None;
     }
-    // 免死额度已用尽则正常死亡，不再弹窗（9.5 / 验收 49）。
-    if death_override_used >= max_death_override {
+    // 免死额度或总干预额度已用尽则正常死亡，不再弹窗（9.1 / 9.5 / 验收 49）。
+    let total_exhausted = state.interventions_used >= state.constants.interventions.per_world_limit
+        && !state.constants.interventions.allow_over_limit;
+    if death_override_used >= max_death_override || total_exhausted {
         let (round, save_seq) = (state.round, state.save_seq);
         if let Some(c) = state.character_mut(character_id) {
             c.alive = false;
         }
         events.push("CharacterDied", Some(character_id), None,
-            serde_json::json!({"cause": "damage", "death_override_quota_exhausted": true}),
+            serde_json::json!({"cause": "damage", "death_override_quota_exhausted": true, "intervention_quota_exhausted": total_exhausted}),
             "public", "program", round, correlation_id, save_seq);
         return None;
     }
@@ -199,8 +203,9 @@ pub fn apply_intervention_timeout(
         c.status.hp = 0;
         c.alive = false;
     }
+    let timeout_seconds = state.constants.intervention_clock.prompt_timeout_seconds;
     events.push("InterventionTimedOut", Some(character_id), None,
-        serde_json::json!({"decision_id": decision_id, "character_id": character_id, "timeout_seconds": 60}),
+        serde_json::json!({"decision_id": decision_id, "character_id": character_id, "timeout_seconds": timeout_seconds}),
         "public", "system", round, correlation_id, save_seq);
     events.push("CharacterDied", Some(character_id), None,
         serde_json::json!({"cause": "intervention_timeout"}),

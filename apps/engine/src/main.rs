@@ -55,7 +55,13 @@ fn main() {
         strict,
         clock,
     };
-    let options = RunOptions { save_dir: save_dir.clone(), intervention: None, resume };
+    let options = RunOptions {
+        save_dir: save_dir.clone(),
+        intervention: None,
+        resume,
+        player_intervention: None,
+        player_commands: None,
+    };
     match run_world_with_options(request, options) {
         Ok(report) => {
             let jsonl = report.events.to_jsonl();

@@ -6,9 +6,15 @@ pub mod command;
 pub mod events;
 pub mod intervention;
 pub mod persistence;
+pub mod player_intervention;
 pub mod schedule;
 pub mod state;
 pub mod turn;
 
 pub use maingodspace_core as core;
+pub use player_intervention::{
+    apply_player_command, apply_settlement_income, intervention_available, price_of, project_ui,
+    CommandOutcome, CommandStatus, InterventionEntryView, InterventionPromptView, PlayerCommand,
+    PlayerCommandSink, PlayerInterventionHook, RerollContext, RewardKind, UiView,
+};
 pub use turn::{run_world, run_world_with_options, RunOptions, RunReport, RunRequest, StageDeadlineRecord};
