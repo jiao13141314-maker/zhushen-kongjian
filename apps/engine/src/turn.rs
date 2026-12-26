@@ -104,6 +104,7 @@ fn run_call_stage<S: DecisionSource + ?Sized>(
                     call_type: stage,
                     call_seq: seq,
                     received_private: private_ctx.iter().map(String::as_str).collect(),
+                    public_events: events.public_entries(),
                 };
                 report.call_order.push((state.round, stage));
                 source.decide(&ctx)
