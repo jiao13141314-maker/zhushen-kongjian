@@ -14,7 +14,7 @@
         "InterventionPrompted", "InterventionDecided", "InterventionTimedOut",
         "InterventionUsed", "WorldAdvanced", "WorldEnded", "MemoryCreated",
         "InheritanceApplied", "BoundaryViolation", "WorldFactChanged",
-        "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
+        "AIRequestDispatched", "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
         "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss"
       ]
     },

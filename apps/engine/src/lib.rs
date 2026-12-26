@@ -4,6 +4,7 @@
 pub mod ai_source;
 pub mod command;
 pub mod events;
+pub mod schedule;
 pub mod state;
 pub mod turn;
 

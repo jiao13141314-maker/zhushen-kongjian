@@ -5,8 +5,10 @@
 use std::env;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
-use maingodspace_engine::command::default_w01_script;
+use maingodspace_engine::command::{default_w01_script, DecisionSource};
+use maingodspace_engine::schedule::{ParallelDecisionSource, RequestClock, VirtualClock, WallClock};
 use maingodspace_engine::{run_world, RunRequest};
 
 fn arg_value(args: &[String], flag: &str) -> Option<String> {
@@ -25,16 +27,31 @@ fn main() {
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data"));
 
     if provider != "fixture" {
-        eprintln!("错误：P3 仅支持 fixture provider；live 将在 P4 实现");
+        eprintln!("错误：当前 Engine CLI 仅支持 fixture provider；live 经 packages/ai 的 AiGateway 使用");
         std::process::exit(2);
     }
+    let wall_clock = args.iter().any(|a| a == "--wall-clock");
+    let clock: Arc<dyn RequestClock> = if wall_clock {
+        Arc::new(WallClock)
+    } else {
+        Arc::new(VirtualClock::new())
+    };
 
+    let source: Box<dyn maingodspace_engine::command::DecisionSource> = if wall_clock {
+        let fixture = Arc::new(Mutex::new(default_w01_script()));
+        Box::new(ParallelDecisionSource::new(clock.clone(), move |ctx| {
+            fixture.lock().expect("fixture 锁 poisoned").decide(ctx)
+        }))
+    } else {
+        Box::new(default_w01_script())
+    };
     let request = RunRequest {
         world_id,
         seed,
         data_dir,
-        source: Box::new(default_w01_script()),
+        source,
         strict,
+        clock,
     };
     match run_world(request) {
         Ok(report) => {
@@ -55,6 +72,11 @@ fn main() {
             println!("events={} log_sha256={}", report.events.entries.len(), report.events.hash());
             println!("logical_calls={} request_attempts={} rejected_actions={}",
                 report.final_state.logical_calls, report.final_state.request_attempts, report.rejected_actions);
+            println!("input_tokens={} output_tokens={} late_drops={} timed_out={} cancelled={}",
+                report.final_state.input_tokens, report.final_state.output_tokens,
+                report.late_drops.len(), report.timed_out_requests, report.cancelled_requests);
+            let max_span = report.stage_dispatches.iter().map(|d| d.dispatch_span_ms).max().unwrap_or(0);
+            println!("max_dispatch_span_ms={}", max_span);
             if let Some(path) = out {
                 println!("log_file={}", path);
             }
