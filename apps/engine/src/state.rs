@@ -8,11 +8,13 @@ use maingodspace_core::damage::{apply_damage, apply_heal};
 use maingodspace_core::model::{
     CharacterCard, Clocks, Constants, Phase, Rules, SaveSnapshot, Treasury, WorldData,
 };
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::command::{ActionIntent, ReceivedPrivate};
 use crate::events::EventBuilder;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorldEndRecord {
     pub reason: String,
     pub dropped_reasons: Vec<String>,
@@ -31,12 +33,18 @@ pub struct EngineState {
     pub clues: BTreeMap<String, Vec<String>>,
     pub phase: Phase,
     pub round: u32,
+    pub seed: u64,
     pub save_seq: u64,
     pub treasury: Treasury,
     pub interventions_used: u32,
+    pub death_override_used: u32,
     pub resolve_cursor: Vec<String>,
     pub pending_prompts: Vec<String>,
     pub handled_decision_ids: Vec<String>,
+    /// 本回合通讯阶段已投递的私聊（阶段中断恢复用，按角色隔离）。
+    pub pending_private_inbox: BTreeMap<String, Vec<ReceivedPrivate>>,
+    /// 本回合已固化的行动意图（resolve 中断恢复用，避免恢复后重发 AI 调用）。
+    pub pending_action_intents: Vec<ActionIntent>,
     pub objectives_completed: Vec<String>,
     pub objectives_impossible: bool,
     pub player_aborted: bool,
@@ -81,12 +89,16 @@ impl EngineState {
             clues,
             phase: Phase::Broadcast,
             round: 1,
+            seed: 0,
             save_seq: 1,
             treasury: Treasury { vault_balance: initial_balance, run_available: budget, run_spent: 0 },
             interventions_used: 0,
+            death_override_used: 0,
             resolve_cursor: Vec::new(),
             pending_prompts: Vec::new(),
             handled_decision_ids: Vec::new(),
+            pending_private_inbox: BTreeMap::new(),
+            pending_action_intents: Vec::new(),
             objectives_completed: Vec::new(),
             objectives_impossible: false,
             player_aborted: false,
@@ -326,19 +338,26 @@ impl EngineState {
 
     /// 12.1 单文件存档快照：所有可变资产状态与三个续跑字段在同一份快照内。
     pub fn to_snapshot(&self) -> SaveSnapshot {
+        let unlocked_exits: Vec<[String; 2]> = self.world.scenes.iter().flat_map(|s| {
+            s.exits.iter().filter(|e| !e.locked)
+                .map(move |e| [s.scene_id.clone(), e.to_scene_id.clone()])
+        }).collect();
         SaveSnapshot {
             schema_version: 1,
             save_seq: self.save_seq,
             phase: self.phase,
             round: self.round,
             world_id: self.world.world_id.clone(),
-            seed: None,
+            seed: Some(self.seed),
             resolve_cursor: self.resolve_cursor.clone(),
             pending_prompts: self.pending_prompts.clone(),
             handled_decision_ids: self.handled_decision_ids.clone(),
             characters: self.characters.clone(),
             treasury: self.treasury.clone(),
-            interventions: serde_json::json!({"used": self.interventions_used}),
+            interventions: serde_json::json!({
+                "used": self.interventions_used,
+                "death_override_used": self.death_override_used
+            }),
             permanent_growth: serde_json::json!({}),
             memory_bodies: vec![],
             inheritance_records: vec![],
@@ -348,10 +367,17 @@ impl EngineState {
                 "input_tokens": self.input_tokens,
                 "output_tokens": self.output_tokens,
                 "objectives_completed": self.objectives_completed,
+                "objectives_impossible": self.objectives_impossible,
+                "player_aborted": self.player_aborted,
+                "world_ended": self.world_ended,
+                "consecutive_invalid_actions": self.consecutive_invalid_actions,
                 "scene_by_character": self.scene_by_character,
                 "facts": self.facts,
                 "inventory": self.inventory,
-                "clues": self.clues
+                "clues": self.clues,
+                "unlocked_exits": unlocked_exits,
+                "pending_private_inbox": self.pending_private_inbox,
+                "pending_action_intents": self.pending_action_intents
             }),
             data_version_lock: serde_json::json!({
                 "world_data_version": self.world.world_data_version,
@@ -363,5 +389,110 @@ impl EngineState {
                 ai_clock_remaining: Some(self.ai_clock_remaining),
             },
         }
+    }
+
+    /// 12.1 状态重建只读快照；不读事件日志反推任何游戏状态。
+    pub fn from_snapshot(
+        snap: &SaveSnapshot,
+        constants: Constants,
+        rules: Rules,
+        mut world: WorldData,
+    ) -> Result<Self, String> {
+        if world.world_id != snap.world_id {
+            return Err(format!("快照世界 {} 与当前数据 {} 不一致", snap.world_id, world.world_id));
+        }
+        let lock = &snap.data_version_lock;
+        for (key, expected) in [
+            ("world_data_version", world.world_data_version.as_str()),
+            ("rules_version", rules.rules_version.as_str()),
+            ("constants_version", constants.constants_version.as_str()),
+        ] {
+            if let Some(saved) = lock.get(key).and_then(Value::as_str) {
+                if saved != expected {
+                    return Err(format!("快照锁定数据版本 {}：存档={}，当前={}（禁止自动套用新版）", key, saved, expected));
+                }
+            }
+        }
+        let get = |key: &str| snap.progress.get(key).cloned().unwrap_or(Value::Null);
+        let parse = |key: &str, default: Value| -> Value {
+            let v = get(key);
+            if v.is_null() { default } else { v }
+        };
+        let scene_by_character: BTreeMap<String, String> = serde_json::from_value(
+            parse("scene_by_character", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 scene_by_character 失败：{}", e))?;
+        let facts: BTreeMap<String, Value> = serde_json::from_value(
+            parse("facts", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 facts 失败：{}", e))?;
+        let inventory: BTreeMap<String, Vec<String>> = serde_json::from_value(
+            parse("inventory", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 inventory 失败：{}", e))?;
+        let clues: BTreeMap<String, Vec<String>> = serde_json::from_value(
+            parse("clues", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 clues 失败：{}", e))?;
+        let objectives_completed: Vec<String> = serde_json::from_value(
+            parse("objectives_completed", serde_json::json!([]))
+        ).map_err(|e| format!("恢复 objectives_completed 失败：{}", e))?;
+        let consecutive_invalid_actions: BTreeMap<String, u32> = serde_json::from_value(
+            parse("consecutive_invalid_actions", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 consecutive_invalid_actions 失败：{}", e))?;
+        let pending_private_inbox: BTreeMap<String, Vec<ReceivedPrivate>> = serde_json::from_value(
+            parse("pending_private_inbox", serde_json::json!({}))
+        ).map_err(|e| format!("恢复 pending_private_inbox 失败：{}", e))?;
+        let pending_action_intents: Vec<ActionIntent> = serde_json::from_value(
+            parse("pending_action_intents", serde_json::json!([]))
+        ).map_err(|e| format!("恢复 pending_action_intents 失败：{}", e))?;
+        let world_ended: Option<WorldEndRecord> = serde_json::from_value(
+            parse("world_ended", Value::Null)
+        ).map_err(|e| format!("恢复 world_ended 失败：{}", e))?;
+        let unlocked_exits: Vec<[String; 2]> = serde_json::from_value(
+            parse("unlocked_exits", serde_json::json!([]))
+        ).unwrap_or_default();
+        for pair in unlocked_exits {
+            if let (Some(scene_id), Some(to_scene)) = (pair.first(), pair.get(1)) {
+                if let Some(scene) = world.scenes.iter_mut().find(|s| &s.scene_id == scene_id) {
+                    for exit in &mut scene.exits {
+                        if &exit.to_scene_id == to_scene {
+                            exit.locked = false;
+                        }
+                    }
+                }
+            }
+        }
+        let intervention_clock = f64::from(constants.intervention_clock.prompt_timeout_seconds);
+        let ai_clock = f64::from(constants.ai_budget.round_deadline_seconds);
+        Ok(Self {
+            constants,
+            rules,
+            world,
+            characters: snap.characters.clone(),
+            scene_by_character,
+            facts,
+            inventory,
+            clues,
+            phase: snap.phase,
+            round: snap.round,
+            seed: snap.seed.unwrap_or(0),
+            save_seq: snap.save_seq,
+            treasury: snap.treasury.clone(),
+            interventions_used: snap.interventions.get("used").and_then(Value::as_u64).unwrap_or(0) as u32,
+            death_override_used: snap.interventions.get("death_override_used").and_then(Value::as_u64).unwrap_or(0) as u32,
+            resolve_cursor: snap.resolve_cursor.clone(),
+            pending_prompts: snap.pending_prompts.clone(),
+            handled_decision_ids: snap.handled_decision_ids.clone(),
+            pending_private_inbox,
+            pending_action_intents,
+            objectives_completed,
+            objectives_impossible: get("objectives_impossible").as_bool().unwrap_or(false),
+            player_aborted: get("player_aborted").as_bool().unwrap_or(false),
+            world_ended,
+            logical_calls: get("logical_calls").as_u64().unwrap_or(0) as u32,
+            request_attempts: get("request_attempts").as_u64().unwrap_or(0) as u32,
+            input_tokens: get("input_tokens").as_u64().unwrap_or(0),
+            output_tokens: get("output_tokens").as_u64().unwrap_or(0),
+            ai_clock_remaining: snap.clocks.ai_clock_remaining.unwrap_or(ai_clock),
+            intervention_clock_remaining: snap.clocks.intervention_clock_remaining.unwrap_or(intervention_clock),
+            consecutive_invalid_actions,
+        })
     }
 }
