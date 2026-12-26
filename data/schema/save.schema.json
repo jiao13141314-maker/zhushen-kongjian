@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaveSnapshot",
+  "description": "所有可变资产状态必须在同一份快照内（规格 12.1 v1.4）；首个字段为 schema_version。",
+  "type": "object",
+  "required": ["schema_version", "save_seq", "phase", "round", "world_id", "resolve_cursor", "pending_prompts", "handled_decision_ids", "characters", "treasury", "interventions", "permanent_growth", "memory_bodies", "inheritance_records", "progress", "data_version_lock", "clocks"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "save_seq": { "type": "integer", "minimum": 1 },
+    "phase": { "enum": ["broadcast", "communication", "private_reply", "action", "resolve", "awaiting_intervention", "round_end", "world_end"] },
+    "round": { "type": "integer", "minimum": 0 },
+    "world_id": { "type": "string" },
+    "seed": { "type": "integer", "minimum": 0 },
+    "resolve_cursor": { "type": "array", "items": { "type": "string" } },
+    "pending_prompts": { "type": "array", "items": { "type": "string" } },
+    "handled_decision_ids": { "type": "array", "items": { "type": "string" } },
+    "characters": { "type": "array" },
+    "treasury": {
+      "type": "object",
+      "required": ["vault_balance", "run_available", "run_spent"],
+      "properties": {
+        "vault_balance": { "type": "integer", "minimum": 0 },
+        "run_available": { "type": "integer", "minimum": 0 },
+        "run_spent": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "interventions": { "type": "object" },
+    "permanent_growth": { "type": "object" },
+    "memory_bodies": { "type": "array" },
+    "inheritance_records": { "type": "array" },
+    "progress": { "type": "object" },
+    "data_version_lock": { "type": "object" },
+    "clocks": {
+      "type": "object",
+      "required": ["intervention_clock_remaining", "ai_clock_remaining"],
+      "properties": {
+        "intervention_clock_remaining": { "type": ["number", "null"], "minimum": 0 },
+        "ai_clock_remaining": { "type": ["number", "null"], "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
