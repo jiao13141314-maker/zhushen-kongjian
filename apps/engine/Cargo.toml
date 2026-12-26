@@ -9,3 +9,4 @@ license.workspace = true
 maingodspace-core = { path = "../../packages/core" }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
