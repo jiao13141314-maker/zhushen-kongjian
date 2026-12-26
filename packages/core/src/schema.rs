@@ -12,15 +12,15 @@ use crate::model::{
     CharacterCard, Constants, EventEntry, Phase, Priority, Rules, SaveSnapshot, WorldData,
 };
 
-pub const ALLOWED_EVENT_TYPES: [&str; 26] = [
+pub const ALLOWED_EVENT_TYPES: [&str; 27] = [
     "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
     "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
     "DamageApplied", "CharacterDied", "ItemGranted", "InterventionPrompted",
     "InterventionDecided", "InterventionTimedOut", "InterventionUsed",
     "WorldAdvanced", "WorldEnded", "MemoryCreated", "InheritanceApplied",
-    "BoundaryViolation", "WorldFactChanged", "AIRequestTimedOut",
-    "AIRequestCancelled", "AIRequestLate", "DuplicateDecisionIgnored",
-    "LogTailTruncated", "FixtureMiss",
+    "BoundaryViolation", "WorldFactChanged", "AIRequestDispatched",
+    "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
+    "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
 ];
 
 pub fn validate_constants(c: &Constants) -> Vec<String> {
