@@ -1,5 +1,5 @@
 // Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
-//! P1 集成测试：断网运行，全部以 data/ 中的真实配置与数据为输入。
+//! P1 / P2 集成测试：断网运行，全部以 data/ 中的真实配置与数据为输入。
 
 use maingodspace_core::check::{check_3d6, total_modifier};
 use maingodspace_core::conflict::{order_actions, ActionOrderInput};
@@ -128,4 +128,256 @@ fn v1_4_snapshot_fields_are_validated() {
     let errs = validate_snapshot(&bad, &data.rules);
     assert!(errs.iter().any(|e| e.contains("save_seq")));
     assert!(errs.iter().any(|e| e.contains("两个时钟")));
+}
+
+// ---------------- P2 验收专项（14.1.1：3 / 20 / 21 / 22 / 42 / 43 / 44） ----------------
+
+#[test]
+fn p2_acceptance_21_attr_skill_equipment_bounds_and_caps() {
+    use maingodspace_core::check::{attr_modifier, clamp_total_modifier, equipment_modifier, skill_modifier};
+    use maingodspace_core::model::CheckAttr;
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let r = &data.constants.checks;
+    for (attr, expected) in [(1, -1), (2, 0), (3, 1), (4, 2), (5, 3)] {
+        assert_eq!(attr_modifier(attr, r.attr_modifier_base), expected);
+    }
+    for (level, expected) in [(0, 0), (1, 1), (2, 2), (3, 3)] {
+        assert_eq!(skill_modifier(level, r.skill_modifier_per_level), expected);
+    }
+    for c in &data.characters {
+        assert!(c.attributes.get(CheckAttr::Body) >= r.attr_min && c.attributes.get(CheckAttr::Body) <= r.attr_max);
+        for eq in &c.equipment {
+            assert!((0..=2).contains(&eq.modifier));
+        }
+    }
+    let equip = &data.characters.iter().find(|c| c.id == "R03").unwrap().equipment;
+    assert_eq!(equipment_modifier(equip, "treat_injury", r.equipment_modifier_cap), 1);
+    assert_eq!(equipment_modifier(equip, "force_door", r.equipment_modifier_cap), 0);
+    assert_eq!(clamp_total_modifier(10, r), 6);
+    assert_eq!(clamp_total_modifier(-10, r), -3);
+    // 真实角色卡叠加：属性 3(+1) + 技能 3(+3) + 装备 +2 + 其他 +2 => +6 封顶
+    assert_eq!(total_modifier(3, 3, equip, "treat_injury", &[1, 1], r), 6);
+    // 属性 1(-1) + 技能 0 + 无装备 + 无其他 => -1；下限 -3 由封顶函数保证
+    assert_eq!(total_modifier(1, 0, &[], "wait", &[], r), -1);
+}
+
+#[test]
+fn p2_acceptance_22_conflict_order_same_door_100_repeats() {
+    use maingodspace_core::conflict::OrderBasis;
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let scene = data.worlds[0].scenes.iter().find(|s| s.scene_id == "S02").unwrap();
+    let door = scene.legal_actions.iter().find(|a| a.action_id == "force_door").unwrap();
+    let r02 = data.characters.iter().find(|c| c.id == "R02").unwrap();
+    let r03 = data.characters.iter().find(|c| c.id == "R03").unwrap();
+    let inputs = vec![
+        ActionOrderInput {
+            action_id: door.action_id.clone(),
+            character_id: r03.id.clone(),
+            priority: door.priority,
+            initiative: initiative(r03.attributes.body, r03.attributes.observation),
+        },
+        ActionOrderInput {
+            action_id: door.action_id.clone(),
+            character_id: r02.id.clone(),
+            priority: door.priority,
+            initiative: initiative(r02.attributes.body, r02.attributes.observation),
+        },
+    ];
+    let expected = order_actions(&inputs);
+    assert_eq!(expected[0].character_id, "R02"); // 同 acquire，initiative 10 > 9
+    assert_eq!(expected[1].character_id, "R03");
+    assert_eq!(expected[0].basis, OrderBasis::Priority);
+    assert_eq!(expected[1].basis, OrderBasis::Initiative);
+    for _ in 0..100 {
+        assert_eq!(order_actions(&inputs), expected);
+    }
+}
+
+#[test]
+fn p2_acceptance_43_dice_derivation_100_repeats_and_check_id_separation() {
+    use maingodspace_core::check::resolve_check;
+    use maingodspace_core::check::CheckContext;
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let r = &data.constants.checks;
+    let ordered = order_actions(&[
+        ActionOrderInput { action_id: "force_door".into(), character_id: "R03".into(), priority: Priority::Acquire, initiative: initiative(3, 3) },
+        ActionOrderInput { action_id: "force_door".into(), character_id: "R02".into(), priority: Priority::Acquire, initiative: initiative(4, 2) },
+    ]);
+    let snapshot: Vec<(u32, String, Vec<u8>)> = ordered
+        .iter()
+        .map(|o| (o.action_order, o.character_id.clone(), derive_check_rolls(42, 3, o.action_order, &o.character_id, "force_door-1", 0, r)))
+        .collect();
+    for _ in 0..100 {
+        let again: Vec<(u32, String, Vec<u8>)> = ordered
+            .iter()
+            .map(|o| (o.action_order, o.character_id.clone(), derive_check_rolls(42, 3, o.action_order, &o.character_id, "force_door-1", 0, r)))
+            .collect();
+        assert_eq!(again, snapshot);
+    }
+    assert!(snapshot.iter().all(|(_, _, rolls)| rolls.len() == 3 && rolls.iter().all(|&d| (1..=6).contains(&d))));
+    let first = &snapshot[0];
+    let other_check = derive_check_rolls(42, 3, first.0, &first.1, "force_door-2", 0, r);
+    assert_ne!(first.2, other_check); // 同一次行动多次检定不得复用骰值
+
+    let r02 = data.characters.iter().find(|c| c.id == "R02").unwrap();
+    let resolved = resolve_check(
+        &CheckContext {
+            seed: 42,
+            round: 3,
+            action_order: 0,
+            character_id: "R02",
+            check_id: "force_door-1",
+            attr_value: r02.attributes.body,
+            skill_level: 0,
+            equipment: &r02.equipment,
+            action_id: "force_door",
+            other_modifiers: &[],
+            difficulty: Difficulty::Hard,
+            re_roll_index: 0,
+        },
+        r,
+    );
+    assert_eq!(resolved.rolls, snapshot[0].2);
+    assert_eq!(resolved.outcome.target, 17);
+}
+
+#[test]
+fn p2_acceptance_44_budget_logical_vs_request_attempts() {
+    use maingodspace_core::budget::{
+        reserve_attempt, retry_allowance_per_role_per_round, run_logical_call_limit,
+        run_request_attempt_limit, warning_reached,
+    };
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let b = &data.constants.ai_budget;
+    let roles = data.characters.len() as u32;
+    let max_rounds = data.worlds[0].max_rounds;
+    assert_eq!(b.calls_per_role_per_round, 5);
+    assert_eq!(roles, 3);
+    assert_eq!(max_rounds, 12);
+    let attempt_limit = run_request_attempt_limit(roles, max_rounds, b);
+    let logical_limit = run_logical_call_limit(roles, max_rounds, b);
+    assert_eq!(attempt_limit, 180);
+    assert_eq!(logical_limit, 108);
+    assert_eq!(retry_allowance_per_role_per_round(b), 2);
+
+    // 单角色单回合：3 次合法调用 + 2 次纠错 = 5 次请求，logical_calls 保持 3。
+    let mut reserved = 0u32;
+    let mut logical_calls = 0u32;
+    for _ in 0..b.logical_calls_per_role_per_round {
+        reserved = reserve_attempt(reserved, attempt_limit).unwrap();
+        logical_calls += 1;
+    }
+    for _ in 0..retry_allowance_per_role_per_round(b) {
+        reserved = reserve_attempt(reserved, attempt_limit).unwrap();
+    }
+    assert_eq!((reserved, logical_calls), (5, 3));
+    assert!(warning_reached(reserved, 5, b));
+    assert_eq!(reserve_attempt(reserved, 5), None);
+    let mut full = 0;
+    while let Some(n) = reserve_attempt(full, attempt_limit) {
+        full = n;
+    }
+    assert_eq!(full, 180);
+    assert_eq!(reserve_attempt(full, attempt_limit), None);
+}
+
+#[test]
+fn p2_acceptance_42_stage_deadlines_and_timeout_truncation() {
+    use maingodspace_core::budget::{
+        effective_request_timeout, is_response_late, stage_limit, validate_budget, CallStage,
+    };
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let b = &data.constants.ai_budget;
+    assert!(validate_budget(b, &data.constants.context).is_empty());
+    assert_eq!(stage_limit(CallStage::Communication, b), 25);
+    assert_eq!(stage_limit(CallStage::PrivateReply, b), 25);
+    assert_eq!(stage_limit(CallStage::Action, b), 35);
+    assert_eq!(effective_request_timeout(CallStage::Action, 20, b), 20);
+    assert_eq!(effective_request_timeout(CallStage::Action, 6, b), 6);
+    assert!(!is_response_late(25, CallStage::Communication, 25, b));
+    assert!(is_response_late(26, CallStage::Communication, 26, b));
+    let mut bad = b.clone();
+    bad.stage_limits_seconds.action = 80; // 三阶段和 130 > 90，应拒绝加载
+    assert!(!validate_budget(&bad, &data.constants.context).is_empty());
+}
+
+#[test]
+fn p2_acceptance_20_event_chain_is_replayable() {
+    use maingodspace_core::check::{resolve_check, CheckContext};
+    use maingodspace_core::event::audit_action_chain;
+    use maingodspace_core::model::EventEntry;
+
+    let data = load_data_dir(&data_dir()).unwrap();
+    let r = &data.constants.checks;
+    let resolved = resolve_check(
+        &CheckContext {
+            seed: 42, round: 1, action_order: 0, character_id: "R02",
+            check_id: "force_door-1", attr_value: 4, skill_level: 0,
+            equipment: &[], action_id: "force_door", other_modifiers: &[],
+            difficulty: Difficulty::Hard, re_roll_index: 0,
+        },
+        r,
+    );
+    let event = |event_type: &str, save_seq: u64, payload: serde_json::Value| EventEntry {
+        event_id: format!("evt-{}", event_type),
+        timestamp: "2026-12-26T00:00:00Z".into(),
+        event_type: event_type.into(),
+        actor_id: Some("R02".into()),
+        target_id: None,
+        payload,
+        visibility: "public".into(),
+        source: "program".into(),
+        round_id: 1,
+        correlation_id: "corr-force-door".into(),
+        parent_event_id: None,
+        save_seq,
+    };
+    let chain = vec![
+        event("ActionSubmitted", 1, serde_json::json!({"action_id": "force_door", "intent": "强行推开禁区门"})),
+        event("ActionOrdered", 2, serde_json::json!({"action_order": 0, "basis": "initiative"})),
+        event("CheckResolved", 3, serde_json::json!({
+            "rolls": resolved.rolls, "modifier": resolved.modifier,
+            "total": resolved.outcome.total, "target": resolved.outcome.target,
+            "success": resolved.outcome.success
+        })),
+        event("WorldFactChanged", 4, serde_json::json!({"fact_id": "door_locked", "old": true, "new": !resolved.outcome.success})),
+    ];
+    let refs: Vec<&EventEntry> = chain.iter().collect();
+    assert!(audit_action_chain(&refs, "corr-force-door").is_empty());
+    let missing_rolls = vec![refs[0], refs[1], refs[3]];
+    assert!(audit_action_chain(&missing_rolls, "corr-force-door").iter().any(|e| e.contains("骰点")));
+}
+
+#[test]
+fn p2_acceptance_3_price_table_and_check_chain_deterministic() {
+    use maingodspace_core::check::{resolve_check, CheckContext};
+    use maingodspace_core::price::RewardKind;
+
+    let mut data = load_data_dir(&data_dir()).unwrap();
+    let table = &data.constants.interventions;
+    assert_eq!(intervention_price(table, InterventionKind::AirDrop), 30);
+    assert_eq!(intervention_price(table, InterventionKind::RewriteFact), 50);
+    assert_eq!(intervention_price(table, InterventionKind::Reroll), 40);
+    assert_eq!(intervention_price(table, InterventionKind::DeathOverride), 100);
+    assert_eq!(maingodspace_core::price::reward_price(table, RewardKind::AttributePlus1), 120);
+    assert_eq!(maingodspace_core::price::reward_price(table, RewardKind::SkillPlus1), 80);
+    assert_eq!(maingodspace_core::price::reward_price(table, RewardKind::Bloodline), 300);
+    data.constants.interventions.air_drop = 31;
+    assert_eq!(intervention_price(&data.constants.interventions, InterventionKind::AirDrop), 31);
+
+    let ctx = CheckContext {
+        seed: 42, round: 1, action_order: 0, character_id: "R01",
+        check_id: "survey_room-1", attr_value: 4, skill_level: 1,
+        equipment: &[], action_id: "survey_room", other_modifiers: &[],
+        difficulty: Difficulty::Simple, re_roll_index: 0,
+    };
+    let first = resolve_check(&ctx, &data.constants.checks);
+    for _ in 0..100 {
+        assert_eq!(resolve_check(&ctx, &data.constants.checks), first);
+    }
 }
