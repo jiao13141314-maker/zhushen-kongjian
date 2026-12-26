@@ -67,13 +67,23 @@ impl EventBuilder {
             .collect()
     }
 
+    /// 公开日志 JSONL：绝不包含私聊正文（规格 7.2 / 7.3）。
     pub fn to_jsonl(&self) -> String {
-        self.entries
+        Self::entries_to_jsonl(&self.public_entries())
+    }
+
+    /// 主神复盘只读 JSONL：包含 private 事件，仅限主神权限，不得写入普通公开日志。
+    pub fn review_jsonl(&self) -> String {
+        Self::entries_to_jsonl(&self.entries.iter().collect::<Vec<_>>())
+    }
+
+    fn entries_to_jsonl(entries: &[&EventEntry]) -> String {
+        entries
             .iter()
             .map(|e| serde_json::to_string(e).expect("EventEntry 序列化 infallible"))
             .collect::<Vec<_>>()
             .join("\n")
-            + if self.entries.is_empty() { "" } else { "\n" }
+            + if entries.is_empty() { "" } else { "\n" }
     }
 
     /// 确定性日志哈希（用于回放比对，不消费系统随机源）。

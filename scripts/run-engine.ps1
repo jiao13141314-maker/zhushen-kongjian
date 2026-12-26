@@ -19,7 +19,7 @@ for ($i = 0; $i -lt $args.Count; $i++) {
     }
 }
 if ($Provider -ne "fixture") {
-    Write-Error "P3 仅支持 fixture provider；live 将在 P4 实现"
+    Write-Error "当前 Engine CLI 仅支持 fixture provider；live 经 packages/ai 的 AiGateway 与 refixture 使用"
     exit 2
 }
 if ([string]::IsNullOrEmpty($Out)) { $Out = "logs/run_$($World)_$Seed.jsonl" }
