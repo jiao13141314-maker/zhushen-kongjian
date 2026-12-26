@@ -1,0 +1,391 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! 数据加载与 schema 校验（规格 2.2 E、6.6 启动校验、9.2 白名单、12.1 加载顺序、13）。
+//! 纯校验逻辑，校验失败返回人话错误清单，不猜字段自动迁移。
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::model::{
+    CharacterCard, Constants, EventEntry, Phase, Priority, Rules, SaveSnapshot, WorldData,
+};
+
+pub const ALLOWED_EVENT_TYPES: [&str; 26] = [
+    "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
+    "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
+    "DamageApplied", "CharacterDied", "ItemGranted", "InterventionPrompted",
+    "InterventionDecided", "InterventionTimedOut", "InterventionUsed",
+    "WorldAdvanced", "WorldEnded", "MemoryCreated", "InheritanceApplied",
+    "BoundaryViolation", "WorldFactChanged", "AIRequestTimedOut",
+    "AIRequestCancelled", "AIRequestLate", "DuplicateDecisionIgnored",
+    "LogTailTruncated", "FixtureMiss",
+];
+
+pub fn validate_constants(c: &Constants) -> Vec<String> {
+    let mut errs = Vec::new();
+    let b = &c.ai_budget;
+    let stages = b.stage_limits_seconds.communication
+        + b.stage_limits_seconds.private_reply
+        + b.stage_limits_seconds.action;
+    if stages > b.round_deadline_seconds {
+        errs.push(format!(
+            "ai_budget: 三阶段上限之和 {} > 整回合上限 {} 秒",
+            stages, b.round_deadline_seconds
+        ));
+    }
+    for (name, limit) in [
+        ("communication", b.stage_limits_seconds.communication),
+        ("private_reply", b.stage_limits_seconds.private_reply),
+        ("action", b.stage_limits_seconds.action),
+    ] {
+        if b.request_timeout_seconds >= limit {
+            errs.push(format!(
+                "ai_budget: 单次超时 {} 秒必须 < 阶段 {} 上限 {} 秒",
+                b.request_timeout_seconds, name, limit
+            ));
+        }
+    }
+    if b.calls_per_role_per_round < 5 {
+        errs.push("ai_budget: calls_per_role_per_round 必须 ≥ 5（3 次合法 + 2 次纠错余量）".into());
+    }
+    if let Some(input_cap) = b.input_tokens_per_run {
+        if input_cap < u64::from(c.context.input_token_limit) {
+            errs.push(format!(
+                "ai_budget: input_tokens_per_run {} 必须 ≥ 单次输入上限 {}",
+                input_cap, c.context.input_token_limit
+            ));
+        }
+    }
+    if let Some(output_cap) = b.output_tokens_per_run {
+        if output_cap < u64::from(b.max_tokens) {
+            errs.push(format!(
+                "ai_budget: output_tokens_per_run {} 必须 ≥ 单次输出上限 {}",
+                output_cap, b.max_tokens
+            ));
+        }
+    }
+    if c.interventions.death_override_per_world_max > c.interventions.per_world_limit {
+        errs.push("interventions: 免死上限不得超过每世界总干预上限".into());
+    }
+    if !(0.0..=1.0).contains(&c.treasury.run_budget_ratio) {
+        errs.push("treasury: run_budget_ratio 必须在 (0, 1] 之间".into());
+    }
+    if c.treasury.rounding != "floor" {
+        errs.push("treasury: rounding 仅支持 floor".into());
+    }
+    let k = &c.checks;
+    if k.dice_count != 3 || k.dice_sides != 6 {
+        errs.push("checks: 基础检定固定为 3D6".into());
+    }
+    if k.attr_min != 1 || k.attr_max != 5 {
+        errs.push("checks: 属性范围固定为 1～5".into());
+    }
+    if k.total_modifier_cap_plus != 6 || k.total_modifier_cap_minus != -3 {
+        errs.push("checks: 总修正封顶固定为 +6 / -3".into());
+    }
+    if c.fixture.hard_key.len() != 7 || c.fixture.soft_key.len() != 6 {
+        errs.push("fixture: hard key 应为 7 个、soft key 应为 6 个".into());
+    }
+    errs
+}
+
+pub fn validate_rules(r: &Rules) -> Vec<String> {
+    let mut errs = Vec::new();
+    let expected_phases: Vec<&str> = Phase::ALL.iter().map(|p| p.as_str()).collect();
+    if r.phase_enum != expected_phases {
+        errs.push("rules: phase_enum 必须是 3.4 的 8 个枚举值且顺序一致".into());
+    }
+    for phase in Phase::ALL {
+        let key = phase.as_str();
+        match r.phase_transitions.get(key) {
+            None => errs.push(format!("rules: phase_transitions 缺少 {}", key)),
+            Some(targets) => {
+                for t in targets {
+                    if !r.phase_enum.contains(t) {
+                        errs.push(format!("rules: 转移目标 {} 不在 phase_enum 内", t));
+                    }
+                }
+            }
+        }
+    }
+    if r.phase_transitions.get(Phase::WorldEnd.as_str()).map_or(true, |v| !v.is_empty()) {
+        errs.push("rules: world_end 之后不得再回到任何回合阶段".into());
+    }
+    let expected_priority = ["lethal", "restrain", "acquire", "move", "recon", "wait"];
+    if r.priority_order != expected_priority {
+        errs.push("rules: priority_order 与 5.6 的固定顺序不一致".into());
+    }
+    let expected_end = ["player_aborted", "all_dead", "world_failed", "world_cleared", "round_limit_reached"];
+    if r.world_end_priority != expected_end {
+        errs.push("rules: world_end_priority 与 3.5 的固定优先级不一致".into());
+    }
+    for (attr, expected) in [("1", -1), ("2", 0), ("3", 1), ("4", 2), ("5", 3)] {
+        if r.attr_modifier_map.get(attr) != Some(&expected) {
+            errs.push(format!("rules: attr_modifier_map[{}] 应为 {}", attr, expected));
+        }
+    }
+    if r.re_roll_max_index != 1 {
+        errs.push("rules: re_roll_max_index 必须为 1（同一检定最多重掷 1 次）".into());
+    }
+    if r.fallback_actions != ["wait", "observe"] {
+        errs.push("rules: fallback_actions 必须为 wait / observe".into());
+    }
+    errs
+}
+
+pub fn validate_character(c: &CharacterCard) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (field, val) in [
+        ("id", &c.id), ("name", &c.name), ("card_version", &c.card_version),
+        ("motivation", &c.motivation), ("personality", &c.personality),
+        ("speech_style", &c.speech_style),
+    ] {
+        if val.trim().is_empty() {
+            errs.push(format!("character {}: {} 不能为空", c.id, field));
+        }
+    }
+    for (name, v) in [
+        ("体魄", c.attributes.body), ("观察", c.attributes.observation),
+        ("交际", c.attributes.social), ("意志", c.attributes.will),
+    ] {
+        if !(1..=5).contains(&v) {
+            errs.push(format!("character {}: 属性 {} = {} 超出 1～5", c.id, name, v));
+        }
+    }
+    for (skill, level) in &c.skills {
+        if !(0..=3).contains(level) {
+            errs.push(format!("character {}: 技能 {} 等级 {} 超出 0～3", c.id, skill, level));
+        }
+    }
+    for eq in &c.equipment {
+        if !(0..=2).contains(&eq.modifier) {
+            errs.push(format!("character {}: 装备 {} 修正 {} 超出 0～2", c.id, eq.id, eq.modifier));
+        }
+    }
+    if c.status.max_hp < 1 || c.status.hp < 0 || c.status.hp > c.status.max_hp {
+        errs.push(format!("character {}: HP 状态不合法", c.id));
+    }
+    if !c.boundaries.iter().any(|b| b.severity == crate::model::Severity::Absolute) {
+        errs.push(format!("character {}: 至少需一条 absolute 底线（4.1.1）", c.id));
+    }
+    for b in &c.boundaries {
+        if b.trigger.trim().is_empty()
+            || b.forbidden_action.trim().is_empty()
+            || b.refusal_behavior.trim().is_empty()
+            || b.boundary_id.trim().is_empty()
+        {
+            errs.push(format!("character {}: 底线 {} 结构化字段不完整", c.id, b.boundary_id));
+        }
+    }
+    errs
+}
+
+pub fn validate_world(w: &WorldData, rules: &Rules) -> Vec<String> {
+    let mut errs = Vec::new();
+    if w.schema_version != 1 {
+        errs.push("world: schema_version 必须为 1".into());
+    }
+    if w.world_data_version.trim().is_empty() {
+        errs.push("world: world_data_version 不能为空".into());
+    }
+    if w.max_rounds == 0 || w.max_rounds > 12 {
+        errs.push("world: max_rounds 必须在 1～12（默认 12）".into());
+    }
+    if w.scenes.is_empty() {
+        errs.push("world: scenes 不能为空".into());
+    }
+    let scene_ids: BTreeSet<&str> = w.scenes.iter().map(|s| s.scene_id.as_str()).collect();
+    if !scene_ids.contains(w.starting_scene_id.as_str()) {
+        errs.push(format!("world: starting_scene_id {} 不存在", w.starting_scene_id));
+    }
+    for scene in &w.scenes {
+        let prefix = format!("scene {}", scene.scene_id);
+        let fallback: BTreeSet<&str> = scene
+            .legal_actions
+            .iter()
+            .map(|a| a.action_id.as_str())
+            .collect();
+        for required in &rules.fallback_actions {
+            if !fallback.contains(required.as_str()) {
+                errs.push(format!("{}: legal_actions 缺少兜底动作 {}", prefix, required));
+            }
+        }
+        let mut action_ids = BTreeSet::new();
+        for action in &scene.legal_actions {
+            if !action_ids.insert(action.action_id.as_str()) {
+                errs.push(format!("{}: action_id {} 重复", prefix, action.action_id));
+            }
+            if !matches!(
+                action.priority,
+                Priority::Lethal | Priority::Restrain | Priority::Acquire
+                    | Priority::Move | Priority::Recon | Priority::Wait
+            ) {
+                errs.push(format!("{}: action {} priority 非法", prefix, action.action_id));
+            }
+            if let Some(attr) = action.check_attr {
+                if !["体魄", "观察", "交际", "意志"].contains(&attr_name(attr)) {
+                    errs.push(format!("{}: action {} check_attr 非法", prefix, action.action_id));
+                }
+            }
+        }
+        let mut fact_ids = BTreeSet::new();
+        for fact in &scene.facts {
+            if !fact_ids.insert(fact.fact_id.as_str()) {
+                errs.push(format!("{}: fact_id {} 重复", prefix, fact.fact_id));
+            }
+            if !fact.allowed_values.contains(&fact.initial_value) {
+                errs.push(format!("{}: fact {} 初值不在 allowed_values 内", prefix, fact.fact_id));
+            }
+        }
+        for exit in &scene.exits {
+            if !scene_ids.contains(exit.to_scene_id.as_str()) {
+                errs.push(format!("{}: exit 指向不存在的场景 {}", prefix, exit.to_scene_id));
+            }
+        }
+    }
+    errs
+}
+
+fn attr_name(attr: crate::model::CheckAttr) -> &'static str {
+    use crate::model::CheckAttr;
+    match attr {
+        CheckAttr::Body => "体魄",
+        CheckAttr::Observation => "观察",
+        CheckAttr::Social => "交际",
+        CheckAttr::Will => "意志",
+    }
+}
+
+/// 12.1 加载校验顺序：schema_version → manifest → 快照校验和 → save_seq → phase 枚举。
+/// 本函数校验快照自身；manifest 与校验和由持久化适配器（P6）负责。
+pub fn validate_snapshot(s: &SaveSnapshot, rules: &Rules) -> Vec<String> {
+    let mut errs = Vec::new();
+    if s.schema_version != 1 {
+        errs.push("snapshot: schema_version 不符，拒绝加载且不猜字段迁移".into());
+    }
+    if s.save_seq == 0 {
+        errs.push("snapshot: save_seq 必须为正整数".into());
+    }
+    if !rules.phase_enum.contains(&s.phase.as_str().to_string()) {
+        errs.push(format!("snapshot: phase {} 不在 8 个枚举值内", s.phase.as_str()));
+    }
+    if s.treasury.vault_balance < 0 || s.treasury.run_available < 0 || s.treasury.run_spent < 0 {
+        errs.push("snapshot: 神力三栏不得为负".into());
+    }
+    if s.treasury.run_available > s.treasury.vault_balance {
+        errs.push("snapshot: 本局可用不得大于金库余额".into());
+    }
+    if s.clocks.intervention_clock_remaining.is_none() && s.clocks.ai_clock_remaining.is_none() {
+        errs.push("snapshot: 两个时钟字段必须分别保存".into());
+    }
+    if s.resolve_cursor.iter().collect::<BTreeSet<_>>().len() != s.resolve_cursor.len() {
+        errs.push("snapshot: resolve_cursor 不得含重复 action_id".into());
+    }
+    errs
+}
+
+pub fn validate_event(e: &EventEntry) -> Vec<String> {
+    let mut errs = Vec::new();
+    if e.event_id.trim().is_empty() {
+        errs.push("event: event_id 不能为空".into());
+    }
+    if e.save_seq == 0 {
+        errs.push("event: save_seq 必须为正整数".into());
+    }
+    if !ALLOWED_EVENT_TYPES.contains(&e.event_type.as_str()) {
+        errs.push(format!("event: 未知 event_type {}", e.event_type));
+    }
+    if !["public", "private", "main_god_only"].contains(&e.visibility.as_str()) {
+        errs.push(format!("event: 非法 visibility {}", e.visibility));
+    }
+    if !["ai_intent", "program", "player_intervention", "system"].contains(&e.source.as_str()) {
+        errs.push(format!("event: 非法 source {}", e.source));
+    }
+    errs
+}
+
+#[derive(Debug)]
+pub struct LoadedData {
+    pub constants: Constants,
+    pub rules: Rules,
+    pub characters: Vec<CharacterCard>,
+    pub worlds: Vec<WorldData>,
+}
+
+/// 读取并校验 data/ 目录下所有核心 JSON；任何校验错误整体拒绝。
+pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
+    let mut errs = Vec::new();
+    let read_json = |rel: &str| -> Result<Value, String> {
+        let path = dir.join(rel);
+        let text = fs::read_to_string(&path)
+            .map_err(|e| format!("读取 {} 失败: {}", path.display(), e))?;
+        serde_json::from_str(&text)
+            .map_err(|e| format!("解析 {} 失败: {}", path.display(), e))
+    };
+
+    let constants = match read_json("constants.json").and_then(|v| {
+        serde_json::from_value::<Constants>(v).map_err(|e| format!("constants.json: {}", e))
+    }) {
+        Ok(c) => {
+            errs.extend(validate_constants(&c));
+            Some(c)
+        }
+        Err(e) => {
+            errs.push(e);
+            None
+        }
+    };
+    let rules = match read_json("rules.json").and_then(|v| {
+        serde_json::from_value::<Rules>(v).map_err(|e| format!("rules.json: {}", e))
+    }) {
+        Ok(r) => {
+            errs.extend(validate_rules(&r));
+            Some(r)
+        }
+        Err(e) => {
+            errs.push(e);
+            None
+        }
+    };
+
+    let mut characters = Vec::new();
+    let mut worlds = Vec::new();
+    let rules_ref = rules.as_ref();
+    for name in ["R01.json", "R02.json", "R03.json"] {
+        let rel = format!("characters/{}", name);
+        match read_json(&rel).and_then(|v| {
+            serde_json::from_value::<CharacterCard>(v).map_err(|e| format!("{}: {}", rel, e))
+        }) {
+            Ok(c) => {
+                errs.extend(validate_character(&c));
+                characters.push(c);
+            }
+            Err(e) => errs.push(e),
+        }
+    }
+    for name in ["W01.json"] {
+        let rel = format!("worlds/{}", name);
+        match read_json(&rel).and_then(|v| {
+            serde_json::from_value::<WorldData>(v).map_err(|e| format!("{}: {}", rel, e))
+        }) {
+            Ok(w) => {
+                if let Some(r) = rules_ref {
+                    errs.extend(validate_world(&w, r));
+                }
+                worlds.push(w);
+            }
+            Err(e) => errs.push(e),
+        }
+    }
+    if !errs.is_empty() {
+        return Err(errs);
+    }
+    Ok(LoadedData {
+        constants: constants.expect("checked"),
+        rules: rules.expect("checked"),
+        characters,
+        worlds,
+    })
+}
