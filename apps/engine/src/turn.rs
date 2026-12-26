@@ -31,6 +31,10 @@ use crate::intervention::{
 use crate::persistence::{
     data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs, SaveReceipt,
 };
+use crate::player_intervention::{
+    apply_player_command, execute_reroll, PlayerCommand, PlayerCommandSink, PlayerInterventionHook,
+    RerollContext,
+};
 use crate::schedule::{LateDropRecord, RequestClock, StageDispatchRecord};
 use crate::state::EngineState;
 
@@ -53,6 +57,10 @@ pub struct RunOptions {
     pub intervention: Option<Box<dyn InterventionSource>>,
     /// true 时从 save_dir 加载存档恢复续跑，不重新发起已完成阶段的 AI 调用。
     pub resume: bool,
+    /// P7 主神干预钩子：仅在 resolve 的检定窗口内询问是否重掷。
+    pub player_intervention: Option<Box<dyn PlayerInterventionHook>>,
+    /// P7 桌面端指令队列：Engine 在阶段边界消费并裁定，UI 不直接改状态。
+    pub player_commands: Option<Box<dyn PlayerCommandSink>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,6 +107,26 @@ fn checkpoint(
         write_logs(&c.dir, &events.to_jsonl(), &events.review_jsonl())
             .map_err(|e| vec![format!("日志写入失败：{}", e)])?;
         receipts.push(receipt);
+    }
+    Ok(())
+}
+
+/// 8.4 / 9.1 阶段边界消费桌面端主神指令：全部由 Engine 校验、扣费并落盘。
+fn drain_player_commands(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    options: &mut RunOptions,
+    ctx: &mut Option<SaveContext>,
+    report: &mut RunReport,
+) -> Result<(), Vec<String>> {
+    let Some(sink) = options.player_commands.as_mut() else {
+        return Ok(());
+    };
+    while let Some(command) = sink.next_command() {
+        let corr = format!("r{}-player", state.round);
+        let outcome = apply_player_command(state, events, &command, &corr);
+        sink.report(&outcome);
+        checkpoint(state, events, ctx, &mut report.save_receipts)?;
     }
     Ok(())
 }
@@ -456,6 +484,7 @@ pub fn run_world_with_options(
     let round_start_ms = clock.now_ms();
 
     while state.world_ended.is_none() {
+        drain_player_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
         // 阶段一：广播可见信息（按角色位置与可见性生成，不泄漏未授权真相）。
         if state.phase == Phase::Broadcast {
             for role_id in state.alive_character_ids() {
@@ -706,26 +735,30 @@ pub fn run_world_with_options(
                 let before_alive: BTreeMap<String, bool> = state.characters.iter()
                     .map(|c| (c.id.clone(), c.alive)).collect();
                 if action.check_type == CheckType::Check {
-                    let c = state.character(&o.character_id).expect("ordered character exists");
-                    let attr = c.attributes.get(action.effective_check_attr());
-                    let skill = c.skills.values().copied().max().unwrap_or(0);
-                    let resolved = resolve_check(
-                        &CheckContext {
-                            seed: state.seed,
-                            round: state.round,
-                            action_order: o.action_order,
-                            character_id: &o.character_id,
-                            check_id: &format!("{}-1", action.action_id),
-                            attr_value: attr,
-                            skill_level: skill,
-                            equipment: &c.equipment,
-                            action_id: &action.action_id,
-                            other_modifiers: &[],
-                            difficulty: action.difficulty,
-                            re_roll_index: 0,
-                        },
-                        &state.constants.checks,
-                    );
+                    let (attr, skill, equipment) = {
+                        let c = state.character(&o.character_id).expect("ordered character exists");
+                        (
+                            c.attributes.get(action.effective_check_attr()),
+                            c.skills.values().copied().max().unwrap_or(0),
+                            c.equipment.clone(),
+                        )
+                    };
+                    let check_id = format!("{}-1", action.action_id);
+                    let ctx = CheckContext {
+                        seed: state.seed,
+                        round: state.round,
+                        action_order: o.action_order,
+                        character_id: &o.character_id,
+                        check_id: &check_id,
+                        attr_value: attr,
+                        skill_level: skill,
+                        equipment: &equipment,
+                        action_id: &action.action_id,
+                        other_modifiers: &[],
+                        difficulty: action.difficulty,
+                        re_roll_index: 0,
+                    };
+                    let mut resolved = resolve_check(&ctx, &state.constants.checks);
                     events.push("CheckResolved", Some(&o.character_id), None,
                         serde_json::json!({
                             "action_id": action.action_id,
@@ -736,6 +769,33 @@ pub fn run_world_with_options(
                             "success": resolved.outcome.success
                         }),
                         "public", "program", state.round, &corr, state.save_seq);
+                    // 9.2 v1.4 重掷窗口：CheckResolved 已写出、下游伤害/资源结算尚未落盘。
+                    if let Some(hook) = options.player_intervention.as_mut() {
+                        let reroll_ctx = RerollContext {
+                            round: state.round,
+                            character_id: o.character_id.clone(),
+                            action_id: action.action_id.clone(),
+                            check_id: check_id.clone(),
+                            rolls: resolved.rolls.clone(),
+                            success: resolved.outcome.success,
+                            re_roll_index: 0,
+                        };
+                        if let Some(command @ PlayerCommand::Reroll { .. }) = hook.reroll_decision(&reroll_ctx) {
+                            let reroll_corr = format!("{}-reroll", corr);
+                            let check_rules = state.constants.checks.clone();
+                            match execute_reroll(
+                                &mut state, &mut events, &command, &ctx,
+                                &check_rules, &reroll_corr,
+                            ) {
+                                Ok(r) => resolved = r,
+                                Err(e) => {
+                                    events.push("ActionRejected", Some(&o.character_id), None,
+                                        serde_json::json!({"action_id": action.action_id, "reason": "reroll_rejected", "detail": e}),
+                                        "public", "program", state.round, &reroll_corr, state.save_seq);
+                                }
+                            }
+                        }
+                    }
                     let effects = if resolved.outcome.success { &action.success_effects } else { &action.failure_effects };
                     for eff in effects {
                         for err in state.apply_effect(eff, &o.character_id, &mut events, &corr) {
@@ -791,6 +851,9 @@ pub fn run_world_with_options(
             }
             checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
         }
+
+        // 回合结束前再消费一次指令，使中止世界等干预在当回合生效。
+        drain_player_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
 
         // 阶段六：回合结束；仅在 resolve 完成且 pending_prompts 清空后判一次。
         if state.phase == Phase::RoundEnd || state.phase == Phase::WorldEnd {
