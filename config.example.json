@@ -1,0 +1,27 @@
+{
+  "_comment": "示例配置。API 密钥不要写入本文件，使用环境变量（见 api_key_env）。",
+  "provider": "live",
+  "api": {
+    "vendor": "openai_compatible",
+    "base_url": "https://api.example.com/v1",
+    "model": "example-model",
+    "api_key_env": "MGS_AI_API_KEY",
+    "timeout_seconds": 20,
+    "network_retries": 0,
+    "max_tokens": 800,
+    "model_parameters": {
+      "temperature": 0.7
+    }
+  },
+  "recording": {
+    "enabled": false,
+    "dir": "recordings"
+  },
+  "save": {
+    "dir": "%APPDATA%/MainGodSpace/",
+    "slot_a": "slot_A.json",
+    "slot_b": "slot_B.json",
+    "manifest": "manifest.json",
+    "event_log": "events.jsonl"
+  }
+}

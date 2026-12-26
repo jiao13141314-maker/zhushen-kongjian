@@ -1,0 +1,10 @@
+/target
+/node_modules
+/dist
+/.session_guard
+/.codebuddy
+/logs
+*.log
+*.tmp
+.env
+config.local.json
