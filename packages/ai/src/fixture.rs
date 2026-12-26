@@ -76,6 +76,18 @@ impl FixtureIdentity {
             _ => return None,
         })
     }
+
+    pub fn hard_tuple(&self) -> (String, String, u32, CallType, u32, u32, String) {
+        (
+            self.role_id.clone(),
+            self.world_id.clone(),
+            self.round,
+            self.call_type,
+            self.call_seq,
+            self.fixture_epoch,
+            self.character_card_version.clone(),
+        )
+    }
 }
 
 /// 校验 constants.json 的 fixture 键定义与规格一致。
