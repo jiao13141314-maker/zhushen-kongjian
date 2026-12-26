@@ -75,6 +75,7 @@ dependencies = [
  "maingodspace-core",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -90,6 +91,7 @@ dependencies = [
 name = "maingodspace-engine"
 version = "0.1.0"
 dependencies = [
+ "maingodspace-ai",
  "maingodspace-core",
  "serde",
  "serde_json",
