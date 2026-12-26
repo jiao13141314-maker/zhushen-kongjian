@@ -7,6 +7,7 @@
   - `docs/RULES.md`：规则与关键数字速查
   - `docs/DATA_SCHEMA.md`：数据格式、枚举与 schema 校验规则
   - `docs/AI_PROTOCOL.md`：提示词骨架、结构化输出与 fixture 分层
+  - `docs/CHECKLIST_54.md`：第 16 章 54 条最终验收标准原文照录
   - `docs/ACCEPTANCE.md`：54 条验收索引与 P1 实测结果
   - `docs/DECISIONS.md`：技术栈与架构决策记录
 
