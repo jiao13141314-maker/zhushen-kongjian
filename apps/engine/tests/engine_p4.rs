@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use maingodspace_ai::fixture::FixtureStore;
 use maingodspace_ai::gateway::{AiGateway, GatewayConfig};
@@ -12,6 +13,7 @@ use maingodspace_ai::live::{LiveRequest, LiveResponse, Transport, TransportError
 use maingodspace_ai::ProviderKind;
 use maingodspace_engine::ai_source::AiDecisionSource;
 use maingodspace_engine::run_world;
+use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::RunRequest;
 
 fn data_dir() -> PathBuf {
@@ -96,6 +98,7 @@ fn run_with_gateway(gateway: AiGateway, seed: u64, strict: bool) -> maingodspace
         data_dir: data_dir(),
         source: Box::new(source),
         strict,
+        clock: Arc::new(VirtualClock::new()),
     }).unwrap_or_else(|errs| panic!("run_world 失败：{}", errs.join("；")))
 }
 

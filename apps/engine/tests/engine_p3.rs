@@ -3,6 +3,7 @@
 //! 全部断网运行；CLI 与桌面端共用同一套 run_world。
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use maingodspace_core::event::audit_action_chain;
 use maingodspace_core::model::{Phase, SaveSnapshot};
@@ -11,6 +12,7 @@ use maingodspace_engine::command::{
     default_w01_script, validate_rewrite_fact, ActionIntent, CallType, DecisionSource,
     FixtureDecisionSource, RoleContext, ScriptPayload,
 };
+use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
 use maingodspace_engine::{run_world, RunRequest};
 use serde_json::json;
@@ -35,6 +37,7 @@ fn run_with(source: FixtureDecisionSource, seed: u64) -> maingodspace_engine::Ru
         data_dir: data_dir(),
         source: Box::new(source.with_default_skip()),
         strict: false,
+        clock: Arc::new(VirtualClock::new()),
     })
     .expect("W01 fixture 一局应能跑通")
 }
@@ -71,6 +74,7 @@ fn p3_acceptance_5_worlds_and_scenes_defined_by_json_only() {
         data_dir: data_dir(),
         source: Box::new(default_w01_script()),
         strict: false,
+        clock: Arc::new(VirtualClock::new()),
     })
     .expect_err("自造世界必须被拒绝");
     assert!(errs.iter().any(|e| e.contains("世界 W99 不存在")), "{:?}", errs);
@@ -158,14 +162,15 @@ fn p3_acceptance_28_communication_before_action() {
 
 #[test]
 fn p3_acceptance_36_dynamic_precondition_recheck() {
-    // seed 42 下 force_door 检定 16 < 17 失败，R03 同回合的 enter_forbidden_area 在结算时重验失败。
+    // seed 42 下 force_door 检定失败，R01 同回合的 enter_forbidden_area 在结算时重验失败。
+    // R03 的 absolute 底线禁止进入 forbidden_sign 区域，故由 R01 执行转场。
     let failed = run_with(default_w01_script(), 42);
     assert!(failed.events.entries.iter().any(|e|
         e.event_type == "ActionRejected"
             && e.payload.get("reason").and_then(|v| v.as_str()) == Some("dynamic_precondition_failed")
-            && e.actor_id.as_deref() == Some("R03")),
+            && e.actor_id.as_deref() == Some("R01")),
         "前序行动未解锁时，后续行动必须在结算时重验并拒绝");
-    assert_eq!(failed.final_state.scene_by_character.get("R03").map(String::as_str), Some("S02"));
+    assert_eq!(failed.final_state.scene_by_character.get("R01").map(String::as_str), Some("S02"));
 
     // 枚举确定性 seed 找到 force_door 成功的一局，验证解锁后同回合后续行动可成立。
     let mut unlocked_seed = None;
@@ -179,8 +184,8 @@ fn p3_acceptance_36_dynamic_precondition_recheck() {
     }
     let seed = unlocked_seed.expect("1..300 内应存在 force_door 成功的 seed");
     let ok = run_with(default_w01_script(), seed);
-    assert_eq!(ok.final_state.scene_by_character.get("R03").map(String::as_str), Some("S03"),
-        "seed={} 下门被解锁后 R03 同回合进入 S03（动态重验通过）", seed);
+    assert_eq!(ok.final_state.scene_by_character.get("R01").map(String::as_str), Some("S03"),
+        "seed={} 下门被解锁后 R01 同回合进入 S03（动态重验通过）", seed);
 }
 
 struct NoResolveReaction {
@@ -205,6 +210,7 @@ fn p3_acceptance_37_no_late_reaction_in_resolve() {
         data_dir: data_dir(),
         source: Box::new(source),
         strict: false,
+        clock: Arc::new(VirtualClock::new()),
     })
     .expect("结算阶段无临时反制应跑通");
 
