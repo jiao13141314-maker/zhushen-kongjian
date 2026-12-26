@@ -25,8 +25,60 @@
 | 43（5.6.1 骰子派生） | `p2_acceptance_43_dice_derivation_100_repeats_and_check_id_separation` | 已通过 |
 | 44（预算计算与计数分离） | `p2_acceptance_44_budget_logical_vs_request_attempts`、`budget::reserve_attempt` | 已通过（Engine 端实际并发预占待 P3/P5） |
 
-P2 行内依赖 Engine 运行时的验收（2 `run-engine.ps1 --provider fixture`、7 `narration_rejected`、20 `log_replay`、42 `stage_deadline`、44 `call_budget_split`）在 P3 实现 Engine 后按行实跑，未运行不标「已通过」。
+## P3 已覆盖（自动化，断网）
+
+命令：`cargo test --workspace --offline`（Core 19 单元测试 + Core 13 集成测试 + Engine 12 集成测试 = **44 passed，0 failed，0 warning**）。
+
+| 项 | 对应自动化测试 | 状态 |
+|---|---|---|
+| 4 | `p3_acceptance_4_three_roles_auto_run_and_settle` | 已通过 |
+| 5 | `p3_acceptance_5_worlds_and_scenes_defined_by_json_only` | 已通过 |
+| 6 | `p3_acceptance_6_action_must_be_in_scene_action_set` | 已通过 |
+| 23 | `p3_acceptance_23_wait_observe_and_two_invalid_actions_fallback` | 已通过 |
+| 28 | `p3_acceptance_28_communication_before_action` | 已通过 |
+| 36 | `p3_acceptance_36_dynamic_precondition_recheck`（失败与成功两条分支） | 已通过 |
+| 37 | `p3_acceptance_37_no_late_reaction_in_resolve` | 已通过 |
+| 40 | `p3_acceptance_40_event_correlation_and_chain_replay` | 已通过 |
+| 45 | `p3_acceptance_45_phase_enum_and_transitions` | 已通过 |
+| 46 | `p3_acceptance_46_fact_mutation_whitelist` | 已通过 |
+| 50（自动化部分） | `p3_acceptance_50_review_readonly_and_private_isolation`；UI 开合留 P7 手测 | 已通过（自动化） |
+| 54 | `p3_acceptance_54_world_end_priority` | 已通过 |
+
+P2 行内依赖 Engine 运行时的回填：
+
+- 20（Engine 端日志回放）：`p3_acceptance_40` 对所有含 `CheckResolved` 的 `correlation_id` 调 `audit_action_chain`，全部为空。
+- 42（Engine 端阶段时限记录）：`StageDeadlineRecord` 在 `run_call_stage` 每阶段记录 25/25/35 秒与截断后超时；实际超时收尾留 P5。
+- 44（Engine 端预算双计数）：`RunReport.final_state.logical_calls` 与 `request_attempts` 分离，CLI seed=42 实测 `logical_calls=39 / request_attempts=74`；3 路并发预占与迟到丢弃留 P5。
+
+CLI 实跑原始输出（Linux 断网；Windows PowerShell 包装未在 Windows 实跑，仍为 `not_verified`）：
+
+```text
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out /tmp/mgs_5_a.jsonl
+world_id=W01 seed=5 provider=fixture
+round=3 phase=world_end
+world_end_reason=world_cleared
+dropped_reasons=[]
+events=47 log_sha256=3e114c3a111f1cea105c4b13fcade5c1a0db3d7b385fd3faa22b5d7814fdf580
+logical_calls=12 request_attempts=20 rejected_actions=0
+log_file=/tmp/mgs_5_a.jsonl
+
+$ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 42 --provider fixture --out /tmp/mgs_42_a.jsonl
+world_id=W01 seed=42 provider=fixture
+round=12 phase=world_end
+world_end_reason=round_limit_reached
+dropped_reasons=[]
+events=133 log_sha256=4bdab12bd9c045f854d89a88d30abed443b27bff0c144c598cdd9471df4b209d
+logical_calls=39 request_attempts=74 rejected_actions=1
+log_file=/tmp/mgs_42_a.jsonl
+```
+
+同 seed 重复运行两次，日志 SHA-256 完全一致（seed 5 与 seed 42 均一致）。
+
+## 验收 2 状态
+
+- 底层命令 `cargo run --offline -p maingodspace-engine -- --world W01 --seed 42 --provider fixture` 已在 Linux 实跑通过。
+- `scripts/run-engine.ps1` / `scripts/run-engine.cmd` 已实现并透传参数，Windows PowerShell 实跑仍标 `not_verified`（沙箱无 Windows / pwsh）。
 
 ## 后续阶段
 
-P3–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+P4–P8 其余逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。

@@ -2,13 +2,13 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P1（V0.1 第 1 阶段）已完成**。仅包含数据结构、JSON schema、Core 四组纯函数与单元测试；桌面 UI、回合循环、AI 网关与存档适配器尚未实现。Windows Tauri 2 打包在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
+> 当前进度：**P3（Engine 回合循环与终端）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环、确定性 CLI 与 44 个断网测试；AI 网关（P4）、多角色隐私（P5）、存档双槽（P6）、桌面 UI（P7）尚未实现。Windows Tauri 2 打包与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
 
 ## 目录结构
 
 ```text
 apps/desktop/       Tauri 2 桌面壳 + React/TS 界面（P1 骨架，P7 实现）
-apps/engine/        回合引擎库 + CLI 入口（P1 骨架，P3 实现）
+apps/engine/        回合引擎库 + CLI 入口（P3 已实现五阶段循环与 fixture CLI）
 packages/core/      纯规则核心：检定、排序、骰子派生、价格、schema 校验
 packages/ai/        AI 网关 live / fixture（P1 骨架，P4 实现）
 data/               可编辑 JSON 数据、system prompt、JSON Schema
@@ -26,14 +26,17 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 运行测试
 
 ```bash
-# 断网运行全部 workspace 测试（P1 已实际执行）
+# 断网运行全部 workspace 测试（P3：44 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
 # 仅 Core 纯规则与数据校验
 cargo test -p maingodspace-core --offline
+
+# Engine 独立跑完一局并输出 JSONL 事件日志（fixture，不调用 API）
+cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out logs/run_W01_5.jsonl
 ```
 
-Windows 下可双击 `scripts/test-all.cmd` 或 `scripts/test-core.cmd`（`.cmd` 包装绕过默认 Restricted 执行策略）。
+Windows 下可双击 `scripts/test-all.cmd`、`scripts/test-core.cmd`，或运行 `scripts/run-engine.ps1 --provider fixture`（`.cmd` 包装绕过默认 Restricted 执行策略；PowerShell 实跑在 Windows 环境下仍为 `not_verified`）。
 
 ## 配置 API
 
