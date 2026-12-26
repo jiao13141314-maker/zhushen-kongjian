@@ -12,6 +12,18 @@ use crate::model::{
     CharacterCard, Constants, EventEntry, Phase, Priority, Rules, SaveSnapshot, WorldData,
 };
 
+/// 9.2 改写事实白名单：仅这些类型的场景事实可标 mutable: true。
+pub const MUTABLE_FACT_TYPES: [&str; 8] = [
+    "door_lock",
+    "vault_door",
+    "switch",
+    "mechanism",
+    "light",
+    "weather_time",
+    "visible_object_position",
+    "trace_position",
+];
+
 pub const ALLOWED_EVENT_TYPES: [&str; 27] = [
     "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
     "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
@@ -238,6 +250,20 @@ pub fn validate_world(w: &WorldData, rules: &Rules) -> Vec<String> {
             if !fact.allowed_values.contains(&fact.initial_value) {
                 errs.push(format!("{}: fact {} 初值不在 allowed_values 内", prefix, fact.fact_id));
             }
+            if fact.mutable {
+                if !MUTABLE_FACT_TYPES.contains(&fact.fact_type.as_str()) {
+                    errs.push(format!(
+                        "{}: fact {} 的 type {} 不在 mutable 白名单内，禁止带坏白名单开工",
+                        prefix, fact.fact_id, fact.fact_type
+                    ));
+                }
+                if fact.allowed_values.len() < 2 {
+                    errs.push(format!("{}: mutable fact {} 的 allowed_values 必须至少 2 个值", prefix, fact.fact_id));
+                }
+                if fact.visible_to.is_empty() {
+                    errs.push(format!("{}: mutable fact {} 必须对至少一名角色可见", prefix, fact.fact_id));
+                }
+            }
         }
         for exit in &scene.exits {
             if !scene_ids.contains(exit.to_scene_id.as_str()) {
@@ -255,6 +281,27 @@ fn attr_name(attr: crate::model::CheckAttr) -> &'static str {
         CheckAttr::Observation => "观察",
         CheckAttr::Social => "交际",
         CheckAttr::Will => "意志",
+    }
+}
+
+/// 9.2 数据加载校验：除 scenes[].facts[] 之外的任何字段都不允许标 mutable: true。
+fn check_mutable_field_whitelist(v: &Value, path: &str, errs: &mut Vec<String>) {
+    match v {
+        Value::Object(map) => {
+            let is_scene_fact = path.contains(".scenes[") && path.contains(".facts[");
+            if !is_scene_fact && map.get("mutable").and_then(Value::as_bool) == Some(true) {
+                errs.push(format!("{}: 非场景事实字段被标 mutable:true，禁止带坏白名单开工", path));
+            }
+            for (k, val) in map {
+                check_mutable_field_whitelist(val, &format!("{}.{}", path, k), errs);
+            }
+        }
+        Value::Array(items) => {
+            for (i, item) in items.iter().enumerate() {
+                check_mutable_field_whitelist(item, &format!("{}[{}]", path, i), errs);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -367,14 +414,18 @@ pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
     }
     for name in ["W01.json"] {
         let rel = format!("worlds/{}", name);
-        match read_json(&rel).and_then(|v| {
-            serde_json::from_value::<WorldData>(v).map_err(|e| format!("{}: {}", rel, e))
-        }) {
-            Ok(w) => {
-                if let Some(r) = rules_ref {
-                    errs.extend(validate_world(&w, r));
+        match read_json(&rel) {
+            Ok(raw) => {
+                check_mutable_field_whitelist(&raw, &rel, &mut errs);
+                match serde_json::from_value::<WorldData>(raw) {
+                    Ok(w) => {
+                        if let Some(r) = rules_ref {
+                            errs.extend(validate_world(&w, r));
+                        }
+                        worlds.push(w);
+                    }
+                    Err(e) => errs.push(format!("{}: {}", rel, e)),
                 }
-                worlds.push(w);
             }
             Err(e) => errs.push(e),
         }
