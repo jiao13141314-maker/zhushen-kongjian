@@ -55,6 +55,17 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **免死弹窗与幂等**：`apps/engine/src/intervention.rs` 实现按 `character_id` 排序的弹窗队列、`InterventionSource` 决策源、`DuplicateDecisionIgnored` 幂等与 60 秒超时。弹窗触发点为伤害结算后 HP 归 0 那一刻（此时 `alive` 可能已被伤害效果置 false，入队期间暂置存活以免提前判 `all_dead`）。`CrashAfterSave` 响应用于断网验收模拟玩家决策落盘后强杀进程，重启经 `RunOptions::resume` 从快照恢复，绝不重算已结算行动或重复扣费。
 - **版本影响**：`SaveSnapshot` 顶层字段未变，`data/schema/save_manifest.schema.json` 新增 manifest 契约；`data/prompts/system_v1.md`、`data/constants.json` 价格表、`system_prompt_version` 与 `fixture_epoch` 均未改，无需重录 fixture；无 `save_dir` / `intervention` 时 `run_world()` 与 P3–P5 行为一致（61 个既有测试全绿）。
 
+## D-005 P7 桌面三栏 UI、主神干预指令与同进程直连（P7）
+
+- **日期**：2026-12-26
+- **状态**：已实施
+- **架构决策**：桌面端 `apps/desktop/src-tauri` 直接链接 `maingodspace-engine` Rust 库，在同一进程内启动后台会话线程；不另起子进程、不走本地回环服务（验收 27）。`main.rs` 注册 7 个 Tauri command：`start_session`、`ui_view`、`submit_command`、`submit_death_choice`、`recent_outcomes`、`last_error`、`save_remaining_clock`；窗口 `CloseRequested` 时先写回免死弹窗剩余秒数（9.5）。
+- **只读投影**：`ui_view()` 从 P6 双槽快照 + `review.jsonl` 只读重建 `UiView`，UI 不合并状态、不缓存推断值、不直接修改生命/神力/物品/世界状态。三栏分工为左栏名册与世界、中栏公开直播流、右栏干预台；顶栏「复盘」抽屉只读并支持「全部 / 仅公开 / 含私聊」三档，关闭再打开保留滚动位置，世界结束默认在 `world_end` 展开。
+- **指令边界**：新增 `PlayerCommand` / `CommandOutcome` 与 `PlayerCommandSink`，UI 只提交意图，Engine 在阶段边界统一校验、扣费并落盘；重掷通过 `PlayerInterventionHook` 仅在 `resolve` 的 `CheckResolved` 之后、下游结算落盘前消费。`RewardKind` 与 `InterventionChoice` 补 serde 派生供跨边界传递。
+- **白名单与置灰**：`packages/core/src/schema.rs` 新增 `MUTABLE_FACT_TYPES` 与启动期 `check_mutable_field_whitelist()`，非 `scenes[].facts[]` 字段标 `mutable: true` 直接拒绝加载；总干预额度用尽时连免死窗口也不再弹出，所有干预入口置灰且不提供超限按钮。
+- **价格与版本影响**：`data/constants.json` 全部价格、额度与倒计时未改；`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改，无需重录 fixture；P1–P6 的 67 个既有测试全绿。
+- **未验证项**：Tauri 2 Windows 构建、EXE 启动与 WebView2 依赖、PowerShell 实跑仍标 `not_verified`（Linux 沙箱缺 `javascriptcoregtk-4.1`；按 D-001 不切栈）。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。
