@@ -1,0 +1,9 @@
+{
+  "id": "I05",
+  "name": "旧式对讲机",
+  "type": "tool",
+  "description": "还能工作的短波对讲机，可用作可交易情报的载体。",
+  "modifier": 0,
+  "applicable_actions": ["scan_signal"],
+  "stackable": false
+}
