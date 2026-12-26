@@ -1,6 +1,7 @@
 // Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
-//! 回合推进与阶段调度（规格 2.2 B / 3.4 / 3.5 / 5.6 / 6.6）。
+//! 回合推进与阶段调度（规格 2.2 B / 3.4 / 3.5 / 5.6 / 6.6 / 12.1）。
 //! CLI 与桌面端调用同一套函数；结算阶段不追加临时反制，所有客观状态由 Core 裁定。
+//! P6 增加双槽存档落盘、免死弹窗队列与断点续跑（状态重建只读存档）。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -15,6 +16,7 @@ use maingodspace_core::conflict::{order_actions, ActionOrderInput};
 use maingodspace_core::dice::initiative;
 use maingodspace_core::model::{ActionDef, CheckType, Phase};
 use maingodspace_core::schema::load_data_dir;
+use serde_json::Value;
 
 use crate::command::{
     check_preconditions, strip_result_claims, validate_action, validate_boundary,
@@ -22,6 +24,13 @@ use crate::command::{
     CommunicationKind, DecisionSource, ReceivedPrivate, RoleContext, ScriptPayload,
 };
 use crate::events::EventBuilder;
+use crate::intervention::{
+    apply_intervention_decision, apply_intervention_timeout, decision_id_for, prompt_death_if_needed,
+    InterventionDecision, InterventionResponse, InterventionSource,
+};
+use crate::persistence::{
+    data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs, SaveReceipt,
+};
 use crate::schedule::{LateDropRecord, RequestClock, StageDispatchRecord};
 use crate::state::EngineState;
 
@@ -33,6 +42,17 @@ pub struct RunRequest {
     pub strict: bool,
     /// 默认 VirtualClock 保证回放确定性；并发验收可注入 WallClock。
     pub clock: Arc<dyn RequestClock>,
+}
+
+/// P6 运行选项：不传 save_dir / intervention 时与 P3–P5 行为完全一致。
+#[derive(Default)]
+pub struct RunOptions {
+    /// 12.1 双槽存档目录；Some 时按阶段末与 resolve 游标追加写盘。
+    pub save_dir: Option<PathBuf>,
+    /// 9.5 免死弹窗决策源；Some 时启用 awaiting_intervention 与决策幂等。
+    pub intervention: Option<Box<dyn InterventionSource>>,
+    /// true 时从 save_dir 加载存档恢复续跑，不重新发起已完成阶段的 AI 调用。
+    pub resume: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -55,6 +75,32 @@ pub struct RunReport {
     pub cancelled_requests: u32,
     pub budget_warnings: u32,
     pub rejected_actions: u32,
+    /// 12.1 每次落盘的槽位与 save_seq 记录（无 save_dir 时为空）。
+    pub save_receipts: Vec<SaveReceipt>,
+}
+
+struct SaveContext {
+    dir: PathBuf,
+    lock: Value,
+}
+
+/// 12.1 每次落盘 save_seq +1，写入快照与 manifest；事件日志同源写出。
+fn checkpoint(
+    state: &mut EngineState,
+    events: &EventBuilder,
+    ctx: &mut Option<SaveContext>,
+    receipts: &mut Vec<SaveReceipt>,
+) -> Result<(), Vec<String>> {
+    state.save_seq += 1;
+    if let Some(c) = ctx.as_ref() {
+        let snap = state.to_snapshot();
+        let receipt = save_snapshot(&c.dir, &snap, &state.rules, &c.lock)
+            .map_err(|e| vec![format!("存档写入失败：{}", e)])?;
+        write_logs(&c.dir, &events.to_jsonl(), &events.review_jsonl())
+            .map_err(|e| vec![format!("日志写入失败：{}", e)])?;
+        receipts.push(receipt);
+    }
+    Ok(())
 }
 
 fn call_stage_to_budget(stage: CallType) -> CallStage {
@@ -302,14 +348,96 @@ fn validate_action_with_boundary(
     }
 }
 
+/// 3.4 / 9.5 处理待答免死弹窗队列；每次进入/离开与每次决策后均落盘。
+fn drain_prompts(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    source: &mut dyn InterventionSource,
+    ctx: &mut Option<SaveContext>,
+    receipts: &mut Vec<SaveReceipt>,
+) -> Result<(), Vec<String>> {
+    while let Some(character_id) = state.pending_prompts.first().cloned() {
+        let decision_id = decision_id_for(state.round, &character_id);
+        if state.phase != Phase::AwaitingIntervention {
+            state.set_phase(Phase::AwaitingIntervention).map_err(|e| vec![e])?;
+        }
+        // 进入 awaiting_intervention 时保存快照与剩余倒计时。
+        checkpoint(state, events, ctx, receipts)?;
+        let corr = corr_id(state.round, "awaiting_intervention", &character_id);
+        match source.decide(&character_id, &decision_id, state.intervention_clock_remaining) {
+            InterventionResponse::Decision(decision) => {
+                let decision = if decision.decision_id.is_empty() {
+                    InterventionDecision { decision_id, ..decision }
+                } else {
+                    decision
+                };
+                apply_intervention_decision(state, events, &decision, &corr)
+                    .map_err(|e| vec![e])?;
+                // 决策结果先落盘；下一次 decide 返回 CrashAfterSave 时可安全重启续跑。
+                checkpoint(state, events, ctx, receipts)?;
+            }
+            InterventionResponse::Timeout => {
+                apply_intervention_timeout(state, events, &character_id, &corr);
+                checkpoint(state, events, ctx, receipts)?;
+            }
+            InterventionResponse::CrashAfterSave => {
+                return Err(vec![format!("simulated_crash_after_save: decision_id={}", decision_id)]);
+            }
+        }
+    }
+    if state.phase == Phase::AwaitingIntervention {
+        state.set_phase(Phase::Resolve).map_err(|e| vec![e])?;
+        checkpoint(state, events, ctx, receipts)?;
+    }
+    Ok(())
+}
+
 /// 运行一局：同一套函数供 CLI 与桌面端调用。
 pub fn run_world(request: RunRequest) -> Result<RunReport, Vec<String>> {
+    run_world_with_options(request, RunOptions::default())
+}
+
+/// P6 完整入口：支持双槽落盘、免死弹窗与断点续跑。
+pub fn run_world_with_options(
+    request: RunRequest,
+    mut options: RunOptions,
+) -> Result<RunReport, Vec<String>> {
     let data = load_data_dir(&request.data_dir)?;
     let world = data.worlds.iter().find(|w| w.world_id == request.world_id)
         .cloned()
         .ok_or_else(|| vec![format!("世界 {} 不存在（AI 不得自行生成世界或关卡）", request.world_id)])?;
-    let mut state = EngineState::new(data.constants, data.rules, world, data.characters);
-    let mut events = EventBuilder::default();
+    let lock = options.save_dir.as_ref()
+        .map(|_| data_version_lock(&request.data_dir, &request.world_id))
+        .transpose()
+        .map_err(|e| vec![e])?;
+    let mut ctx = options.save_dir.as_ref().zip(lock.as_ref()).map(|(dir, lock)| SaveContext {
+        dir: dir.clone(),
+        lock: lock.clone(),
+    });
+
+    let (mut state, mut events) = if options.resume {
+        let dir = options.save_dir.as_ref()
+            .ok_or_else(|| vec!["--resume 必须同时提供 --save-dir".into()])?;
+        let current_lock = data_version_lock(&request.data_dir, &request.world_id).map_err(|e| vec![e])?;
+        let loaded = load_snapshot(dir, &data.rules, &current_lock).map_err(|f| vec![f.to_string()])?;
+        let restored = EngineState::from_snapshot(
+            &loaded.snapshot, data.constants, data.rules, world.clone()
+        ).map_err(|e| vec![e])?;
+        let (logs, truncated, max_seq) = load_logs_truncated(dir, loaded.snapshot.save_seq)
+            .map_err(|e| vec![e])?;
+        let mut restored_events = EventBuilder::from_entries(logs);
+        if truncated > 0 {
+            restored_events.record_log_tail_truncated(
+                truncated, max_seq, restored.round, "resume", restored.save_seq
+            );
+        }
+        (restored, restored_events)
+    } else {
+        let mut fresh = EngineState::new(data.constants, data.rules, world.clone(), data.characters);
+        fresh.seed = request.seed;
+        (fresh, EventBuilder::default())
+    };
+
     let mut report = RunReport {
         events: EventBuilder::default(),
         final_state: state.clone(),
@@ -321,6 +449,7 @@ pub fn run_world(request: RunRequest) -> Result<RunReport, Vec<String>> {
         cancelled_requests: 0,
         budget_warnings: 0,
         rejected_actions: 0,
+        save_receipts: Vec::new(),
     };
     let mut source = request.source;
     let clock = request.clock.as_ref();
@@ -328,297 +457,368 @@ pub fn run_world(request: RunRequest) -> Result<RunReport, Vec<String>> {
 
     while state.world_ended.is_none() {
         // 阶段一：广播可见信息（按角色位置与可见性生成，不泄漏未授权真相）。
-        // 首轮初始即 Broadcast；后续轮次由 round_end → broadcast 合法转移。
-        if state.phase != Phase::Broadcast {
-            state.set_phase(Phase::Broadcast).map_err(|e| vec![e])?;
+        if state.phase == Phase::Broadcast {
+            for role_id in state.alive_character_ids() {
+                let scene = state.scene(&role_id);
+                events.push("WorldAdvanced", Some(&role_id), None,
+                    serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
+                    "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
+            }
+            state.resolve_cursor.clear();
+            state.pending_private_inbox.clear();
+            state.pending_action_intents.clear();
+            state.set_phase(Phase::Communication).map_err(|e| vec![e])?;
+            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
         }
-        for role_id in state.alive_character_ids() {
-            let scene = state.scene(&role_id);
-            events.push("WorldAdvanced", Some(&role_id), None,
-                serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
-                "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
-        }
-        state.save_seq += 1;
 
         // 阶段二：通讯意图提交（所有角色并发发出，每人最多主动 1 次）。
-        state.set_phase(Phase::Communication).map_err(|e| vec![e])?;
-        let roles = state.alive_character_ids();
-        let max_retries = state.constants.ai_budget.structure_retries_max;
-        let comms = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
-            clock, round_start_ms, CallType::Communication, &roles, &BTreeMap::new(), 0, max_retries);
-        let mut initiated = BTreeSet::new();
-        let mut received_private: BTreeMap<String, Vec<ReceivedPrivate>> = BTreeMap::new();
-        let mut received_from_initiator: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for payload in comms {
-            if let ScriptPayload::Communication(intent) = payload {
-                let corr = corr_id(state.round,"communication", &intent.character_id);
-                if let Err(e) = validate_communication(&state, &intent, &initiated) {
-                    events.push("CommunicationRejected", Some(&intent.character_id), intent.target_id.as_deref(),
-                        serde_json::json!({"reason": e}), "public", "program", state.round, &corr, state.save_seq);
-                    continue;
-                }
-                initiated.insert(intent.character_id.clone());
-                let body = strip_result_claims(&intent.body);
-                match intent.kind {
-                    CommunicationKind::Public => {
-                        events.push("CommunicationSent", Some(&intent.character_id), None,
-                            serde_json::json!({"kind": "public", "body": body}),
-                            "public", "ai_intent", state.round, &corr, state.save_seq);
-                    }
-                    CommunicationKind::Private => {
-                        let target = intent.target_id.clone().unwrap_or_default();
-                        // 公开事件只记录「谁与谁私聊」，不含正文。
-                        events.push("CommunicationSent", Some(&intent.character_id), Some(&target),
-                            serde_json::json!({"kind": "private", "content_hidden": true}),
-                            "public", "program", state.round, &corr, state.save_seq);
-                        // 私密正文只投递给双方，主神复盘可见。
-                        events.push("CommunicationSent", Some(&intent.character_id), Some(&target),
-                            serde_json::json!({"kind": "private", "body": body}),
-                            "private", "ai_intent", state.round, &corr, state.save_seq);
-                        received_private.entry(target.clone()).or_default().push(ReceivedPrivate {
-                            from_character_id: intent.character_id.clone(),
-                            body: body.clone(),
-                        });
-                        received_from_initiator.entry(target).or_default().insert(intent.character_id.clone());
-                    }
-                }
-            }
-        }
-        state.save_seq += 1;
-        state.set_phase(Phase::PrivateReply).map_err(|e| vec![e])?;
-        let reply_roles: Vec<String> = received_private.keys().cloned().collect();
-        let replies = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
-            clock, round_start_ms, CallType::PrivateReply, &reply_roles, &received_private, 0, max_retries);
-        let mut replied = BTreeSet::new();
-        for payload in replies {
-            if let ScriptPayload::Reply(Some(intent)) = payload {
-                let corr = corr_id(state.round,"private_reply", &intent.character_id);
-                let from_set = received_from_initiator.get(&intent.character_id).cloned().unwrap_or_default();
-                if let Err(e) = validate_reply(&state, &intent, &from_set, &replied) {
-                    events.push("CommunicationRejected", Some(&intent.character_id), Some(&intent.to_character_id),
-                        serde_json::json!({"reason": e}), "public", "program", state.round, &corr, state.save_seq);
-                    continue;
-                }
-                replied.insert(intent.character_id.clone());
-                let body = strip_result_claims(&intent.body);
-                events.push("CommunicationSent", Some(&intent.character_id), Some(&intent.to_character_id),
-                    serde_json::json!({"kind": "private_reply", "body": body}),
-                    "private", "ai_intent", state.round, &corr, state.save_seq);
-            }
-        }
-        // 7.2：同一角色收到多条私聊时只回应 1 条，其余记「已读未回应」；
-        // 只写 main_god_only 审计记录，不通知发送方，不生成第二/第三条回应。
-        for (role_id, inbox) in &received_private {
-            if !replied.contains(role_id) || inbox.len() > 1 {
-                let unread_count = if replied.contains(role_id) {
-                    inbox.len() - 1
-                } else {
-                    inbox.len()
-                };
-                events.push("MemoryCreated", Some(role_id), None,
-                    serde_json::json!({"read_unreplied": true, "count": unread_count}),
-                    "main_god_only", "program", state.round,
-                    &corr_id(state.round, "private_reply", role_id), state.save_seq);
-            }
-        }
-        state.save_seq += 1;
-
-        // 阶段四：行动意图提交（通讯固化后才开放；角色看不到他人本回合未公开行动）。
-        state.set_phase(Phase::Action).map_err(|e| vec![e])?;
-        let roles = state.alive_character_ids();
-        let actions = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
-            clock, round_start_ms, CallType::Action, &roles, &received_private, 0, max_retries);
-        let mut intents: Vec<ActionIntent> = Vec::new();
-        for payload in actions {
-            if let ScriptPayload::Action(intent) = payload {
-                let corr = corr_id(state.round,"action", &intent.character_id);
-                let fallback = ActionIntent {
-                    character_id: intent.character_id.clone(),
-                    action_id: "wait".into(),
-                    target: None,
-                    intent_text: "连续两次非法动作，自动落 wait".into(),
-                };
-                let boundary_check = validate_action_with_boundary(&state, &mut events, &intent, &corr);
-                let effective = match boundary_check {
-                    Ok(_) => intent,
-                    Err(e) if e.starts_with("absolute 底线") => {
-                        // 9.2 / 验收 35：absolute 底线由 Engine 强校验，允许一次替代行动，仍无效落 wait。
-                        report.rejected_actions += 1;
-                        events.push("BoundaryViolation", Some(&intent.character_id), None,
-                            serde_json::json!({"action_id": intent.action_id, "reason": e}),
-                            "public", "program", state.round, &corr, state.save_seq);
-                        events.push("ActionRejected", Some(&intent.character_id), None,
-                            serde_json::json!({"action_id": intent.action_id, "reason": "absolute_boundary_violation", "replacement_allowed": true}),
-                            "public", "program", state.round, &corr, state.save_seq);
-                        let replacement_roles = vec![intent.character_id.clone()];
-                        let replacements = run_call_stage(&mut state, &mut events, &mut report,
-                            source.as_mut(), clock, round_start_ms, CallType::Action,
-                            &replacement_roles, &received_private, 1, 0);
-                        let replacement = replacements.into_iter().find(|p| matches!(p, ScriptPayload::Action(_)));
-                        let wait_intent = ActionIntent {
-                            character_id: intent.character_id.clone(),
-                            action_id: "wait".into(),
-                            target: None,
-                            intent_text: "触犯 absolute 底线，自动落 wait".into(),
-                        };
-                        let chosen = match replacement {
-                            Some(ScriptPayload::Action(alt)) => {
-                                match validate_action_with_boundary(&state, &mut events, &alt, &corr) {
-                                    Ok(_) => alt,
-                                    Err(e2) => {
-                                        report.rejected_actions += 1;
-                                        events.push("ActionRejected", Some(&intent.character_id), None,
-                                            serde_json::json!({"action_id": alt.action_id, "reason": e2, "fallback_to_wait": true}),
-                                            "public", "program", state.round, &corr, state.save_seq);
-                                        wait_intent
-                                    }
-                                }
-                            }
-                            _ => wait_intent,
-                        };
-                        state.consecutive_invalid_actions.insert(chosen.character_id.clone(), 0);
-                        let clean = strip_result_claims(&chosen.intent_text);
-                        events.push("ActionSubmitted", Some(&chosen.character_id), None,
-                            serde_json::json!({"action_id": chosen.action_id, "intent": clean}),
-                            "public", "ai_intent", state.round, &corr, state.save_seq);
-                        intents.push(ActionIntent { intent_text: clean, ..chosen });
+        if state.phase == Phase::Communication {
+            let roles = state.alive_character_ids();
+            let max_retries = state.constants.ai_budget.structure_retries_max;
+            let comms = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
+                clock, round_start_ms, CallType::Communication, &roles, &BTreeMap::new(), 0, max_retries);
+            let mut initiated = BTreeSet::new();
+            for payload in comms {
+                if let ScriptPayload::Communication(intent) = payload {
+                    let corr = corr_id(state.round,"communication", &intent.character_id);
+                    if let Err(e) = validate_communication(&state, &intent, &initiated) {
+                        events.push("CommunicationRejected", Some(&intent.character_id), intent.target_id.as_deref(),
+                            serde_json::json!({"reason": e}), "public", "program", state.round, &corr, state.save_seq);
                         continue;
                     }
-                    Err(e) => {
-                        report.rejected_actions += 1;
-                        let count = state.consecutive_invalid_actions.entry(intent.character_id.clone()).or_insert(0);
-                        *count += 1;
-                        let fallback_now = *count >= 2;
-                        events.push("ActionRejected", Some(&intent.character_id), None,
-                            serde_json::json!({"action_id": intent.action_id, "reason": e, "fallback_to_wait": fallback_now}),
-                            "public", "program", state.round, &corr, state.save_seq);
-                        if fallback_now {
-                            *count = 0;
-                            fallback
-                        } else {
-                            continue;
+                    initiated.insert(intent.character_id.clone());
+                    let body = strip_result_claims(&intent.body);
+                    match intent.kind {
+                        CommunicationKind::Public => {
+                            events.push("CommunicationSent", Some(&intent.character_id), None,
+                                serde_json::json!({"kind": "public", "body": body}),
+                                "public", "ai_intent", state.round, &corr, state.save_seq);
+                        }
+                        CommunicationKind::Private => {
+                            let target = intent.target_id.clone().unwrap_or_default();
+                            // 公开事件只记录「谁与谁私聊」，不含正文。
+                            events.push("CommunicationSent", Some(&intent.character_id), Some(&target),
+                                serde_json::json!({"kind": "private", "content_hidden": true}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                            // 私密正文只投递给双方，主神复盘可见。
+                            events.push("CommunicationSent", Some(&intent.character_id), Some(&target),
+                                serde_json::json!({"kind": "private", "body": body}),
+                                "private", "ai_intent", state.round, &corr, state.save_seq);
+                            state.pending_private_inbox.entry(target.clone()).or_default().push(ReceivedPrivate {
+                                from_character_id: intent.character_id.clone(),
+                                body: body.clone(),
+                            });
                         }
                     }
-                };
-                state.consecutive_invalid_actions.insert(effective.character_id.clone(), 0);
-                let clean_text = strip_result_claims(&effective.intent_text);
-                events.push("ActionSubmitted", Some(&effective.character_id), None,
-                    serde_json::json!({"action_id": effective.action_id, "intent": clean_text}),
-                    "public", "ai_intent", state.round, &corr, state.save_seq);
-                intents.push(ActionIntent { intent_text: clean_text, ..effective });
+                }
             }
+            state.set_phase(Phase::PrivateReply).map_err(|e| vec![e])?;
+            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
         }
-        state.save_seq += 1;
+
+        // 阶段三：私聊回应（最多 1 次；其余记已读未回应，仅主神复盘可见）。
+        if state.phase == Phase::PrivateReply {
+            let received_private = state.pending_private_inbox.clone();
+            let reply_roles: Vec<String> = received_private.keys().cloned().collect();
+            let max_retries = state.constants.ai_budget.structure_retries_max;
+            let replies = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
+                clock, round_start_ms, CallType::PrivateReply, &reply_roles, &received_private, 0, max_retries);
+            let mut replied = BTreeSet::new();
+            for payload in replies {
+                if let ScriptPayload::Reply(Some(intent)) = payload {
+                    let corr = corr_id(state.round,"private_reply", &intent.character_id);
+                    let from_set: BTreeSet<String> = received_private
+                        .get(&intent.character_id)
+                        .map(|inbox| inbox.iter().map(|p| p.from_character_id.clone()).collect())
+                        .unwrap_or_default();
+                    if let Err(e) = validate_reply(&state, &intent, &from_set, &replied) {
+                        events.push("CommunicationRejected", Some(&intent.character_id), Some(&intent.to_character_id),
+                            serde_json::json!({"reason": e}), "public", "program", state.round, &corr, state.save_seq);
+                        continue;
+                    }
+                    replied.insert(intent.character_id.clone());
+                    let body = strip_result_claims(&intent.body);
+                    events.push("CommunicationSent", Some(&intent.character_id), Some(&intent.to_character_id),
+                        serde_json::json!({"kind": "private_reply", "body": body}),
+                        "private", "ai_intent", state.round, &corr, state.save_seq);
+                }
+            }
+            for (role_id, inbox) in &received_private {
+                if !replied.contains(role_id) || inbox.len() > 1 {
+                    let unread_count = if replied.contains(role_id) {
+                        inbox.len() - 1
+                    } else {
+                        inbox.len()
+                    };
+                    events.push("MemoryCreated", Some(role_id), None,
+                        serde_json::json!({"read_unreplied": true, "count": unread_count}),
+                        "main_god_only", "program", state.round,
+                        &corr_id(state.round, "private_reply", role_id), state.save_seq);
+                }
+            }
+            state.set_phase(Phase::Action).map_err(|e| vec![e])?;
+            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+        }
+
+        // 阶段四：行动意图提交（通讯固化后才开放；角色看不到他人本回合未公开行动）。
+        if state.phase == Phase::Action {
+            let received_private = state.pending_private_inbox.clone();
+            let roles = state.alive_character_ids();
+            let max_retries = state.constants.ai_budget.structure_retries_max;
+            let actions = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
+                clock, round_start_ms, CallType::Action, &roles, &received_private, 0, max_retries);
+            let mut intents: Vec<ActionIntent> = Vec::new();
+            for payload in actions {
+                if let ScriptPayload::Action(intent) = payload {
+                    let corr = corr_id(state.round,"action", &intent.character_id);
+                    let fallback = ActionIntent {
+                        character_id: intent.character_id.clone(),
+                        action_id: "wait".into(),
+                        target: None,
+                        intent_text: "连续两次非法动作，自动落 wait".into(),
+                    };
+                    let boundary_check = validate_action_with_boundary(&state, &mut events, &intent, &corr);
+                    let effective = match boundary_check {
+                        Ok(_) => intent,
+                        Err(e) if e.starts_with("absolute 底线") => {
+                            // 9.2 / 验收 35：absolute 底线由 Engine 强校验，允许一次替代行动，仍无效落 wait。
+                            report.rejected_actions += 1;
+                            events.push("BoundaryViolation", Some(&intent.character_id), None,
+                                serde_json::json!({"action_id": intent.action_id, "reason": e}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                            events.push("ActionRejected", Some(&intent.character_id), None,
+                                serde_json::json!({"action_id": intent.action_id, "reason": "absolute_boundary_violation", "replacement_allowed": true}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                            let replacement_roles = vec![intent.character_id.clone()];
+                            let replacements = run_call_stage(&mut state, &mut events, &mut report,
+                                source.as_mut(), clock, round_start_ms, CallType::Action,
+                                &replacement_roles, &received_private, 1, 0);
+                            let replacement = replacements.into_iter().find(|p| matches!(p, ScriptPayload::Action(_)));
+                            let wait_intent = ActionIntent {
+                                character_id: intent.character_id.clone(),
+                                action_id: "wait".into(),
+                                target: None,
+                                intent_text: "触犯 absolute 底线，自动落 wait".into(),
+                            };
+                            let chosen = match replacement {
+                                Some(ScriptPayload::Action(alt)) => {
+                                    match validate_action_with_boundary(&state, &mut events, &alt, &corr) {
+                                        Ok(_) => alt,
+                                        Err(e2) => {
+                                            report.rejected_actions += 1;
+                                            events.push("ActionRejected", Some(&intent.character_id), None,
+                                                serde_json::json!({"action_id": alt.action_id, "reason": e2, "fallback_to_wait": true}),
+                                                "public", "program", state.round, &corr, state.save_seq);
+                                            wait_intent
+                                        }
+                                    }
+                                }
+                                _ => wait_intent,
+                            };
+                            state.consecutive_invalid_actions.insert(chosen.character_id.clone(), 0);
+                            let clean = strip_result_claims(&chosen.intent_text);
+                            events.push("ActionSubmitted", Some(&chosen.character_id), None,
+                                serde_json::json!({"action_id": chosen.action_id, "intent": clean}),
+                                "public", "ai_intent", state.round, &corr, state.save_seq);
+                            intents.push(ActionIntent { intent_text: clean, ..chosen });
+                            continue;
+                        }
+                        Err(e) => {
+                            report.rejected_actions += 1;
+                            let count = state.consecutive_invalid_actions.entry(intent.character_id.clone()).or_insert(0);
+                            *count += 1;
+                            let fallback_now = *count >= 2;
+                            events.push("ActionRejected", Some(&intent.character_id), None,
+                                serde_json::json!({"action_id": intent.action_id, "reason": e, "fallback_to_wait": fallback_now}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                            if fallback_now {
+                                *count = 0;
+                                fallback
+                            } else {
+                                continue;
+                            }
+                        }
+                    };
+                    state.consecutive_invalid_actions.insert(effective.character_id.clone(), 0);
+                    let clean_text = strip_result_claims(&effective.intent_text);
+                    events.push("ActionSubmitted", Some(&effective.character_id), None,
+                        serde_json::json!({"action_id": effective.action_id, "intent": clean_text}),
+                        "public", "ai_intent", state.round, &corr, state.save_seq);
+                    intents.push(ActionIntent { intent_text: clean_text, ..effective });
+                }
+            }
+            state.pending_action_intents = intents;
+            state.pending_private_inbox.clear();
+            state.set_phase(Phase::Resolve).map_err(|e| vec![e])?;
+            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+        }
 
         // 阶段五：统一排序与结算；不得追加结算阶段临时反制。
-        state.set_phase(Phase::Resolve).map_err(|e| vec![e])?;
-        let inputs: Vec<ActionOrderInput> = intents.iter().filter_map(|intent| {
-            let action = validate_action(&state, intent).ok()?;
-            let c = state.character(&intent.character_id)?;
-            Some(ActionOrderInput {
-                action_id: action.action_id.clone(),
-                character_id: c.id.clone(),
-                priority: action.priority,
-                initiative: initiative(c.attributes.body, c.attributes.observation),
-            })
-        }).collect();
-        let ordered = order_actions(&inputs);
-        for o in &ordered {
-            events.push("ActionOrdered", Some(&o.character_id), None,
-                serde_json::json!({"action_order": o.action_order, "priority": format!("{:?}", o.priority),
-                    "initiative": o.initiative, "basis": format!("{:?}", o.basis)}),
-                "public", "program", state.round, &corr_id(state.round,"action", &o.character_id), state.save_seq);
-        }
+        if state.phase == Phase::Resolve || state.phase == Phase::AwaitingIntervention {
+            if let Some(source) = options.intervention.as_mut() {
+                drain_prompts(&mut state, &mut events, source.as_mut(), &mut ctx, &mut report.save_receipts)?;
+            }
+            let intents = state.pending_action_intents.clone();
+            let inputs: Vec<ActionOrderInput> = intents.iter().filter_map(|intent| {
+                let action = validate_action(&state, intent).ok()?;
+                let c = state.character(&intent.character_id)?;
+                Some(ActionOrderInput {
+                    action_id: action.action_id.clone(),
+                    character_id: c.id.clone(),
+                    priority: action.priority,
+                    initiative: initiative(c.attributes.body, c.attributes.observation),
+                })
+            }).collect();
+            let ordered = order_actions(&inputs);
+            let ordered_written = events.entries.iter().any(|e| {
+                e.event_type == "ActionOrdered" && e.round_id == state.round
+            });
+            if !ordered_written {
+                for o in &ordered {
+                    events.push("ActionOrdered", Some(&o.character_id), None,
+                        serde_json::json!({"action_order": o.action_order, "priority": format!("{:?}", o.priority),
+                            "initiative": o.initiative, "basis": format!("{:?}", o.basis)}),
+                        "public", "program", state.round, &corr_id(state.round,"action", &o.character_id), state.save_seq);
+                }
+            }
 
-        for o in &ordered {
-            let cursor_key = format!("{}:{}", o.character_id, o.action_id);
-            if state.resolve_cursor.contains(&cursor_key) {
-                continue; // v1.4 续跑幂等：已结算行动不得重算
-            }
-            let corr = corr_id(state.round,"action", &o.character_id);
-            let intent = intents.iter().find(|i| i.character_id == o.character_id && i.action_id == o.action_id);
-            let action = match (intent, validate_action(&state, intent.expect("matched"))) {
-                (Some(_), Ok(a)) => a,
-                _ => continue,
-            };
-            // 动态前置条件重验：前序行动改变状态后，后续行动不得沿用已失效目标。
-            if let Err(e) = check_preconditions(&state, &action, &o.character_id) {
-                events.push("ActionRejected", Some(&o.character_id), None,
-                    serde_json::json!({"action_id": o.action_id, "reason": "dynamic_precondition_failed", "detail": e}),
-                    "public", "program", state.round, &corr, state.save_seq);
+            let mut died_this_action: Vec<String> = Vec::new();
+            for o in &ordered {
+                let cursor_key = format!("{}:{}", o.character_id, o.action_id);
+                if state.resolve_cursor.contains(&cursor_key) {
+                    continue; // v1.4 续跑幂等：已结算行动不得重算
+                }
+                let corr = corr_id(state.round,"action", &o.character_id);
+                let intent = intents.iter().find(|i| i.character_id == o.character_id && i.action_id == o.action_id);
+                let action = match (intent, validate_action(&state, intent.expect("matched"))) {
+                    (Some(_), Ok(a)) => a,
+                    _ => continue,
+                };
+                // 动态前置条件重验：前序行动改变状态后，后续行动不得沿用已失效目标。
+                if let Err(e) = check_preconditions(&state, &action, &o.character_id) {
+                    events.push("ActionRejected", Some(&o.character_id), None,
+                        serde_json::json!({"action_id": o.action_id, "reason": "dynamic_precondition_failed", "detail": e}),
+                        "public", "program", state.round, &corr, state.save_seq);
+                    state.resolve_cursor.push(cursor_key);
+                    checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                    continue;
+                }
+                let before_alive: BTreeMap<String, bool> = state.characters.iter()
+                    .map(|c| (c.id.clone(), c.alive)).collect();
+                if action.check_type == CheckType::Check {
+                    let c = state.character(&o.character_id).expect("ordered character exists");
+                    let attr = c.attributes.get(action.effective_check_attr());
+                    let skill = c.skills.values().copied().max().unwrap_or(0);
+                    let resolved = resolve_check(
+                        &CheckContext {
+                            seed: state.seed,
+                            round: state.round,
+                            action_order: o.action_order,
+                            character_id: &o.character_id,
+                            check_id: &format!("{}-1", action.action_id),
+                            attr_value: attr,
+                            skill_level: skill,
+                            equipment: &c.equipment,
+                            action_id: &action.action_id,
+                            other_modifiers: &[],
+                            difficulty: action.difficulty,
+                            re_roll_index: 0,
+                        },
+                        &state.constants.checks,
+                    );
+                    events.push("CheckResolved", Some(&o.character_id), None,
+                        serde_json::json!({
+                            "action_id": action.action_id,
+                            "rolls": resolved.rolls,
+                            "modifier": resolved.modifier,
+                            "total": resolved.outcome.total,
+                            "target": resolved.outcome.target,
+                            "success": resolved.outcome.success
+                        }),
+                        "public", "program", state.round, &corr, state.save_seq);
+                    let effects = if resolved.outcome.success { &action.success_effects } else { &action.failure_effects };
+                    for eff in effects {
+                        for err in state.apply_effect(eff, &o.character_id, &mut events, &corr) {
+                            events.push("ActionRejected", Some(&o.character_id), None,
+                                serde_json::json!({"effect": eff, "reason": err}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                        }
+                    }
+                } else {
+                    for eff in &action.success_effects {
+                        for err in state.apply_effect(eff, &o.character_id, &mut events, &corr) {
+                            events.push("ActionRejected", Some(&o.character_id), None,
+                                serde_json::json!({"effect": eff, "reason": err}),
+                                "public", "program", state.round, &corr, state.save_seq);
+                        }
+                    }
+                }
+                // 整组结果产生后才推进游标并落盘（3.4）。
                 state.resolve_cursor.push(cursor_key);
-                state.save_seq += 1;
-                continue;
-            }
-            if action.check_type == CheckType::Check {
-                let c = state.character(&o.character_id).expect("ordered character exists");
-                let attr = c.attributes.get(action.effective_check_attr());
-                let skill = c.skills.values().copied().max().unwrap_or(0);
-                let resolved = resolve_check(
-                    &CheckContext {
-                        seed: request.seed,
-                        round: state.round,
-                        action_order: o.action_order,
-                        character_id: &o.character_id,
-                        check_id: &format!("{}-1", action.action_id),
-                        attr_value: attr,
-                        skill_level: skill,
-                        equipment: &c.equipment,
-                        action_id: &action.action_id,
-                        other_modifiers: &[],
-                        difficulty: action.difficulty,
-                        re_roll_index: 0,
-                    },
-                    &state.constants.checks,
-                );
-                events.push("CheckResolved", Some(&o.character_id), None,
-                    serde_json::json!({
-                        "action_id": action.action_id,
-                        "rolls": resolved.rolls,
-                        "modifier": resolved.modifier,
-                        "total": resolved.outcome.total,
-                        "target": resolved.outcome.target,
-                        "success": resolved.outcome.success
-                    }),
-                    "public", "program", state.round, &corr, state.save_seq);
-                let effects = if resolved.outcome.success { &action.success_effects } else { &action.failure_effects };
-                for eff in effects {
-                    for err in state.apply_effect(eff, &o.character_id, &mut events, &corr) {
-                        events.push("ActionRejected", Some(&o.character_id), None,
-                            serde_json::json!({"effect": eff, "reason": err}),
-                            "public", "program", state.round, &corr, state.save_seq);
-                    }
-                }
-            } else {
-                for eff in &action.success_effects {
-                    for err in state.apply_effect(eff, &o.character_id, &mut events, &corr) {
-                        events.push("ActionRejected", Some(&o.character_id), None,
-                            serde_json::json!({"effect": eff, "reason": err}),
-                            "public", "program", state.round, &corr, state.save_seq);
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                if options.intervention.is_some() {
+                    for c in &state.characters {
+                        if before_alive.get(&c.id).copied().unwrap_or(true) != c.alive || c.status.hp <= 0 {
+                            if c.status.hp <= 0 && !died_this_action.contains(&c.id) {
+                                died_this_action.push(c.id.clone());
+                            }
+                        }
                     }
                 }
             }
-            // 整组结果产生后才推进游标（3.4）。
-            state.resolve_cursor.push(cursor_key);
-            state.save_seq += 1;
+            died_this_action.sort();
+            if let Some(source) = options.intervention.as_mut() {
+                for character_id in &died_this_action {
+                    let corr = corr_id(state.round, "resolve", character_id);
+                    prompt_death_if_needed(&mut state, &mut events, character_id, &corr);
+                }
+                drain_prompts(&mut state, &mut events, source.as_mut(), &mut ctx, &mut report.save_receipts)?;
+            }
+            if state.phase == Phase::AwaitingIntervention {
+                if let Some(source) = options.intervention.as_mut() {
+                    drain_prompts(&mut state, &mut events, source.as_mut(), &mut ctx, &mut report.save_receipts)?;
+                }
+            }
+            state.set_phase(Phase::RoundEnd).map_err(|e| vec![e])?;
+            let round_completed_written = events.entries.iter().any(|e| {
+                e.event_type == "WorldAdvanced"
+                    && e.payload.get("round_completed").and_then(Value::as_u64) == Some(u64::from(state.round))
+            });
+            if !round_completed_written {
+                events.push("WorldAdvanced", Some("system"), None,
+                    serde_json::json!({"round_completed": state.round, "resolve_cursor": state.resolve_cursor}),
+                    "public", "program", state.round, &corr_id(state.round,"round_end", "system"), state.save_seq);
+            }
+            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
         }
 
         // 阶段六：回合结束；仅在 resolve 完成且 pending_prompts 清空后判一次。
-        state.set_phase(Phase::RoundEnd).map_err(|e| vec![e])?;
-        events.push("WorldAdvanced", Some("system"), None,
-            serde_json::json!({"round_completed": state.round, "resolve_cursor": state.resolve_cursor}),
-            "public", "program", state.round, &corr_id(state.round,"round_end", "system"), state.save_seq);
-        state.save_seq += 1;
-        // resolve 全部完成后先清空游标，再按 3.5 判一次世界结束。
-        state.resolve_cursor.clear();
-        state.lock_world_end();
-        if let Some(record) = state.world_ended.clone() {
-            events.push("WorldEnded", Some("system"), None,
-                serde_json::json!({"reason": record.reason, "dropped_reasons": record.dropped_reasons, "round": record.round}),
-                "public", "program", state.round, &corr_id(state.round,"world_end", "system"), state.save_seq);
-            state.save_seq += 1;
-        } else {
-            state.round += 1;
+        if state.phase == Phase::RoundEnd || state.phase == Phase::WorldEnd {
+            state.resolve_cursor.clear();
+            state.pending_private_inbox.clear();
+            state.pending_action_intents.clear();
+            state.lock_world_end();
+            if let Some(record) = state.world_ended.clone() {
+                if state.phase != Phase::WorldEnd {
+                    state.set_phase(Phase::WorldEnd).map_err(|e| vec![e])?;
+                }
+                let world_end_written = events.entries.iter().any(|e| e.event_type == "WorldEnded");
+                if !world_end_written {
+                    events.push("WorldEnded", Some("system"), None,
+                        serde_json::json!({"reason": record.reason, "dropped_reasons": record.dropped_reasons, "round": record.round}),
+                        "public", "program", state.round, &corr_id(state.round,"world_end", "system"), state.save_seq);
+                }
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+            } else {
+                state.round += 1;
+                state.set_phase(Phase::Broadcast).map_err(|e| vec![e])?;
+                if ctx.is_some() {
+                    checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                }
+            }
+        }
+        if state.phase == Phase::WorldEnd && state.world_ended.is_none() {
+            return Err(vec!["存档 phase=world_end 但缺少锁存的结束结论，拒绝继续".into()]);
         }
     }
 
