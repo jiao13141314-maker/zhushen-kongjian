@@ -124,7 +124,6 @@ fn run() -> Result<(), String> {
             .collect();
         fs::write(&path, format!("{}\n", kept.join("\n"))).map_err(|e| e.to_string())?;
     }
-
     for (idx, r) in requests.iter().enumerate() {
         let mut identity = r.identity.clone();
         identity.fixture_epoch = cfg.fixture_epoch;
