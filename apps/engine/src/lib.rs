@@ -4,9 +4,11 @@
 pub mod ai_source;
 pub mod command;
 pub mod events;
+pub mod intervention;
+pub mod persistence;
 pub mod schedule;
 pub mod state;
 pub mod turn;
 
 pub use maingodspace_core as core;
-pub use turn::{run_world, RunReport, RunRequest, StageDeadlineRecord};
+pub use turn::{run_world, run_world_with_options, RunOptions, RunReport, RunRequest, StageDeadlineRecord};

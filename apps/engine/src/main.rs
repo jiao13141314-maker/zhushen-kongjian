@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use maingodspace_engine::command::{default_w01_script, DecisionSource};
 use maingodspace_engine::schedule::{ParallelDecisionSource, RequestClock, VirtualClock, WallClock};
-use maingodspace_engine::{run_world, RunRequest};
+use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 
 fn arg_value(args: &[String], flag: &str) -> Option<String> {
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned()
@@ -30,6 +30,8 @@ fn main() {
         eprintln!("错误：当前 Engine CLI 仅支持 fixture provider；live 经 packages/ai 的 AiGateway 使用");
         std::process::exit(2);
     }
+    let save_dir = arg_value(&args, "--save-dir").map(PathBuf::from);
+    let resume = args.iter().any(|a| a == "--resume");
     let wall_clock = args.iter().any(|a| a == "--wall-clock");
     let clock: Arc<dyn RequestClock> = if wall_clock {
         Arc::new(WallClock)
@@ -53,7 +55,8 @@ fn main() {
         strict,
         clock,
     };
-    match run_world(request) {
+    let options = RunOptions { save_dir: save_dir.clone(), intervention: None, resume };
+    match run_world_with_options(request, options) {
         Ok(report) => {
             let jsonl = report.events.to_jsonl();
             if let Some(path) = out.as_ref() {
@@ -77,6 +80,13 @@ fn main() {
                 report.late_drops.len(), report.timed_out_requests, report.cancelled_requests);
             let max_span = report.stage_dispatches.iter().map(|d| d.dispatch_span_ms).max().unwrap_or(0);
             println!("max_dispatch_span_ms={}", max_span);
+            if let Some(dir) = save_dir {
+                let last = report.save_receipts.last();
+                println!("save_dir={} save_writes={} active_slot={} save_seq={}",
+                    dir.display(), report.save_receipts.len(),
+                    last.map(|r| r.slot.as_str()).unwrap_or("none"),
+                    last.map(|r| r.save_seq).unwrap_or(0));
+            }
             if let Some(path) = out {
                 println!("log_file={}", path);
             }

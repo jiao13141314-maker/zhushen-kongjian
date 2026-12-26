@@ -102,4 +102,34 @@ impl EventBuilder {
         self.entries.retain(|e| e.save_seq <= snapshot_save_seq);
         before - self.entries.len()
     }
+
+    /// 从已落盘的日志行恢复事件构建器（仅用于审计/展示，不参与状态重建）。
+    pub fn from_entries(entries: Vec<EventEntry>) -> Self {
+        let next_event_id = entries.iter().filter_map(|e| {
+            e.event_id.strip_prefix("evt-").and_then(|n| n.parse::<u64>().ok())
+        }).max().unwrap_or(0);
+        Self { entries, next_event_id }
+    }
+
+    /// 12.2 LogTailTruncated：记录被截断的存档之后日志行数与最大 save_seq。
+    pub fn record_log_tail_truncated(
+        &mut self,
+        truncated_lines: usize,
+        max_save_seq: u64,
+        round_id: u32,
+        correlation_id: &str,
+        save_seq: u64,
+    ) {
+        self.push(
+            "LogTailTruncated",
+            Some("system"),
+            None,
+            serde_json::json!({"truncated_lines": truncated_lines, "max_save_seq": max_save_seq}),
+            "public",
+            "system",
+            round_id,
+            correlation_id,
+            save_seq,
+        );
+    }
 }

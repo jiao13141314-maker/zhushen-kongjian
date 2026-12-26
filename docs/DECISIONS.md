@@ -46,6 +46,15 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **默认脚本与 absolute 底线一致性**：P5 实现 4.1.2 / 9.2 的 absolute 底线强校验后，R03 的 `R03-B01`（`forbidden_action = enter_forbidden_area`，`severity = absolute`）在 S02/S03 的 `forbidden_sign=true` 场景下会拦截原默认脚本中 R03 进入库房的动作。为尊重角色底线，默认脚本改为 R02 撬门、R01 进入库房并取对讲机、R03 守住走廊；P3 验收 36 的动态前置条件重验对象同步由 R03 改为 R01。因此 seed 5 CLI 事件数与日志哈希较 P4 变化（82 events，round=4，`world_cleared`），核心规则、隐私边界与确定性回放不变。
 - **版本影响**：未改 `data/prompts/system_v1.md`、`data/constants.json` 价格表、`system_prompt_version` 与 `fixture_epoch`（仍为 1），无需重录 fixture；`event.schema.json` 与 `ALLOWED_EVENT_TYPES` 新增 1 个事件类型。
 
+## D-004 P6 双槽 manifest + 校验和、单文件资产与续跑恢复（P6）
+
+- **日期**：2026-12-26
+- **状态**：已实施
+- **持久化策略**：`apps/engine/src/persistence.rs` 实现唯一临时文件（`.json.tmp` + `flush` + `sync_all` + `rename`）原子写，`slot_A / slot_B` 轮换，新槽写完先做 JSON/首字段 schema_version/校验和/save_seq/phase 枚举验证，验证通过才原子更新 `manifest.json`。manifest 记录 `active_slot`、各槽 `save_seq`/`sha256`/`phase` 与开局锁定的 `data_version_lock`（三版本字符串 + 核心 data 文件哈希 + `snapshot_hash`）。加载校验顺序固定为 schema_version → manifest 指向槽 → 快照 JSON 与校验和 → save_seq → phase 枚举 → 数据版本锁；active 槽损坏时不静默重置或覆盖备份，返回坏文件路径、错误类型与 `recoverable_slot`，由 `recover_slot()` 显式恢复。
+- **单文件资产与状态重建**：金库/本局可用/本局已花/干预次数/永久成长/记忆体/继承/进度计数器、续跑三字段（`resolve_cursor` / `pending_prompts` / `handled_decision_ids`）、双时钟、出口解锁状态与待续算意图全在一份 `SaveSnapshot` 内；状态重建只读快照，事件日志仅作审计，加载时按 `save_seq` 截断尾部并记 `LogTailTruncated`。日志分 `events.jsonl`（公开，不含私聊正文）与 `review.jsonl`（主神复盘全文）；恢复从复盘日志读完整审计事件，再经 `to_jsonl()` 过滤导出公开日志。
+- **免死弹窗与幂等**：`apps/engine/src/intervention.rs` 实现按 `character_id` 排序的弹窗队列、`InterventionSource` 决策源、`DuplicateDecisionIgnored` 幂等与 60 秒超时。弹窗触发点为伤害结算后 HP 归 0 那一刻（此时 `alive` 可能已被伤害效果置 false，入队期间暂置存活以免提前判 `all_dead`）。`CrashAfterSave` 响应用于断网验收模拟玩家决策落盘后强杀进程，重启经 `RunOptions::resume` 从快照恢复，绝不重算已结算行动或重复扣费。
+- **版本影响**：`SaveSnapshot` 顶层字段未变，`data/schema/save_manifest.schema.json` 新增 manifest 契约；`data/prompts/system_v1.md`、`data/constants.json` 价格表、`system_prompt_version` 与 `fixture_epoch` 均未改，无需重录 fixture；无 `save_dir` / `intervention` 时 `run_world()` 与 P3–P5 行为一致（61 个既有测试全绿）。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

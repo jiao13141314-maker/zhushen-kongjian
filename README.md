@@ -2,13 +2,13 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P5（多角色自主模拟与隐私）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验，共 **61 个断网测试**；存档双槽（P6）、桌面 UI（P7）与最终打包（P8）尚未实现。Windows Tauri 2 打包与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
+> 当前进度：**P6（存档与事件日志）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验，以及双槽原子写、manifest 与校验和、开局数据版本锁、单文件资产快照、续跑游标与决策幂等、日志截断，共 **67 个断网测试**；桌面 UI（P7）与永久成长多周目（P8）尚未实现。Windows Tauri 2 打包与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md`）。
 
 ## 目录结构
 
 ```text
 apps/desktop/       Tauri 2 桌面壳 + React/TS 界面（P1 骨架，P7 实现）
-apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source；P5 并发调度与隐私/底线强校验）
+apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source；P5 并发调度与隐私/底线强校验；P6 双槽持久化、弹窗队列与断点续跑）
 packages/core/      纯规则核心：检定、排序、骰子派生、价格、事件链审计与预算纯函数、schema 校验
 packages/ai/        AI 网关（P4）：live/fixture、提示词、上下文裁剪、结构化输出、录制与 refixture
 data/               可编辑 JSON 数据、system prompt、JSON Schema
@@ -26,7 +26,7 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 运行测试
 
 ```bash
-# 断网运行全部 workspace 测试（P5：61 passed，0 failed，0 warning）
+# 断网运行全部 workspace 测试（P6：67 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
 # 仅 Core 纯规则与数据校验 / 仅 AI 网关与 fixture 回放
@@ -38,6 +38,10 @@ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider
 
 # 使用真实墙钟与并发调度发出阶段内请求（验收 24 日志时间戳差 < 2 秒）
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --wall-clock --out logs/run_W01_5_wall.jsonl
+
+# 双槽存档落盘（slot_A / slot_B + manifest + 公开/复盘日志）与断点续跑
+cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir .mgs-save --out logs/run.jsonl
+cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir .mgs-save --resume --out logs/resume.jsonl
 ```
 
 Windows 下可双击 `scripts/test-all.cmd`、`scripts/test-core.cmd`，或运行 `scripts/run-engine.ps1 --provider fixture`（`.cmd` 包装绕过默认 Restricted 执行策略；PowerShell 实跑在 Windows 环境下仍为 `not_verified`）。
@@ -50,7 +54,7 @@ live 重录需显式确认且会产生费用：`scripts/refixture.ps1 --from-liv
 
 ## 存档位置
 
-Windows 默认 `%APPDATA%/MainGodSpace/`，采用双槽 `slot_A / slot_B` + `manifest` + 事件日志；所有可变资产状态在同一份快照内。P1 尚未实现落盘逻辑，P6 实现。
+Windows 默认 `%APPDATA%/MainGodSpace/`，采用双槽 `slot_A / slot_B` + `manifest.json` + `events.jsonl`（公开）+ `review.jsonl`（主神复盘）；所有可变资产状态、续跑三字段与双时钟在同一份快照内。唯一临时文件 `flush/sync_all/rename` 原子写，新槽校验和验证通过后才更新 manifest；损坏时指出坏文件、错误类型与可恢复槽位，不静默重置。加载按 `schema_version → manifest → 槽 JSON/校验和 → save_seq → phase → 数据版本锁` 顺序校验，并截断 `save_seq` 大于存档的日志尾部。
 
 ## 常见故障
 
