@@ -1,6 +1,9 @@
 /target
 /node_modules
 /dist
+**/node_modules
+**/dist
+**/package-lock.json
 /.session_guard
 /.codebuddy
 /logs
@@ -8,6 +11,3 @@
 *.tmp
 .env
 config.local.json
-**/node_modules
-**/dist
-**/package-lock.json
