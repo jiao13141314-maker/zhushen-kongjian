@@ -1,0 +1,12 @@
+# Windows Tauri 2 桌面壳骨架 —— 未验证（见 docs/DECISIONS.md D-001）
+# 本 crate 已在工作区 exclude 列表，避免 Linux 沙箱 cargo test --workspace 拉取 Windows 桌面依赖。
+[package]
+name = "maingodspace-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+maingodspace-engine = { path = "../../engine" }
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
