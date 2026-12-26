@@ -1,0 +1,463 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! P8 永久成长与多周目自动化验收（规格 11.1～11.6 / 4.1.1 / 4.5 / 验收 16）。
+
+use std::collections::VecDeque;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use maingodspace_core::progression::{
+    evaluate_achievements, validate_character_behavioral, validate_progression_config,
+    ATTRIBUTE_NAMES,
+};
+use maingodspace_core::schema::load_data_dir;
+use maingodspace_engine::command::default_w01_script;
+use maingodspace_engine::events::EventBuilder;
+use maingodspace_engine::persistence::{data_version_lock, load_snapshot, save_snapshot, write_logs};
+use maingodspace_engine::progression::{
+    apply_progression_command, apply_world_end_progression, carry_progression,
+    load_progression_config, restore_progression, talent_check_modifier,
+    try_first_death_exemption, ProgressionCommand, ProgressionCommandSink, ProgressionOutcome,
+};
+use maingodspace_engine::state::{EngineState, WorldEndRecord};
+use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
+
+fn data_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+}
+
+fn fresh_state() -> (EngineState, EventBuilder) {
+    let dir = data_dir();
+    let data = load_data_dir(&dir).unwrap();
+    let cfg = load_progression_config(&dir).unwrap();
+    let mut state = EngineState::new(data.constants, data.rules, data.worlds[0].clone(), data.characters);
+    state.seed = 5;
+    state.progression = cfg;
+    (state, EventBuilder::default())
+}
+
+fn end_world(state: &mut EngineState, events: &mut EventBuilder, reason: &str) {
+    state.world_ended = Some(WorldEndRecord {
+        reason: reason.into(),
+        dropped_reasons: vec![],
+        round: state.round,
+    });
+    apply_world_end_progression(state, events, "p8-world-end");
+}
+
+#[test]
+fn p8_acceptance_16_inheritance_changes_stats() {
+    let (mut state, mut events) = fresh_state();
+    // 死亡角色生成记忆体，且绝不复活。
+    if let Some(r02) = state.characters.iter_mut().find(|c| c.id == "R02") {
+        r02.status.hp = 0;
+        r02.alive = false;
+    }
+    end_world(&mut state, &mut events, "world_cleared");
+    assert!(state.characters.iter().find(|c| c.id == "R02").unwrap().alive == false);
+    assert_eq!(state.memory_bodies.len(), 1);
+    let memory_id = state.memory_bodies[0].memory_id.clone();
+    assert_eq!(state.memory_bodies[0].character_id, "R02");
+    assert!(events.entries.iter().any(|e| e.event_type == "MemoryCreated"
+        && e.payload.get("is_resurrection").and_then(|v| v.as_bool()) == Some(false)));
+
+    let before = state.character("R03").unwrap().attributes.observation;
+    assert_eq!(before, 3);
+    let outcome = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ApplyInheritance {
+            memory_id: memory_id.clone(),
+            target_character_id: "R03".into(),
+            kind: "attribute".into(),
+            name: "观察".into(),
+        },
+        "p8-inheritance",
+    );
+    assert!(outcome.accepted, "{}", outcome.message);
+    let after = state.character("R03").unwrap().attributes.observation;
+    assert_eq!(after, 4, "验收 16：继承必须真实改变新角色属性");
+
+    let ev = events.entries.iter().find(|e| e.event_type == "InheritanceApplied").unwrap();
+    assert_eq!(ev.payload["source_memory_id"], memory_id);
+    assert_eq!(ev.payload["copied_kind"], "attribute");
+    assert_eq!(ev.payload["copied_name"], "观察");
+    assert_eq!(ev.payload["before_value"], 3);
+    assert_eq!(ev.payload["after_value"], 4);
+    assert_eq!(state.inheritance_records.len(), 1);
+    assert_eq!(state.inheritance_records[0].after_value, 4);
+    assert!(state.memory_bodies[0].consumed);
+    assert_eq!(state.counters.get("inheritance_applied").copied(), Some(1));
+    assert_eq!(state.treasury.vault_balance, 900);
+    assert_eq!(state.treasury.run_available, 600);
+
+    // 每角色最多继承 1 次，且记忆体已消耗。
+    let again = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ApplyInheritance {
+            memory_id,
+            target_character_id: "R03".into(),
+            kind: "attribute".into(),
+            name: "观察".into(),
+        },
+        "p8-inheritance-repeat",
+    );
+    assert!(!again.accepted);
+}
+
+#[test]
+fn p8_inheritance_skill_and_caps_are_enforced() {
+    let (mut state, mut events) = fresh_state();
+    let mut memory = state.memory_bodies.first().cloned().unwrap_or_else(|| {
+        let r02 = state.character("R02").unwrap().clone();
+        maingodspace_core::progression::freeze_memory(
+            &r02, "W01", 1, "MEM-R02-1".into(), vec![], vec!["生前记忆".into()],
+        )
+    });
+    memory.frozen.skills.insert("强袭".into(), 2);
+    memory.frozen.attributes.body = 5;
+    state.memory_bodies.push(memory.clone());
+
+    let skill_ok = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ApplyInheritance {
+            memory_id: memory.memory_id.clone(),
+            target_character_id: "R02".into(),
+            kind: "skill".into(),
+            name: "强袭".into(),
+        },
+        "p8-skill",
+    );
+    assert!(skill_ok.accepted, "{}", skill_ok.message);
+    assert_eq!(state.character("R02").unwrap().skills.get("强袭"), Some(&3));
+
+    // 属性已达上限 5，不得继续叠加（使用尚无继承记录的 R03 与独立记忆体）。
+    let mut cap_memory = memory.clone();
+    cap_memory.memory_id = "MEM-CAP-1".into();
+    cap_memory.consumed = false;
+    state.memory_bodies.push(cap_memory.clone());
+    if let Some(c) = state.characters.iter_mut().find(|c| c.id == "R03") {
+        c.attributes.body = 5;
+    }
+    let cap_reject = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ApplyInheritance {
+            memory_id: cap_memory.memory_id,
+            target_character_id: "R03".into(),
+            kind: "attribute".into(),
+            name: "体魄".into(),
+        },
+        "p8-cap",
+    );
+    assert!(!cap_reject.accepted);
+    assert_eq!(state.character("R03").unwrap().attributes.body, 5);
+    assert!(cap_reject.message.contains("上限 5"));
+
+    // 已消耗记忆体不可再次作为来源。
+    let consumed_reject = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ApplyInheritance {
+            memory_id: memory.memory_id,
+            target_character_id: "R03".into(),
+            kind: "attribute".into(),
+            name: "观察".into(),
+        },
+        "p8-consumed",
+    );
+    assert!(!consumed_reject.accepted);
+}
+
+#[test]
+fn p8_recruitment_is_programmatic_and_bounded() {
+    let (mut state, mut events) = fresh_state();
+    state.growth.space_level = 2;
+
+    let locked = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::Recruit { tendency: "cautious".into() },
+        "p8-recruit-lock",
+    );
+    assert!(locked.accepted);
+    assert_eq!(state.recruit_candidates.len(), 3);
+    assert_eq!(state.treasury.vault_balance, 900);
+    let ranges = &state.progression.recruitment.attribute_ranges["cautious"];
+    for card in &state.recruit_candidates {
+        assert!(validate_character_behavioral(card).is_empty(), "招募角色卡必须行为可验证");
+        assert!(card.boundaries.iter().any(|b| b.severity == maingodspace_core::model::Severity::Absolute));
+        assert!((ranges["体魄"][0]..=ranges["体魄"][1]).contains(&card.attributes.body));
+        assert!((ranges["观察"][0]..=ranges["观察"][1]).contains(&card.attributes.observation));
+        assert!((ranges["交际"][0]..=ranges["交际"][1]).contains(&card.attributes.social));
+        assert!((ranges["意志"][0]..=ranges["意志"][1]).contains(&card.attributes.will));
+        for attr in ATTRIBUTE_NAMES {
+            assert!((1..=5).contains(&card.attributes.get(match attr {
+                "体魄" => maingodspace_core::model::CheckAttr::Body,
+                "观察" => maingodspace_core::model::CheckAttr::Observation,
+                "交际" => maingodspace_core::model::CheckAttr::Social,
+                _ => maingodspace_core::model::CheckAttr::Will,
+            })));
+        }
+    }
+    let deterministic = state.recruit_candidates.clone();
+    let first_id = deterministic[0].id.clone();
+
+    let hired = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::HireCandidate { candidate_id: first_id.clone() },
+        "p8-hire",
+    );
+    assert!(hired.accepted);
+    assert!(state.characters.iter().any(|c| c.id == first_id));
+    assert!(state.recruit_candidates.is_empty());
+    assert!(events.entries.iter().any(|e| e.event_type == "CharacterRecruited"
+        && e.target_id.as_deref() == Some(first_id.as_str())));
+    assert_eq!(state.counters.get("recruited_characters").copied(), Some(1));
+
+    // 有限刷新：每次招募最多刷新 1 次，不得无限刷新完美属性。
+    let recruit2 = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::Recruit { tendency: "aggressive".into() },
+        "p8-recruit-2",
+    );
+    assert!(recruit2.accepted);
+    let refresh1 = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::RefreshCandidates { tendency: "aggressive".into() },
+        "p8-refresh-1",
+    );
+    assert!(refresh1.accepted);
+    let refresh2 = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::RefreshCandidates { tendency: "aggressive".into() },
+        "p8-refresh-2",
+    );
+    assert!(!refresh2.accepted);
+    assert!(refresh2.message.contains("刷新次数已用尽"));
+    assert_ne!(state.recruit_candidates[0].id, first_id);
+}
+
+#[test]
+fn p8_space_level_talents_and_achievements_follow_counters() {
+    let (mut state, mut events) = fresh_state();
+    assert_eq!(state.growth.space_level, 1);
+
+    let denied = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::UpgradeSpaceLevel,
+        "p8-upgrade-denied",
+    );
+    assert!(!denied.accepted);
+    assert!(denied.message.contains("worlds_cleared"));
+
+    state.counters.insert("worlds_cleared".into(), 1);
+    let ok = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::UpgradeSpaceLevel,
+        "p8-upgrade-ok",
+    );
+    assert!(ok.accepted, "{}", ok.message);
+    assert_eq!(state.growth.space_level, 2);
+    assert_eq!(state.treasury.vault_balance, 400);
+    assert!(events.entries.iter().any(|e| e.event_type == "SpaceLevelUp"
+        && e.payload["level"] == 2));
+
+    let talent_ok = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ActivateTalent {
+            talent_id: "T_CHECK_PLUS1".into(),
+            character_id: "R01".into(),
+        },
+        "p8-talent",
+    );
+    assert!(talent_ok.accepted);
+    assert_eq!(talent_check_modifier(&state, "R01"), 1);
+    assert_eq!(talent_check_modifier(&state, "R02"), 0);
+    assert!(events.entries.iter().any(|e| e.event_type == "TalentActivated"));
+
+    // 2 级只有 1 个天赋槽。
+    let talent_denied = apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ActivateTalent {
+            talent_id: "T_FIRST_DEATH_EXEMPTION".into(),
+            character_id: "R02".into(),
+        },
+        "p8-talent-slot",
+    );
+    assert!(!talent_denied.accepted);
+
+    // 成就由 Core 纯函数按计数器判定。
+    let mut counters = state.counters.clone();
+    counters.insert("zero_death_times".into(), 1);
+    counters.insert("inheritance_applied".into(), 1);
+    let achieved = evaluate_achievements(&counters, &state.progression);
+    assert!(achieved.contains(&"worlds_cleared".to_string()));
+    assert!(achieved.contains(&"zero_death_times".to_string()));
+    assert!(achieved.contains(&"inheritance_applied".to_string()));
+}
+
+#[test]
+fn p8_first_death_exemption_talent_respects_cost_and_once_per_career() {
+    let (mut state, mut events) = fresh_state();
+    state.growth.space_level = 3;
+    assert!(apply_progression_command(
+        &mut state, &mut events,
+        &ProgressionCommand::ActivateTalent {
+            talent_id: "T_FIRST_DEATH_EXEMPTION".into(),
+            character_id: "R02".into(),
+        },
+        "p8-exempt-activate",
+    ).accepted);
+    if let Some(c) = state.characters.iter_mut().find(|c| c.id == "R02") {
+        c.status.hp = 0;
+        c.alive = false;
+    }
+    assert!(try_first_death_exemption(&mut state, &mut events, "R02", "p8-exempt"));
+    let c = state.character("R02").unwrap();
+    assert!(c.alive);
+    assert_eq!(c.status.hp, 1);
+    assert_eq!(state.treasury.vault_balance, 900);
+    assert_eq!(state.treasury.run_available, 600);
+    assert!(events.entries.iter().any(|e| e.event_type == "TalentTriggered"
+        && e.payload["talent_id"] == "T_FIRST_DEATH_EXEMPTION"));
+
+    if let Some(c) = state.characters.iter_mut().find(|c| c.id == "R02") {
+        c.status.hp = 0;
+        c.alive = false;
+    }
+    assert!(!try_first_death_exemption(&mut state, &mut events, "R02", "p8-exempt-2"));
+}
+
+#[test]
+fn p8_progression_persists_atomically_and_carries_across_cycles() {
+    let dir = data_dir();
+    let lock = data_version_lock(&dir, "W01").unwrap();
+    let (mut state, mut events) = fresh_state();
+    state.counters.insert("worlds_cleared".into(), 1);
+    assert!(apply_progression_command(
+        &mut state, &mut events, &ProgressionCommand::UpgradeSpaceLevel, "p8-persist-upgrade"
+    ).accepted);
+    if let Some(r01) = state.characters.iter_mut().find(|c| c.id == "R01") {
+        r01.status.hp = 0;
+        r01.alive = false;
+    }
+    end_world(&mut state, &mut events, "world_cleared");
+    assert_eq!(state.counters.get("worlds_cleared").copied(), Some(2));
+
+    let save_dir = std::env::temp_dir().join("mgs_p8_save_roundtrip");
+    let _ = fs::remove_dir_all(&save_dir);
+    let receipt = save_snapshot(&save_dir, &state.to_snapshot(), &state.rules, &lock).unwrap();
+    write_logs(&save_dir, &events.to_jsonl(), &events.review_jsonl()).unwrap();
+    assert_eq!(receipt.slot, "slot_A");
+    let loaded = load_snapshot(&save_dir, &state.rules, &lock).unwrap();
+    let restored = EngineState::from_snapshot(&loaded.snapshot, state.constants.clone(), state.rules.clone(), state.world.clone()).unwrap();
+    assert_eq!(restored.growth.space_level, 2);
+    assert_eq!(restored.counters.get("worlds_cleared").copied(), Some(2));
+    assert_eq!(restored.memory_bodies.len(), 1);
+    assert_eq!(restored.growth.unlocked_achievements, state.growth.unlocked_achievements);
+
+    let carry = carry_progression(&restored);
+    let mut next = fresh_state().0;
+    restore_progression(&mut next, carry);
+    assert_eq!(next.growth.space_level, 2);
+    assert_eq!(next.memory_bodies.len(), 1);
+    assert_eq!(next.counters.get("worlds_cleared").copied(), Some(2));
+    let _ = fs::remove_dir_all(&save_dir);
+}
+
+#[derive(Default, Clone)]
+struct QueuedProgression {
+    queue: Arc<Mutex<VecDeque<ProgressionCommand>>>,
+    outcomes: Arc<Mutex<Vec<ProgressionOutcome>>>,
+}
+
+impl ProgressionCommandSink for QueuedProgression {
+    fn next_command(&self) -> Option<ProgressionCommand> {
+        self.queue.lock().unwrap().pop_front()
+    }
+    fn report(&self, outcome: &ProgressionOutcome) {
+        self.outcomes.lock().unwrap().push(outcome.clone());
+    }
+}
+
+#[test]
+fn p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume() {
+    let dir = data_dir();
+    let sink = QueuedProgression::default();
+    sink.queue.lock().unwrap().push_back(ProgressionCommand::UpgradeSpaceLevel);
+    sink.queue.lock().unwrap().push_back(ProgressionCommand::Recruit { tendency: "cautious".into() });
+    let save_dir = std::env::temp_dir().join("mgs_p8_sink_run");
+    let _ = fs::remove_dir_all(&save_dir);
+    let request = RunRequest {
+        world_id: "W01".into(),
+        seed: 5,
+        data_dir: dir.clone(),
+        source: Box::new(default_w01_script()),
+        strict: false,
+        clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+    };
+    let report = run_world_with_options(request, RunOptions {
+        save_dir: Some(save_dir.clone()),
+        intervention: None,
+        resume: false,
+        player_intervention: None,
+        player_commands: None,
+        progression_commands: Some(Box::new(sink.clone())),
+    }).unwrap();
+    let outcomes = sink.outcomes.lock().unwrap();
+    assert_eq!(outcomes.len(), 2);
+    assert!(!outcomes[0].accepted, "计数器未满足时升级应被裁定拒绝");
+    assert!(!outcomes[1].accepted, "空间 1 级时招募应被裁定拒绝");
+    assert_eq!(outcomes.len(), report.events.entries.iter()
+        .filter(|e| e.event_type == "ProgressionCommandRejected").count());
+
+    let counter_events = report.events.entries.iter()
+        .filter(|e| e.event_type == "ProgressCounterUpdated"
+            && e.payload.get("reason").and_then(|v| v.as_str()) == Some("world_end"))
+        .count();
+    assert_eq!(counter_events, 1);
+    let saved_counters = report.final_state.counters.clone();
+
+    let resume_request = RunRequest {
+        world_id: "W01".into(),
+        seed: 5,
+        data_dir: dir.clone(),
+        source: Box::new(default_w01_script()),
+        strict: false,
+        clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+    };
+    let resumed = run_world_with_options(resume_request, RunOptions {
+        save_dir: Some(save_dir.clone()),
+        intervention: None,
+        resume: true,
+        player_intervention: None,
+        player_commands: None,
+        progression_commands: None,
+    }).unwrap();
+    assert_eq!(resumed.final_state.counters, saved_counters, "续跑不得重复累计计数器");
+    let resume_counter_events = resumed.events.entries.iter()
+        .filter(|e| e.event_type == "ProgressCounterUpdated"
+            && e.payload.get("reason").and_then(|v| v.as_str()) == Some("world_end"))
+        .count();
+    assert_eq!(resume_counter_events, 1);
+    let _ = fs::remove_dir_all(&save_dir);
+}
+
+#[test]
+fn p8_progression_config_rejects_illegal_rules() {
+    let dir = data_dir();
+    let mut cfg = load_progression_config(&dir).unwrap();
+    assert!(validate_progression_config(&cfg).is_empty());
+    cfg.inheritance.copies_per_inheritance = 2;
+    assert!(validate_progression_config(&cfg).iter().any(|e| e.contains("只复制 1 项")));
+    cfg = load_progression_config(&dir).unwrap();
+    cfg.recruitment.required_boundary_severity = "soft".into();
+    assert!(validate_progression_config(&cfg).iter().any(|e| e.contains("absolute")));
+
+    let tmp = std::env::temp_dir().join("mgs_p8_bad_config");
+    let _ = fs::remove_dir_all(&tmp);
+    fs::create_dir_all(tmp.join("schema")).unwrap();
+    let mut bad: serde_json::Value = serde_json::from_str(&fs::read_to_string(dir.join("progression.json")).unwrap()).unwrap();
+    bad["inheritance"]["copies_per_inheritance"] = serde_json::json!(2);
+    fs::write(tmp.join("progression.json"), serde_json::to_string(&bad).unwrap()).unwrap();
+    fs::copy(dir.join("schema/progression.schema.json"), tmp.join("schema/progression.schema.json")).unwrap();
+    assert!(load_progression_config(&tmp).is_err());
+    let _ = fs::remove_dir_all(&tmp);
+}

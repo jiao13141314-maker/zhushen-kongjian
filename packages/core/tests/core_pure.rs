@@ -381,3 +381,63 @@ fn p2_acceptance_3_price_table_and_check_chain_deterministic() {
         assert_eq!(resolve_check(&ctx, &data.constants.checks), first);
     }
 }
+
+#[test]
+fn p8_core_recruitment_and_inheritance_are_pure_and_deterministic() {
+    use maingodspace_core::progression::{
+        apply_inheritance_to_card, evaluate_achievements, generate_recruit_candidates,
+        inheritance_plan, validate_character_behavioral, validate_progression_config,
+        InheritanceRecord, ProgressionConfig,
+    };
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let cfg: ProgressionConfig = serde_json::from_str(
+        &std::fs::read_to_string(data_dir().join("progression.json")).unwrap()
+    ).unwrap();
+    assert!(validate_progression_config(&cfg).is_empty());
+
+    let existing: BTreeSet<String> = load_data_dir(&data_dir()).unwrap().characters
+        .iter().map(|c| c.id.clone()).collect();
+    let a = generate_recruit_candidates(&cfg, "empathetic", 5, 1, 1, &existing).unwrap();
+    let b = generate_recruit_candidates(&cfg, "empathetic", 5, 1, 1, &existing).unwrap();
+    assert_eq!(a, b, "招募必须由确定性种子生成，不得消费系统随机源");
+    assert_eq!(a.len(), 3);
+    for card in &a {
+        assert!(validate_character_behavioral(card).is_empty());
+    }
+    let mut bad = a[0].clone();
+    bad.personality = "性格开朗，乐于助人，重视伙伴。".into();
+    assert!(!validate_character_behavioral(&bad).is_empty(), "4.1.1 反例必须被拒绝");
+    bad = a[0].clone();
+    bad.boundaries.clear();
+    assert!(!validate_character_behavioral(&bad).is_empty());
+
+    let mut target = load_data_dir(&data_dir()).unwrap().characters[2].clone();
+    let memory = maingodspace_core::progression::freeze_memory(
+        &a[0], "W01", 1, "MEM-TEST-1".into(), vec![], vec!["生前经历".into()],
+    );
+    let plan = inheritance_plan(&memory, &target, "attribute", "观察", &cfg, &[]).unwrap();
+    assert_eq!(plan.before_value, 3);
+    assert_eq!(plan.after_value, 4);
+    apply_inheritance_to_card(&mut target, &plan).unwrap();
+    assert_eq!(target.attributes.observation, 4);
+
+    let records = vec![InheritanceRecord {
+        record_id: "INH-0001".into(),
+        source_memory_id: "MEM-TEST-1".into(),
+        target_character_id: target.id.clone(),
+        copied_kind: "attribute".into(),
+        copied_name: "观察".into(),
+        before_value: 3,
+        after_value: 4,
+        cost: 100,
+        round: 1,
+    }];
+    assert!(inheritance_plan(&memory, &target, "attribute", "观察", &cfg, &records).is_err());
+    target.attributes.body = 5;
+    assert!(inheritance_plan(&memory, &target, "attribute", "体魄", &cfg, &[]).is_err());
+
+    let mut counters = BTreeMap::new();
+    counters.insert("worlds_cleared".into(), 1);
+    assert_eq!(evaluate_achievements(&counters, &cfg), vec!["worlds_cleared"]);
+}

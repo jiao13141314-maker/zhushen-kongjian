@@ -15,7 +15,10 @@
         "InterventionUsed", "WorldAdvanced", "WorldEnded", "MemoryCreated",
         "InheritanceApplied", "BoundaryViolation", "WorldFactChanged",
         "AIRequestDispatched", "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
-        "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss"
+        "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
+        "SpaceLevelUp", "TalentActivated", "TalentTriggered",
+        "AchievementUnlocked", "ProgressCounterUpdated",
+        "ProgressionCommandRejected", "CycleStarted"
       ]
     },
     "actor_id": { "type": ["string", "null"] },

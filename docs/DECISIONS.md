@@ -66,6 +66,16 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **价格与版本影响**：`data/constants.json` 全部价格、额度与倒计时未改；`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改，无需重录 fixture；P1–P6 的 67 个既有测试全绿。
 - **未验证项**：Tauri 2 Windows 构建、EXE 启动与 WebView2 依赖、PowerShell 实跑仍标 `not_verified`（Linux 沙箱缺 `javascriptcoregtk-4.1`；按 D-001 不切栈）。
 
+## D-006 P8 独立成长配置、版本锁保护与跨周目携带（P8）
+
+- **日期**：2026-12-26
+- **状态**：已实施
+- **配置决策**：新增独立 `data/progression.json` 与 `data/schema/progression.schema.json`，承载空间等级 1～5、永久天赋池、记忆体上限、继承规则、招募区间与刷新限制、成就阈值与世界难度档。规格 11.6 提到「阈值写在 constants.json」，但 `data_version_lock()` 按哈希锁定 `constants.json` 等既有文件；把 P8 阈值写进 `constants.json` 会改变 P1–P7 全部存档的版本锁指纹，因此改为独立配置并在 schema 中锁定硬约束（`copies_per_inheritance: 1`、`require_memory_body: true`、`required_boundary_severity: "absolute"`、`attribute_cap: 5`）。`data/constants.json` 的价格、额度与倒计时一字未改，`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改，无需重录 fixture。
+- **纯函数与编排分层**：`packages/core/src/progression.rs` 为无 IO 纯函数层（配置校验、成就阈值判定、升级条件、行为化性格与底线校验、确定性招募候选生成、记忆体冻结、继承计划与角色卡改写）；`apps/engine/src/progression.rs` 负责加载配置、阶段边界 `ProgressionCommandSink` 裁定、事件留痕、结算计数器更新、天赋触发与跨周目 `ProgressionCarry`。
+- **新增事件类型**：`ALLOWED_EVENT_TYPES` 与 `data/schema/event.schema.json` 同步新增 `SpaceLevelUp`、`TalentActivated`、`TalentTriggered`、`AchievementUnlocked`、`ProgressCounterUpdated`、`ProgressionCommandRejected`、`CycleStarted`（27→34），复用已有 `CharacterRecruited`、`MemoryCreated`、`InheritanceApplied`。所有事件仅含公开元信息，记忆体冻结不写入私聊正文。
+- **存档兼容**：`SaveSnapshot` 顶层字段未变，P8 数据写入 `permanent_growth`、`memory_bodies`、`inheritance_records` 与 `progress.counters / achievements / recruit_salt / recruit_candidates`；P6/P7 旧快照缺少这些字段时按默认值恢复，保证既有验收无损。世界结算通过 `ProgressCounterUpdated` 事件与回合号去重，续跑不重复累计计数器。
+- **范围边界**：按 15 章「V0.4（P8）不阻塞试玩闭环」，本阶段实现 Engine/Core 成长能力与可自动化验收，未新增桌面端成长面板，也未回改 P1–P7 规则与验收。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

@@ -24,7 +24,7 @@ pub const MUTABLE_FACT_TYPES: [&str; 8] = [
     "trace_position",
 ];
 
-pub const ALLOWED_EVENT_TYPES: [&str; 27] = [
+pub const ALLOWED_EVENT_TYPES: [&str; 34] = [
     "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
     "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
     "DamageApplied", "CharacterDied", "ItemGranted", "InterventionPrompted",
@@ -33,6 +33,9 @@ pub const ALLOWED_EVENT_TYPES: [&str; 27] = [
     "BoundaryViolation", "WorldFactChanged", "AIRequestDispatched",
     "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
     "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
+    "SpaceLevelUp", "TalentActivated", "TalentTriggered",
+    "AchievementUnlocked", "ProgressCounterUpdated",
+    "ProgressionCommandRejected", "CycleStarted",
 ];
 
 pub fn validate_constants(c: &Constants) -> Vec<String> {

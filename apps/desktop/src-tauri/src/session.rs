@@ -107,6 +107,7 @@ impl SessionState {
                 resume: options.resume,
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
+                progression_commands: None,
             };
             if let Err(errs) = run_world_with_options(request, run_options) {
                 if let Ok(mut inner) = shared.lock() {

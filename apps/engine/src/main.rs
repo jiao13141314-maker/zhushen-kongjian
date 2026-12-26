@@ -61,6 +61,7 @@ fn main() {
         resume,
         player_intervention: None,
         player_commands: None,
+        progression_commands: None,
     };
     match run_world_with_options(request, options) {
         Ok(report) => {

@@ -35,6 +35,10 @@ use crate::player_intervention::{
     apply_player_command, execute_reroll, PlayerCommand, PlayerCommandSink, PlayerInterventionHook,
     RerollContext,
 };
+use crate::progression::{
+    apply_progression_command, apply_world_end_progression, load_progression_config,
+    talent_check_modifier, try_first_death_exemption, ProgressionCommandSink,
+};
 use crate::schedule::{LateDropRecord, RequestClock, StageDispatchRecord};
 use crate::state::EngineState;
 
@@ -61,6 +65,8 @@ pub struct RunOptions {
     pub player_intervention: Option<Box<dyn PlayerInterventionHook>>,
     /// P7 桌面端指令队列：Engine 在阶段边界消费并裁定，UI 不直接改状态。
     pub player_commands: Option<Box<dyn PlayerCommandSink>>,
+    /// P8 永久成长指令队列：Engine 在阶段边界裁定并随存档落盘。
+    pub progression_commands: Option<Box<dyn ProgressionCommandSink>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -125,6 +131,26 @@ fn drain_player_commands(
     while let Some(command) = sink.next_command() {
         let corr = format!("r{}-player", state.round);
         let outcome = apply_player_command(state, events, &command, &corr);
+        sink.report(&outcome);
+        checkpoint(state, events, ctx, &mut report.save_receipts)?;
+    }
+    Ok(())
+}
+
+/// P8 阶段边界消费永久成长指令：升级、天赋、招募、继承全部由 Engine 裁定并落盘。
+fn drain_progression_commands(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    options: &mut RunOptions,
+    ctx: &mut Option<SaveContext>,
+    report: &mut RunReport,
+) -> Result<(), Vec<String>> {
+    let Some(sink) = options.progression_commands.as_mut() else {
+        return Ok(());
+    };
+    while let Some(command) = sink.next_command() {
+        let corr = format!("r{}-progression", state.round);
+        let outcome = apply_progression_command(state, events, &command, &corr);
         sink.report(&outcome);
         checkpoint(state, events, ctx, &mut report.save_receipts)?;
     }
@@ -431,6 +457,7 @@ pub fn run_world_with_options(
     mut options: RunOptions,
 ) -> Result<RunReport, Vec<String>> {
     let data = load_data_dir(&request.data_dir)?;
+    let progression = load_progression_config(&request.data_dir)?;
     let world = data.worlds.iter().find(|w| w.world_id == request.world_id)
         .cloned()
         .ok_or_else(|| vec![format!("世界 {} 不存在（AI 不得自行生成世界或关卡）", request.world_id)])?;
@@ -465,6 +492,7 @@ pub fn run_world_with_options(
         fresh.seed = request.seed;
         (fresh, EventBuilder::default())
     };
+    state.progression = progression;
 
     let mut report = RunReport {
         events: EventBuilder::default(),
@@ -485,6 +513,7 @@ pub fn run_world_with_options(
 
     while state.world_ended.is_none() {
         drain_player_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
+        drain_progression_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
         // 阶段一：广播可见信息（按角色位置与可见性生成，不泄漏未授权真相）。
         if state.phase == Phase::Broadcast {
             for role_id in state.alive_character_ids() {
@@ -744,6 +773,8 @@ pub fn run_world_with_options(
                         )
                     };
                     let check_id = format!("{}-1", action.action_id);
+                    let talent_bonus = talent_check_modifier(&state, &o.character_id);
+                    let other_mods = [talent_bonus];
                     let ctx = CheckContext {
                         seed: state.seed,
                         round: state.round,
@@ -754,7 +785,7 @@ pub fn run_world_with_options(
                         skill_level: skill,
                         equipment: &equipment,
                         action_id: &action.action_id,
-                        other_modifiers: &[],
+                        other_modifiers: &other_mods,
                         difficulty: action.difficulty,
                         re_roll_index: 0,
                     };
@@ -816,17 +847,22 @@ pub fn run_world_with_options(
                 // 整组结果产生后才推进游标并落盘（3.4）。
                 state.resolve_cursor.push(cursor_key);
                 checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
-                if options.intervention.is_some() {
-                    for c in &state.characters {
-                        if before_alive.get(&c.id).copied().unwrap_or(true) != c.alive || c.status.hp <= 0 {
-                            if c.status.hp <= 0 && !died_this_action.contains(&c.id) {
-                                died_this_action.push(c.id.clone());
-                            }
+                for c in &state.characters {
+                    if before_alive.get(&c.id).copied().unwrap_or(true) != c.alive || c.status.hp <= 0 {
+                        if c.status.hp <= 0 && !died_this_action.contains(&c.id) {
+                            died_this_action.push(c.id.clone());
                         }
                     }
                 }
             }
             died_this_action.sort();
+            for character_id in &died_this_action {
+                if !state.characters.iter().any(|c| c.id == *character_id && c.status.hp <= 0) {
+                    continue;
+                }
+                let corr = corr_id(state.round, "resolve", character_id);
+                try_first_death_exemption(&mut state, &mut events, character_id, &corr);
+            }
             if let Some(source) = options.intervention.as_mut() {
                 for character_id in &died_this_action {
                     let corr = corr_id(state.round, "resolve", character_id);
@@ -854,6 +890,7 @@ pub fn run_world_with_options(
 
         // 回合结束前再消费一次指令，使中止世界等干预在当回合生效。
         drain_player_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
+        drain_progression_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
 
         // 阶段六：回合结束；仅在 resolve 完成且 pending_prompts 清空后判一次。
         if state.phase == Phase::RoundEnd || state.phase == Phase::WorldEnd {
@@ -871,6 +908,8 @@ pub fn run_world_with_options(
                         serde_json::json!({"reason": record.reason, "dropped_reasons": record.dropped_reasons, "round": record.round}),
                         "public", "program", state.round, &corr_id(state.round,"world_end", "system"), state.save_seq);
                 }
+                let progression_corr = corr_id(state.round, "world_end", "system");
+                apply_world_end_progression(&mut state, &mut events, &progression_corr);
                 checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
             } else {
                 state.round += 1;

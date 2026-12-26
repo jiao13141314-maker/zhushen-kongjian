@@ -1,0 +1,651 @@
+// Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
+//! 11.1～11.6 / 4.5 永久成长与多周目的 Engine 编排层：
+//! 配置加载、成长指令裁定、事件留痕、结算计数器更新与跨周目状态携带。
+//! 所有数值变化只由本模块依据 Core 纯函数执行，UI 不自行判断升级是否足够。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+
+use maingodspace_core::progression::{
+    apply_inheritance_to_card, can_upgrade_space, evaluate_achievements, freeze_memory,
+    generate_recruit_candidates, inheritance_plan, talent_def, talent_slots, validate_progression_config,
+    InheritanceRecord, MemoryBody, PermanentGrowth, ProgressionConfig,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::events::EventBuilder;
+use crate::state::EngineState;
+
+pub const PROGRESSION_FILE: &str = "progression.json";
+pub const PROGRESSION_SCHEMA_FILE: &str = "schema/progression.schema.json";
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ProgressionCommand {
+    UpgradeSpaceLevel,
+    ActivateTalent { talent_id: String, character_id: String },
+    Recruit { tendency: String },
+    RefreshCandidates { tendency: String },
+    HireCandidate { candidate_id: String },
+    ApplyInheritance {
+        memory_id: String,
+        target_character_id: String,
+        kind: String,
+        name: String,
+    },
+    SelectWorld { world_id: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProgressionOutcome {
+    pub accepted: bool,
+    pub message: String,
+    pub event_id: Option<String>,
+    pub details: Value,
+}
+
+pub trait ProgressionCommandSink {
+    fn next_command(&self) -> Option<ProgressionCommand>;
+    fn report(&self, outcome: &ProgressionOutcome);
+}
+
+/// 跨周目携带的永久成长数据；不包含本局世界状态、神力或临时场景事实。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProgressionCarry {
+    pub growth: PermanentGrowth,
+    pub memory_bodies: Vec<MemoryBody>,
+    pub inheritance_records: Vec<InheritanceRecord>,
+    pub counters: BTreeMap<String, u32>,
+    pub recruit_salt: u64,
+}
+
+pub fn load_progression_config(data_dir: &Path) -> Result<ProgressionConfig, Vec<String>> {
+    let schema_path = data_dir.join(PROGRESSION_SCHEMA_FILE);
+    if !schema_path.is_file() {
+        return Err(vec![format!("缺少成长配置 schema：{}", schema_path.display())]);
+    }
+    let text = fs::read_to_string(data_dir.join(PROGRESSION_FILE))
+        .map_err(|e| vec![format!("读取 {} 失败：{}", PROGRESSION_FILE, e)])?;
+    let cfg: ProgressionConfig = serde_json::from_str(&text)
+        .map_err(|e| vec![format!("解析 {} 失败：{}", PROGRESSION_FILE, e)])?;
+    let errs = validate_progression_config(&cfg);
+    if errs.is_empty() { Ok(cfg) } else { Err(errs) }
+}
+
+pub fn default_progression_config() -> ProgressionConfig {
+    let raw = include_str!("../../../data/progression.json");
+    serde_json::from_str(raw).expect("内置 progression.json 解析失败")
+}
+
+fn reject(
+    state: &EngineState,
+    events: &mut EventBuilder,
+    reason: &str,
+    corr: &str,
+    command: &ProgressionCommand,
+) -> ProgressionOutcome {
+    let event = events.push(
+        "ProgressionCommandRejected",
+        Some("system"),
+        None,
+        serde_json::json!({"command": command, "reason": reason}),
+        "public",
+        "program",
+        state.round,
+        corr,
+        state.save_seq,
+    );
+    ProgressionOutcome {
+        accepted: false,
+        message: reason.into(),
+        event_id: Some(event.event_id),
+        details: serde_json::json!({"reason": reason}),
+    }
+}
+
+fn sync_achievements(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    corr: &str,
+) -> Vec<String> {
+    let unlocked = evaluate_achievements(&state.counters, &state.progression);
+    let mut newly = Vec::new();
+    for key in unlocked {
+        if !state.growth.unlocked_achievements.contains(&key) {
+            state.growth.unlocked_achievements.push(key.clone());
+            events.push(
+                "AchievementUnlocked",
+                Some("system"),
+                None,
+                serde_json::json!({
+                    "achievement": key,
+                    "label": state.progression.achievements.get(&key).map(|a| a.label.as_str()).unwrap_or(""),
+                    "threshold": state.progression.achievements.get(&key).map(|a| a.threshold).unwrap_or(0)
+                }),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            newly.push(key);
+        }
+    }
+    if !newly.is_empty() {
+        // achievements_unlocked 本身可以是成就条件，再判定一次。
+        state.counters.insert(
+            "achievements_unlocked".into(),
+            state.growth.unlocked_achievements.len() as u32,
+        );
+        for key in evaluate_achievements(&state.counters, &state.progression) {
+            if !state.growth.unlocked_achievements.contains(&key) {
+                state.growth.unlocked_achievements.push(key.clone());
+                events.push(
+                    "AchievementUnlocked",
+                    Some("system"),
+                    None,
+                    serde_json::json!({"achievement": key, "threshold": state.progression.achievements.get(&key).map(|a| a.threshold).unwrap_or(0)}),
+                    "public",
+                    "program",
+                    state.round,
+                    corr,
+                    state.save_seq,
+                );
+                newly.push(key);
+            }
+        }
+    }
+    state.counters.insert(
+        "achievements_unlocked".into(),
+        state.growth.unlocked_achievements.len() as u32,
+    );
+    newly
+}
+
+/// 在阶段边界统一裁定成长指令；成功后写事件，由调用方 checkpoint 落盘。
+pub fn apply_progression_command(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    command: &ProgressionCommand,
+    corr: &str,
+) -> ProgressionOutcome {
+    match command {
+        ProgressionCommand::UpgradeSpaceLevel => {
+            let check = can_upgrade_space(
+                &state.growth,
+                &state.counters,
+                state.treasury.vault_balance,
+                &state.progression,
+            );
+            let def = match check {
+                Ok(d) => d.clone(),
+                Err(e) => return reject(state, events, &e, corr, command),
+            };
+            let cost = def.upgrade_cost;
+            state.treasury.vault_balance -= cost;
+            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.growth.space_level = def.level;
+            let event = events.push(
+                "SpaceLevelUp",
+                Some("system"),
+                None,
+                serde_json::json!({
+                    "level": def.level,
+                    "title": def.title,
+                    "cost": cost,
+                    "character_slots": def.character_slots,
+                    "unlock": def.unlock,
+                    "vault_balance": state.treasury.vault_balance,
+                    "run_available": state.treasury.run_available
+                }),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("空间升至 {} 级：{}", def.level, def.title),
+                event_id: Some(event.event_id),
+                details: serde_json::json!({"level": def.level, "cost": cost}),
+            }
+        }
+        ProgressionCommand::ActivateTalent { talent_id, character_id } => {
+            let Some(def) = talent_def(&state.progression, talent_id) else {
+                return reject(state, events, &format!("未知天赋 {}", talent_id), corr, command);
+            };
+            if state.growth.space_level < def.min_space_level {
+                return reject(state, events, &format!("天赋 {} 需要空间 {} 级", talent_id, def.min_space_level), corr, command);
+            }
+            let slots = talent_slots(&state.progression, state.growth.space_level);
+            if state.growth.active_talents.len() as u32 >= slots {
+                return reject(state, events, "永久天赋槽位已满", corr, command);
+            }
+            if state.growth.active_talents.contains_key(talent_id) {
+                return reject(state, events, "天赋已激活", corr, command);
+            }
+            if !state.characters.iter().any(|c| c.id == *character_id) {
+                return reject(state, events, "天赋绑定角色不存在", corr, command);
+            }
+            state.growth.active_talents.insert(talent_id.clone(), character_id.clone());
+            let event = events.push(
+                "TalentActivated",
+                Some(character_id),
+                None,
+                serde_json::json!({
+                    "talent_id": talent_id,
+                    "name": def.name,
+                    "trigger": def.trigger,
+                    "effect": def.effect,
+                    "limit": def.limit,
+                    "holder": character_id
+                }),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("天赋 {} 已绑定 {}", def.name, character_id),
+                event_id: Some(event.event_id),
+                details: serde_json::json!({"talent_id": talent_id, "holder": character_id}),
+            }
+        }
+        ProgressionCommand::Recruit { tendency } => {
+            if state.growth.space_level < 2 {
+                return reject(state, events, "空间 2 级才解锁招募", corr, command);
+            }
+            if !state.recruit_candidates.is_empty() {
+                return reject(state, events, "已有未录用的候选，请先录用或刷新", corr, command);
+            }
+            let cost = state.progression.recruitment.cost;
+            if state.treasury.vault_balance < cost {
+                return reject(state, events, "金库余额不足以支付招募成本", corr, command);
+            }
+            let existing: BTreeSet<String> = state.characters.iter()
+                .chain(state.recruit_candidates.iter())
+                .map(|c| c.id.clone()).collect();
+            let candidates = match generate_recruit_candidates(
+                &state.progression, tendency, state.seed, state.round, state.recruit_salt, &existing,
+            ) {
+                Ok(v) => v,
+                Err(e) => return reject(state, events, &e, corr, command),
+            };
+            state.treasury.vault_balance -= cost;
+            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.recruit_candidates = candidates;
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("已生成 {} 名 {} 候选，请录用 1 名", state.recruit_candidates.len(), tendency),
+                event_id: None,
+                details: serde_json::json!({
+                    "tendency": tendency,
+                    "cost": cost,
+                    "candidates": state.recruit_candidates.iter().map(|c| serde_json::json!({
+                        "id": c.id,
+                        "attributes": c.attributes,
+                        "personality": c.personality,
+                        "boundaries": c.boundaries
+                    })).collect::<Vec<_>>()
+                }),
+            }
+        }
+        ProgressionCommand::RefreshCandidates { tendency } => {
+            if state.recruit_candidates.is_empty() {
+                return reject(state, events, "当前没有可刷新的候选", corr, command);
+            }
+            let max = state.progression.recruitment.max_refreshes_per_run;
+            if state.growth.recruitment_refreshes >= max {
+                return reject(state, events, "本局刷新次数已用尽，禁止无限刷新完美属性", corr, command);
+            }
+            let cost = state.progression.recruitment.cost;
+            if state.treasury.vault_balance < cost {
+                return reject(state, events, "金库余额不足以支付刷新成本", corr, command);
+            }
+            state.recruit_salt += 1;
+            let existing: BTreeSet<String> = state.characters.iter().map(|c| c.id.clone()).collect();
+            let candidates = match generate_recruit_candidates(
+                &state.progression, tendency, state.seed, state.round, state.recruit_salt, &existing,
+            ) {
+                Ok(v) => v,
+                Err(e) => return reject(state, events, &e, corr, command),
+            };
+            state.treasury.vault_balance -= cost;
+            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.growth.recruitment_refreshes += 1;
+            state.recruit_candidates = candidates;
+            ProgressionOutcome {
+                accepted: true,
+                message: "候选已刷新（本局刷新额度已消耗）".into(),
+                event_id: None,
+                details: serde_json::json!({
+                    "refreshes": state.growth.recruitment_refreshes,
+                    "candidates": state.recruit_candidates.iter().map(|c| c.id.clone()).collect::<Vec<_>>()
+                }),
+            }
+        }
+        ProgressionCommand::HireCandidate { candidate_id } => {
+            let Some(pos) = state.recruit_candidates.iter().position(|c| c.id == *candidate_id) else {
+                return reject(state, events, "候选不存在或已录用", corr, command);
+            };
+            let level_def = state.progression.space_levels.iter()
+                .find(|l| l.level == state.growth.space_level)
+                .expect("space_level 已由配置校验");
+            if state.characters.len() as u32 >= level_def.character_slots {
+                return reject(state, events, "角色槽位已满，需先升级空间等级", corr, command);
+            }
+            let card = state.recruit_candidates.remove(pos);
+            let errs = maingodspace_core::progression::validate_character_behavioral(&card);
+            if !errs.is_empty() {
+                state.recruit_candidates.insert(pos, card);
+                return reject(state, events, &errs.join("; "), corr, command);
+            }
+            state.characters.push(card.clone());
+            state.scene_by_character.insert(card.id.clone(), state.world.starting_scene_id.clone());
+            state.inventory.insert(card.id.clone(), Vec::new());
+            state.clues.insert(card.id.clone(), Vec::new());
+            state.recruit_candidates.clear();
+            state.growth.recruited_count += 1;
+            *state.counters.entry("recruited_characters".into()).or_insert(0) += 1;
+            sync_achievements(state, events, corr);
+            let event = events.push(
+                "CharacterRecruited",
+                Some("system"),
+                Some(&card.id),
+                serde_json::json!({
+                    "character_id": card.id,
+                    "name": card.name,
+                    "attributes": card.attributes,
+                    "skills": card.skills,
+                    "boundaries": card.boundaries,
+                    "source": "program_recruitment"
+                }),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("已录用 {} 并写入角色卡", card.id),
+                event_id: Some(event.event_id),
+                details: serde_json::json!({"character_id": card.id}),
+            }
+        }
+        ProgressionCommand::ApplyInheritance { memory_id, target_character_id, kind, name } => {
+            let Some(mem) = state.memory_bodies.iter().find(|m| m.memory_id == *memory_id).cloned() else {
+                return reject(state, events, "来源记忆体不存在", corr, command);
+            };
+            let Some(target) = state.characters.iter().find(|c| c.id == *target_character_id).cloned() else {
+                return reject(state, events, "继承目标角色不存在", corr, command);
+            };
+            let delta = match inheritance_plan(
+                &mem, &target, kind, name, &state.progression, &state.inheritance_records,
+            ) {
+                Ok(d) => d,
+                Err(e) => return reject(state, events, &e, corr, command),
+            };
+            let cost = state.progression.inheritance.cost;
+            if state.treasury.vault_balance < cost || state.treasury.run_available < cost {
+                return reject(state, events, "神力余额不足以支付继承成本", corr, command);
+            }
+            let Some(card) = state.characters.iter_mut().find(|c| c.id == *target_character_id) else {
+                return reject(state, events, "继承目标角色不存在", corr, command);
+            };
+            if let Err(e) = apply_inheritance_to_card(card, &delta) {
+                return reject(state, events, &e, corr, command);
+            }
+            state.treasury.vault_balance -= cost;
+            state.treasury.run_available -= cost;
+            if let Some(m) = state.memory_bodies.iter_mut().find(|m| m.memory_id == *memory_id) {
+                m.consumed = true;
+                m.inheritance_target = Some(target_character_id.clone());
+            }
+            let record_id = format!("INH-{:04}", state.inheritance_records.len() + 1);
+            state.inheritance_records.push(InheritanceRecord {
+                record_id: record_id.clone(),
+                source_memory_id: memory_id.clone(),
+                target_character_id: target_character_id.clone(),
+                copied_kind: delta.kind.clone(),
+                copied_name: delta.name.clone(),
+                before_value: delta.before_value,
+                after_value: delta.after_value,
+                cost,
+                round: state.round,
+            });
+            state.growth.inheritance_applied_count += 1;
+            *state.counters.entry("inheritance_applied".into()).or_insert(0) += 1;
+            sync_achievements(state, events, corr);
+            let event = events.push(
+                "InheritanceApplied",
+                Some(target_character_id),
+                Some(memory_id),
+                serde_json::json!({
+                    "record_id": record_id,
+                    "source_memory_id": memory_id,
+                    "target_character_id": target_character_id,
+                    "copied_kind": delta.kind,
+                    "copied_name": delta.name,
+                    "before_value": delta.before_value,
+                    "after_value": delta.after_value,
+                    "cost": cost
+                }),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("继承成功：{} {} {} → {}", delta.name, delta.kind, delta.before_value, delta.after_value),
+                event_id: Some(event.event_id),
+                details: serde_json::json!({"record_id": record_id, "before_value": delta.before_value, "after_value": delta.after_value}),
+            }
+        }
+        ProgressionCommand::SelectWorld { world_id } => {
+            let allowed = state.progression.space_levels.iter()
+                .find(|l| l.level == state.growth.space_level)
+                .is_some_and(|l| l.worlds.iter().any(|w| w == world_id));
+            if !allowed {
+                return reject(state, events, "当前空间等级未解锁该世界", corr, command);
+            }
+            if state.world_ended.is_none() {
+                return reject(state, events, "仅可在周目结束后切换世界", corr, command);
+            }
+            let event = events.push(
+                "CycleStarted",
+                Some("system"),
+                None,
+                serde_json::json!({"next_world_id": world_id, "space_level": state.growth.space_level}),
+                "public",
+                "program",
+                state.round,
+                corr,
+                state.save_seq,
+            );
+            ProgressionOutcome {
+                accepted: true,
+                message: format!("下一周目世界 {}", world_id),
+                event_id: Some(event.event_id),
+                details: serde_json::json!({"world_id": world_id}),
+            }
+        }
+    }
+}
+
+/// 世界结算时更新进度计数器、生成死亡记忆体并判定成就；随存档原子落盘，不重复更新。
+pub fn apply_world_end_progression(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    corr: &str,
+) {
+    let round = state.round;
+    if events.entries.iter().any(|e| {
+        e.event_type == "ProgressCounterUpdated"
+            && e.payload.get("reason").and_then(Value::as_str) == Some("world_end")
+            && e.round_id == round
+    }) {
+        return;
+    }
+    let reason = state.world_ended.as_ref().map(|r| r.reason.clone()).unwrap_or_default();
+    if reason == "world_cleared" {
+        *state.counters.entry("worlds_cleared".into()).or_insert(0) += 1;
+    }
+    let zero_death = !state.characters.is_empty() && state.characters.iter().all(|c| c.alive);
+    if zero_death {
+        *state.counters.entry("zero_death_times".into()).or_insert(0) += 1;
+    }
+
+    // 死亡角色冻结记忆体，不复活（11.3）；仅冻结公开经历与角色自身认知，不泄漏私聊正文。
+    let dead: Vec<(String, String)> = state.characters.iter()
+        .filter(|c| !c.alive)
+        .map(|c| (c.id.clone(), c.name.clone()))
+        .collect();
+    for (character_id, character_name) in dead {
+        if state.memory_bodies.iter().any(|m| m.character_id == character_id && m.world_id == state.world.world_id) {
+            continue;
+        }
+        let memory_id = format!("MEM-{}-{}", character_id, state.memory_bodies.len() + 1);
+        let public_experiences = state.clues.get(&character_id).cloned().unwrap_or_default()
+            .into_iter().map(Value::String).collect::<Vec<_>>();
+        let memory = match state.characters.iter().find(|c| c.id == character_id) {
+            Some(card) => freeze_memory(card, &state.world.world_id, round, memory_id.clone(), public_experiences, vec![format!("在 {} 的 {} 回合死亡", state.world.world_id, round)]),
+            None => continue,
+        };
+        state.memory_bodies.push(memory);
+        state.growth.memory_bodies_created += 1;
+        events.push(
+            "MemoryCreated",
+            Some("system"),
+            Some(&character_id),
+            serde_json::json!({
+                "memory_id": memory_id,
+                "character_id": character_id,
+                "character_name": character_name,
+                "world_id": state.world.world_id,
+                "round": round,
+                "is_resurrection": false
+            }),
+            "public",
+            "program",
+            round,
+            corr,
+            state.save_seq,
+        );
+    }
+
+    let max_bodies = state.progression.memory.max_bodies_per_run;
+    if state.memory_bodies.len() as u32 > max_bodies {
+        state.memory_bodies.truncate(max_bodies as usize);
+    }
+
+    if state.treasury.run_spent >= state.progression.world_tiers.reward_tier_up_threshold
+        && state.growth.world_tier < state.progression.world_tiers.max_tier
+    {
+        state.growth.world_tier += 1;
+    }
+
+    sync_achievements(state, events, corr);
+    events.push(
+        "ProgressCounterUpdated",
+        Some("system"),
+        None,
+        serde_json::json!({
+            "reason": "world_end",
+            "world_end_reason": reason,
+            "zero_death": zero_death,
+            "counters": state.counters,
+            "achievements": state.growth.unlocked_achievements,
+            "space_level": state.growth.space_level,
+            "world_tier": state.growth.world_tier
+        }),
+        "public",
+        "program",
+        round,
+        corr,
+        state.save_seq,
+    );
+}
+
+/// 11.2 天赋 T_CHECK_PLUS1：仅作用于绑定角色本人，每次检定最多 +1。
+pub fn talent_check_modifier(state: &EngineState, character_id: &str) -> i32 {
+    let active = state.growth.active_talents.get("T_CHECK_PLUS1")
+        .is_some_and(|holder| holder == character_id);
+    i32::from(active)
+}
+
+/// 11.2 天赋 T_FIRST_DEATH_EXEMPTION：每名角色跨局生涯仅触发 1 次，扣 100 神力且 HP=1。
+pub fn try_first_death_exemption(
+    state: &mut EngineState,
+    events: &mut EventBuilder,
+    character_id: &str,
+    corr: &str,
+) -> bool {
+    let holder_ok = state.growth.active_talents.get("T_FIRST_DEATH_EXEMPTION")
+        .is_some_and(|h| h == character_id);
+    if !holder_ok || state.growth.career_death_exemptions.contains(character_id) {
+        return false;
+    }
+    let Some(def) = talent_def(&state.progression, "T_FIRST_DEATH_EXEMPTION") else {
+        return false;
+    };
+    let cost = def.effect.get("cost").and_then(Value::as_i64).unwrap_or(100) as i32;
+    if state.treasury.vault_balance < cost || state.treasury.run_available < cost {
+        return false;
+    }
+    let Some(card) = state.characters.iter_mut().find(|c| c.id == character_id) else {
+        return false;
+    };
+    state.treasury.vault_balance -= cost;
+    state.treasury.run_available -= cost;
+    state.growth.career_death_exemptions.insert(character_id.into());
+    card.status.hp = 1;
+    card.alive = true;
+    events.push(
+        "TalentTriggered",
+        Some("system"),
+        Some(character_id),
+        serde_json::json!({"talent_id": "T_FIRST_DEATH_EXEMPTION", "cost": cost, "hp_after": 1}),
+        "public",
+        "program",
+        state.round,
+        corr,
+        state.save_seq,
+    );
+    true
+}
+
+/// 11.2 天赋 T_AIRDROP_RECOVERABLE：可回收本局空投且尚未被任何角色发现的物品。
+pub fn airdrop_recoverable(state: &EngineState, item_id: &str) -> bool {
+    if !state.growth.active_talents.contains_key("T_AIRDROP_RECOVERABLE") {
+        return false;
+    }
+    let discovered = state.clues.values().any(|v| v.iter().any(|c| c == item_id))
+        || state.inventory.values().any(|v| v.iter().any(|i| i == item_id));
+    !discovered
+}
+
+pub fn carry_progression(state: &EngineState) -> ProgressionCarry {
+    ProgressionCarry {
+        growth: state.growth.clone(),
+        memory_bodies: state.memory_bodies.clone(),
+        inheritance_records: state.inheritance_records.clone(),
+        counters: state.counters.clone(),
+        recruit_salt: state.recruit_salt,
+    }
+}
+
+pub fn restore_progression(state: &mut EngineState, carry: ProgressionCarry) {
+    state.growth = carry.growth;
+    state.memory_bodies = carry.memory_bodies;
+    state.inheritance_records = carry.inheritance_records;
+    state.counters = carry.counters;
+    state.recruit_salt = carry.recruit_salt;
+}

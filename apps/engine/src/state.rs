@@ -8,11 +8,15 @@ use maingodspace_core::damage::{apply_damage, apply_heal};
 use maingodspace_core::model::{
     CharacterCard, Clocks, Constants, Phase, Rules, SaveSnapshot, Treasury, WorldData,
 };
+use maingodspace_core::progression::{
+    InheritanceRecord, MemoryBody, PermanentGrowth, ProgressionConfig,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::command::{ActionIntent, ReceivedPrivate};
 use crate::events::EventBuilder;
+use crate::progression::default_progression_config;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorldEndRecord {
@@ -57,6 +61,14 @@ pub struct EngineState {
     pub ai_clock_remaining: f64,
     pub intervention_clock_remaining: f64,
     pub consecutive_invalid_actions: BTreeMap<String, u32>,
+    /// P8 永久成长与多周目状态（11.1～11.6），随存档原子落盘。
+    pub progression: ProgressionConfig,
+    pub growth: PermanentGrowth,
+    pub memory_bodies: Vec<MemoryBody>,
+    pub inheritance_records: Vec<InheritanceRecord>,
+    pub counters: BTreeMap<String, u32>,
+    pub recruit_candidates: Vec<CharacterCard>,
+    pub recruit_salt: u64,
 }
 
 impl EngineState {
@@ -112,6 +124,13 @@ impl EngineState {
             ai_clock_remaining: ai_clock,
             intervention_clock_remaining: intervention_clock,
             consecutive_invalid_actions: BTreeMap::new(),
+            progression: default_progression_config(),
+            growth: PermanentGrowth::default(),
+            memory_bodies: Vec::new(),
+            inheritance_records: Vec::new(),
+            counters: BTreeMap::new(),
+            recruit_candidates: Vec::new(),
+            recruit_salt: 1,
         }
     }
 
@@ -360,10 +379,19 @@ impl EngineState {
                 "used": self.interventions_used,
                 "death_override_used": self.death_override_used
             }),
-            permanent_growth: serde_json::json!({}),
-            memory_bodies: vec![],
-            inheritance_records: vec![],
+            permanent_growth: serde_json::to_value(&self.growth).expect("PermanentGrowth 序列化 infallible"),
+            memory_bodies: self.memory_bodies.iter()
+                .map(|m| serde_json::to_value(m).expect("MemoryBody 序列化 infallible"))
+                .collect(),
+            inheritance_records: self.inheritance_records.iter()
+                .map(|r| serde_json::to_value(r).expect("InheritanceRecord 序列化 infallible"))
+                .collect(),
             progress: serde_json::json!({
+                "counters": self.counters,
+                "achievements": self.growth.unlocked_achievements,
+                "progression_version": self.progression.progression_version,
+                "recruit_candidates": self.recruit_candidates,
+                "recruit_salt": self.recruit_salt,
                 "logical_calls": self.logical_calls,
                 "request_attempts": self.request_attempts,
                 "input_tokens": self.input_tokens,
@@ -464,6 +492,21 @@ impl EngineState {
         }
         let intervention_clock = f64::from(constants.intervention_clock.prompt_timeout_seconds);
         let ai_clock = f64::from(constants.ai_budget.round_deadline_seconds);
+        let growth: PermanentGrowth = serde_json::from_value(snap.permanent_growth.clone())
+            .unwrap_or_default();
+        let memory_bodies: Vec<MemoryBody> = snap.memory_bodies.iter()
+            .filter_map(|v| serde_json::from_value(v.clone()).ok())
+            .collect();
+        let inheritance_records: Vec<InheritanceRecord> = snap.inheritance_records.iter()
+            .filter_map(|v| serde_json::from_value(v.clone()).ok())
+            .collect();
+        let counters: BTreeMap<String, u32> = serde_json::from_value(
+            parse("counters", serde_json::json!({}))
+        ).unwrap_or_default();
+        let recruit_candidates: Vec<CharacterCard> = serde_json::from_value(
+            parse("recruit_candidates", serde_json::json!([]))
+        ).unwrap_or_default();
+        let recruit_salt = get("recruit_salt").as_u64().unwrap_or(1);
         Ok(Self {
             constants,
             rules,
@@ -497,6 +540,13 @@ impl EngineState {
             ai_clock_remaining: snap.clocks.ai_clock_remaining.unwrap_or(ai_clock),
             intervention_clock_remaining: snap.clocks.intervention_clock_remaining.unwrap_or(intervention_clock),
             consecutive_invalid_actions,
+            progression: default_progression_config(),
+            growth,
+            memory_bodies,
+            inheritance_records,
+            counters,
+            recruit_candidates,
+            recruit_salt,
         })
     }
 }

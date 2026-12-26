@@ -10,4 +10,5 @@ pub mod dice;
 pub mod event;
 pub mod model;
 pub mod price;
+pub mod progression;
 pub mod schema;

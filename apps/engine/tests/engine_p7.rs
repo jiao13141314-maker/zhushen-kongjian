@@ -249,6 +249,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             resume: false,
             player_intervention: None,
             player_commands: None,
+            progression_commands: None,
         },
     ).unwrap_or_else(|e| panic!("超时流程失败：{}", e.join("；")));
     let prompted: Vec<&EventEntry> = report.events.entries.iter()
@@ -295,6 +296,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             resume: false,
             player_intervention: None,
             player_commands: None,
+            progression_commands: None,
         },
     ).unwrap_or_else(|e| panic!("混合决策失败：{}", e.join("；")));
     let st = &report2.final_state;
@@ -419,6 +421,7 @@ fn p7_reroll_window_keeps_old_check_and_charges_once() {
             resume: false,
             player_intervention: Some(Box::new(hook)),
             player_commands: None,
+            progression_commands: None,
         },
     ).unwrap_or_else(|e| panic!("重掷运行失败：{}", e.join("；")));
     let checks: Vec<&EventEntry> = report.events.entries.iter()
@@ -531,6 +534,7 @@ fn p7_player_command_sink_executes_at_stage_boundary() {
             resume: false,
             player_intervention: None,
             player_commands: Some(Box::new(sink)),
+            progression_commands: None,
         },
     ).unwrap_or_else(|e| panic!("指令队列运行失败：{}", e.join("；")));
     assert_eq!(report.final_state.interventions_used, 2);

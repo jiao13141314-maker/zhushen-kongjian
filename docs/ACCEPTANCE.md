@@ -301,6 +301,64 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 - **Tauri 2 Windows 构建与 EXE 双击启动**：`not_verified`。Linux 沙箱执行 `cargo check` 于 `apps/desktop/src-tauri` 时在 `javascriptcore-rs-sys` 依赖处失败：`Package 'javascriptcoregtk-4.1' was not found in the pkg-config search path`。按 D-001 不切栈，需 Windows + MSVC + WebView2 验证。
 - **PowerShell 实跑**：`not_verified`（沙箱无 Windows / pwsh）。
 
-## 后续阶段
+## P8 已覆盖（自动化，断网）
 
-P8 逐项验收在对应阶段实际运行后填写原始输出，未运行不得标「已通过」。
+- 全量：`cargo test --workspace --offline` → **87 passed, 0 failed, 0 warning**（P1–P7 的 76 个既有测试全绿，P8 新增 `apps/engine/tests/engine_p8.rs` 8 个测试 + `packages/core/src/progression.rs` 2 个单元测试 + `packages/core/tests/core_pure.rs` 1 个独立纯函数测试）。
+- 阶段纪律：P8 只做永久成长与多周目，不回改 P1–P7 的价格、额度、倒计时、提示词、fixture 与规则验收；`data/constants.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改（见 `docs/DECISIONS.md` D-006）。
+
+| 验收项 | 测试 / 证据 | 状态 |
+|---|---|---|
+| 16 记忆体继承真实改变属性或技能 | `p8_acceptance_16_inheritance_changes_stats`（死亡角色冻结记忆体且不复活；R03 观察 3→4；`InheritanceApplied` 含来源记忆体、复制内容、改前值、改后值；写入 `inheritance_records`；重复继承拒绝） | 已通过 |
+| 11.4 每次只复制 1 项、属性不超上限 5 | `p8_inheritance_skill_and_caps_are_enforced` + `p8_core_recruitment_and_inheritance_are_pure_and_deterministic`（技能 2→3、属性 5 拒绝、已消耗记忆体拒绝、每角色最多 1 次） | 已通过 |
+| 11.3 死亡记忆体不是复活 | `p8_acceptance_16_inheritance_changes_stats` + `p8_progression_persists_atomically_and_carries_across_cycles`（`alive=false`、`hp=0`、`MemoryCreated` 标 `is_resurrection=false`） | 已通过 |
+| 11.5 / 4.5 招募程序生成与刷新限制 | `p8_recruitment_is_programmatic_and_bounded` + `p8_core_recruitment_and_inheritance_are_pure_and_deterministic`（确定性种子生成 3 候选、属性落在倾向区间、成本 100 扣费、录用写入角色卡并写 `CharacterRecruited`、每局最多刷新 1 次） | 已通过 |
+| 4.1.1 / 4.1.2 行为可验证性格与 absolute 底线 | `p8_core_recruitment_and_inheritance_are_pure_and_deterministic`（反例「性格开朗，乐于助人，重视伙伴。」与清空底线均被拒绝；所有候选含 absolute 结构化底线） | 已通过 |
+| 11.1 / 11.2 空间等级、天赋槽与效果 | `p8_space_level_talents_and_achievements_follow_counters` + `p8_first_death_exemption_talent_respects_cost_and_once_per_career`（1～5 级配置、计数器与金库驱动升级、2 级 1 槽、T_CHECK_PLUS1 仅作用于持有者 +1、T_FIRST_DEATH_EXEMPTION 扣 100 且 HP=1 跨局仅 1 次） | 已通过 |
+| 11.6 成就与进度计数器原子落盘 | `p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume` + `p8_progression_persists_atomically_and_carries_across_cycles`（Engine 结算更新计数器、Core 纯函数判定成就、随双槽快照落盘、续跑不重复累计、跨周目携带一致） | 已通过 |
+| 配置合法性 | `p8_progression_config_rejects_illegal_rules`（`copies_per_inheritance ≠ 1`、招募底线非 `absolute` 拒绝加载） | 已通过 |
+
+原始输出（Linux 断网）：
+
+```text
+$ cargo test --workspace --offline
+running 5 tests  -> 5 passed; 0 failed
+running 21 tests -> 21 passed; 0 failed
+running 14 tests -> 14 passed; 0 failed
+running 12 tests -> 12 passed; 0 failed
+running 3 tests  -> 3 passed; 0 failed
+running 9 tests  -> 9 passed; 0 failed
+running 6 tests  -> 6 passed; 0 failed
+running 9 tests  -> 9 passed; 0 failed
+running 8 tests  -> 8 passed; 0 failed  # apps/engine/tests/engine_p8.rs
+合计 87 passed, 0 failed, 0 warning
+
+$ cargo test --test engine_p8 --offline
+running 8 tests
+test p8_acceptance_16_inheritance_changes_stats ... ok
+test p8_first_death_exemption_talent_respects_cost_and_once_per_career ... ok
+test p8_inheritance_skill_and_caps_are_enforced ... ok
+test p8_progression_config_rejects_illegal_rules ... ok
+test p8_recruitment_is_programmatic_and_bounded ... ok
+test p8_space_level_talents_and_achievements_follow_counters ... ok
+test p8_progression_persists_atomically_and_carries_across_cycles ... ok
+test p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ cargo run --offline -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir /tmp/mgs_p8_cli --out /tmp/mgs_p8_cli.jsonl
+events=85 log_sha256=b03e0465cf5bac76090a24221cedc4ab2b9ec0c4c9e29fe55415c231b35574dc
+save_dir=/tmp/mgs_p8_cli save_writes=36 active_slot=slot_B save_seq=37
+
+$ cargo run --offline -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir /tmp/mgs_p8_cli --resume --out /tmp/mgs_p8_cli_resume.jsonl
+events=85 log_sha256=b03e0465cf5bac76090a24221cedc4ab2b9ec0c4c9e29fe55415c231b35574dc
+save_dir=/tmp/mgs_p8_cli save_writes=0 active_slot=none save_seq=0
+$ sha256sum /tmp/mgs_p8_cli.jsonl /tmp/mgs_p8_cli_resume.jsonl
+7e7fd6317074dcb0484ccd39dea3e3307a76441dda37e4d74992e01de674dab6  /tmp/mgs_p8_cli.jsonl
+7e7fd6317074dcb0484ccd39dea3e3307a76441dda37e4d74992e01de674dab6  /tmp/mgs_p8_cli_resume.jsonl
+```
+
+P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开事件，故 seed 5 公开日志由 P6/P7 的 82 行变为 85 行；首次与 `--resume` 的哈希完全一致，隐私过滤与重复结算保护不变。
+
+### 未验证项（如实标注）
+
+- **Tauri 2 Windows 构建与 EXE 双击启动 / PowerShell 实跑**：仍为 `not_verified`（沿用 D-001 / D-005 的环境限制说明，P8 未改桌面壳构建链）。
+- **永久成长 UI 面板**：P8 提供 Engine/Core 成长能力、阶段边界 `ProgressionCommandSink` 与跨周目携带，但未新增桌面端成长面板；按 15 章「V0.4（P8）不阻塞试玩闭环」执行，需后续版本接入 UI。
