@@ -237,7 +237,9 @@ fn p3_acceptance_40_event_correlation_and_chain_replay() {
         }
     }
     assert!(checked_chains > 0, "至少应有一条含检定的完整行动链");
-    assert_eq!(report.events.to_jsonl().lines().count(), report.events.entries.len());
+    assert_eq!(report.events.review_jsonl().lines().count(), report.events.entries.len());
+    assert_eq!(report.events.to_jsonl().lines().count(), report.events.public_entries().len());
+    assert!(!report.events.to_jsonl().contains("PRIVATE_SECRET_92831"), "公开日志不得出现私聊正文");
 }
 
 #[test]
