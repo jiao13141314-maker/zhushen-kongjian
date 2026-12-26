@@ -37,6 +37,15 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **live 传输**：`packages/ai/src/live.rs` 用 `Transport` trait 抽象，默认 `CurlTransport` 调本机 curl 发送 OpenAI-compatible `chat/completions`，密钥经 `--config -` 的 stdin 传入；不新增第三方 crate，保证 `cargo test --offline` 可编译，自动化测试注入 mock transport。
 - **版本影响**：未改 `data/prompts/system_v1.md`、`data/constants.json` 价格表、`system_prompt_version` 与 `fixture_epoch`（仍为 1），故无需整批重录 fixture。
 
+## D-003 P5 阶段内并发调度、AIRequestDispatched 与默认脚本底线一致性（P5）
+
+- **日期**：2026-12-26
+- **状态**：已实施
+- **并发调度**：`apps/engine/src/schedule.rs` 新增 `RequestClock` / `VirtualClock` / `WallClock`、`DispatchResult`、`StageDispatchRecord`、`LateDropRecord` 与 `ParallelDecisionSource`（`std::thread::scope` 真并发）；`DecisionSource::decide_batch` 默认串行以兼容 P3/P4 测试。所有并发请求发出前一次性原子预占 `request_attempts`，失败/超时/取消不退位。
+- **新增事件类型**：`AIRequestDispatched`（`packages/core/src/schema.rs` 白名单 26→27、`data/schema/event.schema.json` 同步），payload 含 `request_id`、`stage`、`call_seq`、`dispatched_at_ms`、`effective_timeout_seconds`；用于验收 24「同一回合 3 路并发发出、日志时间戳差 < 2 秒」与验收 52 的 `AIRequestLate` 关联。该事件只含公开元信息，不含提示词或私聊正文。
+- **默认脚本与 absolute 底线一致性**：P5 实现 4.1.2 / 9.2 的 absolute 底线强校验后，R03 的 `R03-B01`（`forbidden_action = enter_forbidden_area`，`severity = absolute`）在 S02/S03 的 `forbidden_sign=true` 场景下会拦截原默认脚本中 R03 进入库房的动作。为尊重角色底线，默认脚本改为 R02 撬门、R01 进入库房并取对讲机、R03 守住走廊；P3 验收 36 的动态前置条件重验对象同步由 R03 改为 R01。因此 seed 5 CLI 事件数与日志哈希较 P4 变化（82 events，round=4，`world_cleared`），核心规则、隐私边界与确定性回放不变。
+- **版本影响**：未改 `data/prompts/system_v1.md`、`data/constants.json` 价格表、`system_prompt_version` 与 `fixture_epoch`（仍为 1），无需重录 fixture；`event.schema.json` 与 `ALLOWED_EVENT_TYPES` 新增 1 个事件类型。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。
