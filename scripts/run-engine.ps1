@@ -1,3 +1,31 @@
-# Engine 终端独立跑完一局：P3 实现（规格 2.5 / 14.1.1）
-Write-Error "run-engine 尚未实现：P3 回合循环完成后可用（当前为 P1 骨架）"
-exit 2
+# Engine 终端独立跑完一局（验收 2；规格 2.5 / 14.1.1）
+# 用法：scripts/run-engine.ps1 --provider fixture [--world W01] [--seed 42] [--out logs/run.jsonl] [--strict]
+$ErrorActionPreference = "Stop"
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$World = "W01"
+$Seed = 42
+$Provider = "fixture"
+$Out = ""
+$Strict = $false
+for ($i = 0; $i -lt $args.Count; $i++) {
+    $key = $args[$i].TrimStart('-').ToLowerInvariant()
+    switch ($key) {
+        "world" { $i++; $World = $args[$i] }
+        "seed" { $i++; $Seed = [int]$args[$i] }
+        "provider" { $i++; $Provider = $args[$i] }
+        "out" { $i++; $Out = $args[$i] }
+        "strict" { $Strict = $true }
+        default { Write-Error "未知参数：$($args[$i])"; exit 2 }
+    }
+}
+if ($Provider -ne "fixture") {
+    Write-Error "P3 仅支持 fixture provider；live 将在 P4 实现"
+    exit 2
+}
+if ([string]::IsNullOrEmpty($Out)) { $Out = "logs/run_$($World)_$Seed.jsonl" }
+$cargoArgs = @("run", "--offline", "-q", "-p", "maingodspace-engine", "--",
+    "--world", $World, "--seed", "$Seed", "--provider", "fixture", "--out", $Out)
+if ($Strict) { $cargoArgs += "--strict" }
+& cargo @cargoArgs
+if ($LASTEXITCODE -ne 0) { Write-Error "Engine 运行失败"; exit $LASTEXITCODE }
+exit 0
