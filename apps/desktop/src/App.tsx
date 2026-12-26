@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, isTauri } from "./api";
 import { parseFreeCommand } from "./commandParser";
 import { DeathOverrideModal } from "./components/DeathOverrideModal";
@@ -36,27 +36,43 @@ export function App() {
     detail: string;
   } | null>(null);
   const native = isTauri();
+  const inFlight = useRef<Promise<void> | null>(null);
+  const lastSignature = useRef("");
 
-  const refresh = useCallback(async () => {
+  // 600ms 轮询复用在途请求，且仅在 Engine 投影实际变化时触发 React 重渲染；
+  // 交互提交后以 force=true 立即拉取最新裁定结果。
+  const refresh = useCallback(async (force = false): Promise<void> => {
+    if (!force && inFlight.current) return inFlight.current;
+    const task = (async () => {
+      try {
+        const [v, o, p, err] = await Promise.all([
+          api.uiView(),
+          api.recentOutcomes(),
+          api.recentProgressionOutcomes(),
+          api.lastError(),
+        ]);
+        const signature = JSON.stringify([v, o, p, err]);
+        if (!force && signature === lastSignature.current) return;
+        lastSignature.current = signature;
+        setView(v);
+        setOutcomes(o);
+        setProgressionOutcomes(p);
+        if (err) setNotice(`Engine 错误：${err}`);
+      } catch (e) {
+        setNotice(`读取 Engine 状态失败：${String(e)}`);
+      }
+    })();
+    inFlight.current = task;
     try {
-      const [v, o, p] = await Promise.all([
-        api.uiView(),
-        api.recentOutcomes(),
-        api.recentProgressionOutcomes(),
-      ]);
-      setView(v);
-      setOutcomes(o);
-      setProgressionOutcomes(p);
-      const err = await api.lastError();
-      if (err) setNotice(`Engine 错误：${err}`);
-    } catch (e) {
-      setNotice(`读取 Engine 状态失败：${String(e)}`);
+      await task;
+    } finally {
+      if (inFlight.current === task) inFlight.current = null;
     }
   }, []);
 
   useEffect(() => {
     if (!started) return;
-    void refresh();
+    void refresh(true);
     const timer = window.setInterval(() => void refresh(), 600);
     return () => window.clearInterval(timer);
   }, [started, refresh]);
@@ -65,7 +81,7 @@ export function App() {
     try {
       const result = await api.submitCommand(command);
       setNotice(result.message);
-      await refresh();
+      await refresh(true);
     } catch (e) {
       setNotice(`提交失败：${String(e)}`);
     }
@@ -75,7 +91,7 @@ export function App() {
     try {
       const result = await api.submitProgressionCommand(command);
       setNotice(result.message);
-      await refresh();
+      await refresh(true);
     } catch (e) {
       setNotice(`成长指令提交失败：${String(e)}`);
     }
@@ -90,7 +106,7 @@ export function App() {
         choice,
       );
       setNotice(result.message);
-      await refresh();
+      await refresh(true);
     } catch (e) {
       setNotice(`决策提交失败：${String(e)}`);
     }
@@ -106,7 +122,7 @@ export function App() {
       await api.startSession({ seed: parsed, save_dir: saveDir.trim(), resume });
       setStarted(true);
       setNotice("会话已启动，等待 Engine 阶段裁定。");
-      await refresh();
+      await refresh(true);
     } catch (e) {
       setNotice(`启动失败：${String(e)}`);
     }

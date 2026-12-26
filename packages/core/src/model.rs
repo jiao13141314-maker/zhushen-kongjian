@@ -55,22 +55,17 @@ pub enum Priority {
     Lethal = 5,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CheckAttr {
     #[serde(rename = "体魄")]
     Body,
     #[serde(rename = "观察")]
+    #[default]
     Observation,
     #[serde(rename = "交际")]
     Social,
     #[serde(rename = "意志")]
     Will,
-}
-
-impl Default for CheckAttr {
-    fn default() -> Self {
-        CheckAttr::Observation
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

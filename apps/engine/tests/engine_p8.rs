@@ -57,7 +57,7 @@ fn p8_acceptance_16_inheritance_changes_stats() {
         r02.alive = false;
     }
     end_world(&mut state, &mut events, "world_cleared");
-    assert!(state.characters.iter().find(|c| c.id == "R02").unwrap().alive == false);
+    assert!(!state.characters.iter().find(|c| c.id == "R02").unwrap().alive);
     assert_eq!(state.memory_bodies.len(), 1);
     let memory_id = state.memory_bodies[0].memory_id.clone();
     assert_eq!(state.memory_bodies[0].character_id, "R02");

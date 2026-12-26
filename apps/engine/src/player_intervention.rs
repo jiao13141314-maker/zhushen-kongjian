@@ -569,17 +569,17 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
             consequence: "占用 1 次干预额度，不扣神力；回合结束时进入结算".into(),
         },
     ];
-    let prompt = state.pending_prompts.first().and_then(|character_id| {
+    let prompt = state.pending_prompts.first().map(|character_id| {
         let decision_id = crate::intervention::decision_id_for(state.round, character_id);
         let c = state.character(character_id);
-        Some(InterventionPromptView {
+        InterventionPromptView {
             decision_id,
             character_id: character_id.clone(),
             character_name: c.map(|x| x.name.clone()).unwrap_or_else(|| character_id.clone()),
             remaining_seconds: state.intervention_clock_remaining,
             queue_position: state.pending_prompts.iter().position(|p| p == character_id).unwrap_or(0) + 1,
             queue_size: state.pending_prompts.len(),
-        })
+        }
     });
     UiView {
         world_id: state.world.world_id.clone(),

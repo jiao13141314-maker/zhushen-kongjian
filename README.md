@@ -29,6 +29,9 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 # 断网运行全部 workspace 测试（P8：88 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
+# 断网静态检查（P8 终态：0 warning / 0 error）
+cargo clippy --workspace --all-targets --offline -- -D warnings
+
 # 桌面前端类型检查与构建（P8 三栏 UI + 永久成长抽屉；Windows 原生打包另需 MSVC + WebView2）
 cd apps/desktop && npm install --allow-remote=all && npm run build
 

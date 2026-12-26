@@ -181,7 +181,7 @@ impl EngineState {
             candidates.push("all_dead".into());
         }
         if self.objectives_impossible
-            && self.world.ending_conditions.get("world_failed").is_some() {
+            && self.world.ending_conditions.contains_key("world_failed") {
             candidates.push("world_failed".into());
         }
         if self.world.ending_conditions.get("world_cleared").is_some_and(|conds| {
@@ -242,7 +242,7 @@ impl EngineState {
         let scene_id = self.scene_by_character.get(actor).cloned().unwrap_or_default();
         let mut new_scene: Option<String> = None;
         if let Some(to) = effect.strip_prefix("scene:") {
-            let scene = self.scene(&actor);
+            let scene = self.scene(actor);
             let legal = scene.exits.iter().any(|e| e.to_scene_id == to && !e.locked)
                 && self.world.scenes.iter().any(|s| s.scene_id == to);
             if legal {

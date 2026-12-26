@@ -372,6 +372,23 @@ $ sha256sum /tmp/mgs_p8_cli.jsonl /tmp/mgs_p8_cli_resume.jsonl
 
 P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开事件，故 seed 5 公开日志由 P6/P7 的 82 行变为 85 行；首次与 `--resume` 的哈希完全一致，隐私过滤与重复结算保护不变。
 
+### P8 终态测试与代码质量优化（断网）
+
+| 项目 | 结果 |
+|---|---|
+| `cargo clippy --workspace --all-targets --offline -- -D warnings` | **0 warning / 0 error**（清零 Core 4 项、AI 5 项、Engine 8 项、测试 5 项共 22 处 Clippy 告警） |
+| `cargo test --workspace --offline` | **88 passed, 0 failed, 0 warning**（与优化前一致） |
+| `cd apps/desktop && npm run build` | `tsc --noEmit && vite build` 通过，41 modules，503ms |
+| 多 seed CLI 首次 / `--resume` 哈希 | seed 5 / 17 / 42 全部一致，且优化前后 3 个 seed 的日志 SHA 完全不变（零语义变化） |
+| 公开日志隐私校验 | `grep -c PRIVATE_SECRET_92831` = 0 |
+| 桌面会话层隔离 crate 冒烟 | 直接编译真实 `session.rs` 并驱动 seed 5 跑至 `world_end`，局间 `UpgradeSpaceLevel` 原子落盘并推进 `save_seq`，`save_remaining_clock()` 无错误，1.75s |
+
+优化内容（均不改变游戏规则、事件字段或限值）：
+
+1. **Rust 静态质量**：`CheckAttr` 改 `#[derive(Default)]` + `#[default]`；`space_level_def` 省略冗余生命周期；`map_or` → `is_none_or`；移除单元素 `for` 循环；`(n + 3) / 4` → `div_ceil(4)`；`min(5).max(1)` → `clamp(1, 5)`；`&PathBuf` → `&Path`；`and_then(Some(..))` → `map`；`get(...).is_some()` → `contains_key`；`match ... None => return None` → `?`；`vec![...]` → 数组；`len() > 0` → `!is_empty()`；`== false` → `!`；`zip(results.into_iter())` → `zip(results)`；`EventBuilder::push` 与 `run_call_stage` 显式参数签名注明 `#[allow(clippy::too_many_arguments)]`。
+2. **Engine 热路径**：移除回合结算中仅用于一次比较的 `before_alive: BTreeMap` 构建与嵌套冗余分支，死亡判定简化为 `c.status.hp <= 0 && !died_this_action.contains(&c.id)`，行为等价且减少每动作一次 Map 分配。
+3. **桌面前端**：`App.tsx` 600ms 轮询改为复用在途请求 + 投影签名去重，避免数据未变时全量重渲染；提交后以 `force=true` 立即拉取裁定。`GrowthPanel.tsx` 选项失效时自动回退到 Engine 投影中的合法 ID/倾向，继承名称改为按「属性 / 技能」联动的受控下拉（源自记忆体与目标角色卡），属性与技能以中文片段展示，禁用无有效选项的提交按钮。
+
 ### 未验证项（如实标注）
 
 - **Tauri 2 Windows 构建与 EXE 双击启动 / PowerShell 实跑**：仍为 `not_verified`（沿用 D-001 / D-005 的环境限制说明，P8 未改桌面壳构建链）。

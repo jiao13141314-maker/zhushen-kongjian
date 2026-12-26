@@ -125,7 +125,7 @@ pub fn validate_rules(r: &Rules) -> Vec<String> {
             }
         }
     }
-    if r.phase_transitions.get(Phase::WorldEnd.as_str()).map_or(true, |v| !v.is_empty()) {
+    if r.phase_transitions.get(Phase::WorldEnd.as_str()).is_none_or(|v| !v.is_empty()) {
         errs.push("rules: world_end 之后不得再回到任何回合阶段".into());
     }
     let expected_priority = ["lethal", "restrain", "acquire", "move", "recon", "wait"];
@@ -415,11 +415,11 @@ pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
             Err(e) => errs.push(e),
         }
     }
-    for name in ["W01.json"] {
-        let rel = format!("worlds/{}", name);
-        match read_json(&rel) {
+    {
+        let rel = "worlds/W01.json";
+        match read_json(rel) {
             Ok(raw) => {
-                check_mutable_field_whitelist(&raw, &rel, &mut errs);
+                check_mutable_field_whitelist(&raw, rel, &mut errs);
                 match serde_json::from_value::<WorldData>(raw) {
                     Ok(w) => {
                         if let Some(r) = rules_ref {

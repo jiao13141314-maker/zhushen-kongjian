@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use maingodspace_ai::fixture::FixtureStore;
@@ -27,11 +27,11 @@ fn tmp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn config(recordings: &PathBuf, provider: ProviderKind, recording_enabled: bool) -> GatewayConfig {
+fn config(recordings: &Path, provider: ProviderKind, recording_enabled: bool) -> GatewayConfig {
     let mut cfg = GatewayConfig::from_constants(&data_dir().join("constants.json")).unwrap();
     cfg.provider = provider;
     cfg.recording_enabled = recording_enabled;
-    cfg.recordings_dir = recordings.clone();
+    cfg.recordings_dir = recordings.to_path_buf();
     cfg.api_key = "sk-TEST-KEY".into();
     cfg
 }
@@ -112,7 +112,7 @@ fn p4_acceptance_33_record_live_then_fixture_replay_determinism() {
     let recorded_hash = recorded.events.hash();
     assert!(recorded.final_state.request_attempts > 0);
     assert!(recorded.final_state.logical_calls > 0);
-    assert!(FixtureStore::load(&recordings).unwrap().records.len() > 0, "live 调用应被录制");
+    assert!(!FixtureStore::load(&recordings).unwrap().records.is_empty(), "live 调用应被录制");
 
     // 同一份 fixture + 存档 + 种子 + 版本快照连续回放两次。
     let mut hashes = Vec::new();

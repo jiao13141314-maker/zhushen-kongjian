@@ -16,6 +16,11 @@ const TENDENCY_LABELS: Record<string, string> = {
   empathetic: "共情",
 };
 
+function formatMap(map: Record<string, number> | undefined): string {
+  const entries = Object.entries(map ?? {});
+  return entries.length === 0 ? "无" : entries.map(([k, v]) => `${k} ${v}`).join(" · ");
+}
+
 export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }: Props) {
   const [talentId, setTalentId] = useState("T_CHECK_PLUS1");
   const [talentHolder, setTalentHolder] = useState("R01");
@@ -32,6 +37,37 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
   const availableMemories = g.memory_bodies.filter((m) => !m.consumed);
   const selectedMem = availableMemories.find((m) => m.memory_id === memId) ?? availableMemories[0];
   const activeTalents = g.talents.filter((t) => t.holder).length;
+
+  // 视图来自 Engine 投影，表单默认值在选项失效时回退，避免提交不存在的 ID 或空名称。
+  const selectedWorld = g.worlds.some((w) => w.world_id === worldId)
+    ? worldId
+    : (g.worlds[0]?.world_id ?? "");
+  const selectedTalentId = g.talents.some((t) => t.talent_id === talentId)
+    ? talentId
+    : (g.talents[0]?.talent_id ?? "");
+  const selectedTalentHolder = chars.some((c) => c.id === talentHolder)
+    ? talentHolder
+    : (chars[0]?.id ?? "");
+  const selectedTendency = g.recruitment.tendencies.includes(tendency)
+    ? tendency
+    : (g.recruitment.tendencies[0] ?? "");
+  const selectedInheritTarget = chars.some((c) => c.id === inheritTarget)
+    ? inheritTarget
+    : (chars[0]?.id ?? "");
+
+  const targetCard = chars.find((c) => c.id === selectedInheritTarget);
+  const nameOptions = Array.from(
+    new Set(
+      Object.keys(
+        inheritKind === "attribute"
+          ? { ...(selectedMem?.attributes ?? {}), ...(targetCard?.attributes ?? {}) }
+          : { ...(selectedMem?.skills ?? {}), ...(targetCard?.skills ?? {}) },
+      ),
+    ),
+  );
+  const selectedInheritName = nameOptions.includes(inheritName)
+    ? inheritName
+    : (nameOptions[0] ?? "");
 
   return (
     <div className="drawer-mask" onClick={onClose}>
@@ -87,7 +123,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
             <div className="form inline-form">
               <label>
                 周目世界
-                <select value={worldId} onChange={(e) => setWorldId(e.target.value)}>
+                <select value={selectedWorld} onChange={(e) => setWorldId(e.target.value)}>
                   {g.worlds.map((w) => (
                     <option key={w.world_id} value={w.world_id}>
                       {w.world_id}
@@ -97,7 +133,8 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
               </label>
               <button
                 className="secondary"
-                onClick={() => onSubmit({ type: "select_world", world_id: worldId })}
+                disabled={!selectedWorld}
+                onClick={() => onSubmit({ type: "select_world", world_id: selectedWorld })}
               >
                 提交下一周目世界
               </button>
@@ -125,7 +162,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
             <div className="form inline-form">
               <label>
                 天赋
-                <select value={talentId} onChange={(e) => setTalentId(e.target.value)}>
+                <select value={selectedTalentId} onChange={(e) => setTalentId(e.target.value)}>
                   {g.talents.map((t) => (
                     <option key={t.talent_id} value={t.talent_id}>
                       {t.name} {t.talent_id}
@@ -135,7 +172,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
               </label>
               <label>
                 绑定角色
-                <select value={talentHolder} onChange={(e) => setTalentHolder(e.target.value)}>
+                <select value={selectedTalentHolder} onChange={(e) => setTalentHolder(e.target.value)}>
                   {chars.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.id} · {c.name}
@@ -145,8 +182,13 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
               </label>
               <button
                 className="primary"
+                disabled={!selectedTalentId || !selectedTalentHolder}
                 onClick={() =>
-                  onSubmit({ type: "activate_talent", talent_id: talentId, character_id: talentHolder })
+                  onSubmit({
+                    type: "activate_talent",
+                    talent_id: selectedTalentId,
+                    character_id: selectedTalentHolder,
+                  })
                 }
               >
                 提交激活
@@ -163,7 +205,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
             <div className="form inline-form">
               <label>
                 倾向
-                <select value={tendency} onChange={(e) => setTendency(e.target.value)}>
+                <select value={selectedTendency} onChange={(e) => setTendency(e.target.value)}>
                   {g.recruitment.tendencies.map((t) => (
                     <option key={t} value={t}>
                       {TENDENCY_LABELS[t] ?? t} ({t})
@@ -171,12 +213,17 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                   ))}
                 </select>
               </label>
-              <button className="primary" onClick={() => onSubmit({ type: "recruit", tendency })}>
+              <button
+                className="primary"
+                disabled={!selectedTendency}
+                onClick={() => onSubmit({ type: "recruit", tendency: selectedTendency })}
+              >
                 生成候选
               </button>
               <button
                 className="secondary"
-                onClick={() => onSubmit({ type: "refresh_candidates", tendency })}
+                disabled={!selectedTendency}
+                onClick={() => onSubmit({ type: "refresh_candidates", tendency: selectedTendency })}
               >
                 刷新候选
               </button>
@@ -196,7 +243,8 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                         录用
                       </button>
                     </div>
-                    <div className="muted small">属性：{JSON.stringify(c.attributes)}</div>
+                    <div className="muted small">属性：{formatMap(c.attributes)}</div>
+                    <div className="muted small">技能：{formatMap(c.skills)}</div>
                     <div className="muted small">性格：{c.personality}</div>
                     <div className="muted small">底线：{c.boundaries.join("；")}</div>
                   </div>
@@ -227,7 +275,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                       </b>
                     </div>
                     <div className="muted small">
-                      属性片段：{JSON.stringify(m.attributes)} · 技能片段：{JSON.stringify(m.skills)}
+                      属性片段：{formatMap(m.attributes)} · 技能片段：{formatMap(m.skills)}
                     </div>
                     <div className="muted small">关键记忆：{m.key_memories.join("；") || "无"}</div>
                   </div>
@@ -248,7 +296,10 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                 </label>
                 <label>
                   目标角色
-                  <select value={inheritTarget} onChange={(e) => setInheritTarget(e.target.value)}>
+                  <select
+                    value={selectedInheritTarget}
+                    onChange={(e) => setInheritTarget(e.target.value)}
+                  >
                     {chars.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.id} · {c.name}
@@ -268,17 +319,27 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                 </label>
                 <label>
                   名称
-                  <input value={inheritName} onChange={(e) => setInheritName(e.target.value)} />
+                  <select
+                    value={selectedInheritName}
+                    onChange={(e) => setInheritName(e.target.value)}
+                  >
+                    {nameOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <button
                   className="primary"
+                  disabled={!selectedInheritName || !selectedInheritTarget}
                   onClick={() =>
                     onSubmit({
                       type: "apply_inheritance",
                       memory_id: selectedMem.memory_id,
-                      target_character_id: inheritTarget,
+                      target_character_id: selectedInheritTarget,
                       kind: inheritKind,
-                      name: inheritName.trim(),
+                      name: selectedInheritName,
                     })
                   }
                 >

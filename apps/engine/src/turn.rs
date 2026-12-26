@@ -173,6 +173,8 @@ fn call_stage_to_budget(stage: CallType) -> CallStage {
 /// 3. 阶段/整回合截止后到达的响应一律丢弃并写 AIRequestLate，不计入 logical_calls；
 /// 4. token 硬顶与 request_attempts 到顶走同一条降级安全结算路径；
 /// 5. 单角色失败只隔离该角色，已完成提交不重复投递或结算。
+// 阶段调度上下文按调用阶段直接透传，避免引入仅用于通过 lint 的中间参数对象。
+#[allow(clippy::too_many_arguments)]
 fn run_call_stage<S: DecisionSource + ?Sized>(
     state: &mut EngineState,
     events: &mut EventBuilder,
@@ -297,7 +299,7 @@ fn run_call_stage<S: DecisionSource + ?Sized>(
         // 第三遍：回填真实发出时间戳，按到达时间判定迟到、超时与纠错。
         let mut next_pending: Vec<(String, u32)> = Vec::new();
         for ((role_id, seq, request_id, corr, event_id), result) in
-            dispatch_meta.into_iter().zip(results.into_iter())
+            dispatch_meta.into_iter().zip(results)
         {
             if let Some(event) = events.entries.iter_mut().find(|e| e.event_id == event_id) {
                 event.payload["dispatched_at_ms"] = serde_json::json!(result.dispatched_at_ms);
@@ -761,8 +763,6 @@ pub fn run_world_with_options(
                     checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
                     continue;
                 }
-                let before_alive: BTreeMap<String, bool> = state.characters.iter()
-                    .map(|c| (c.id.clone(), c.alive)).collect();
                 if action.check_type == CheckType::Check {
                     let (attr, skill, equipment) = {
                         let c = state.character(&o.character_id).expect("ordered character exists");
@@ -848,10 +848,8 @@ pub fn run_world_with_options(
                 state.resolve_cursor.push(cursor_key);
                 checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
                 for c in &state.characters {
-                    if before_alive.get(&c.id).copied().unwrap_or(true) != c.alive || c.status.hp <= 0 {
-                        if c.status.hp <= 0 && !died_this_action.contains(&c.id) {
-                            died_this_action.push(c.id.clone());
-                        }
+                    if c.status.hp <= 0 && !died_this_action.contains(&c.id) {
+                        died_this_action.push(c.id.clone());
                     }
                 }
             }

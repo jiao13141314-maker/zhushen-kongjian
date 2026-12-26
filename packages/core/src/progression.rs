@@ -229,7 +229,7 @@ pub fn talent_def<'a>(c: &'a ProgressionConfig, talent_id: &str) -> Option<&'a T
     c.talents.iter().find(|t| t.talent_id == talent_id)
 }
 
-pub fn space_level_def<'a>(c: &'a ProgressionConfig, level: u32) -> Option<&'a SpaceLevelDef> {
+pub fn space_level_def(c: &ProgressionConfig, level: u32) -> Option<&SpaceLevelDef> {
     c.space_levels.iter().find(|l| l.level == level)
 }
 

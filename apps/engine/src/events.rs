@@ -13,6 +13,8 @@ pub struct EventBuilder {
 }
 
 impl EventBuilder {
+    // 事件字段与 data/schema/event.schema.json 一一对应，保持显式参数签名以方便审计调用点。
+    #[allow(clippy::too_many_arguments)]
     pub fn push(
         &mut self,
         event_type: &str,

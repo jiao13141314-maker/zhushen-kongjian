@@ -54,10 +54,7 @@ pub fn prompt_death_if_needed(
 ) -> Option<String> {
     let death_override_used = state.death_override_used;
     let max_death_override = state.constants.interventions.death_override_per_world_max;
-    let c = match state.character(character_id) {
-        Some(c) => c,
-        None => return None,
-    };
+    let c = state.character(character_id)?;
     // 伤害结算后 HP 归 0 那一刻即触发（此时 alive 可能已被伤害效果置 false）。
     if c.status.hp > 0 {
         return None;

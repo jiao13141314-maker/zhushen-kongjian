@@ -70,12 +70,12 @@ pub fn estimate_tokens(text: &str) -> u32 {
         } else {
             units += 1;
             if ascii_run > 0 {
-                units += (ascii_run + 3) / 4;
+                units += ascii_run.div_ceil(4);
                 ascii_run = 0;
             }
         }
     }
-    units + (ascii_run + 3) / 4
+    units + ascii_run.div_ceil(4)
 }
 
 fn truncate_chars(s: &str, max_chars: u32) -> (String, bool) {

@@ -4,7 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use maingodspace_ai::context::{trim_context, ContextEvent, ContextInput, MemoryItem, PrivateMessage, PublicMessage};
 use maingodspace_ai::fixture::{
@@ -86,12 +86,12 @@ fn identity() -> FixtureIdentity {
     }
 }
 
-fn config(dir: &PathBuf) -> GatewayConfig {
+fn config(dir: &Path) -> GatewayConfig {
     GatewayConfig {
         provider: ProviderKind::Fixture,
         strict: false,
         recording_enabled: false,
-        recordings_dir: dir.clone(),
+        recordings_dir: dir.to_path_buf(),
         fixture_epoch: 1,
         system_prompt_version: "system_v1".into(),
         model_name: "m".into(),
@@ -150,7 +150,7 @@ fn output_spec() -> OutputSpec {
     }
 }
 
-fn write_record(dir: &PathBuf, rec: &FixtureRecord) {
+fn write_record(dir: &Path, rec: &FixtureRecord) {
     let path = dir.join(format!("{}-{}.jsonl", rec.identity.role_id, rec.identity.world_id));
     let mut s = fs::read_to_string(&path).unwrap_or_default();
     s.push_str(&serde_json::to_string(rec).unwrap());

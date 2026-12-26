@@ -85,7 +85,7 @@ impl Transport for CurlTransport {
             req.api_key.replace('"', "\\\"")
         );
         let timeout = req.timeout_seconds.max(1).to_string();
-        let connect_timeout = req.timeout_seconds.min(5).max(1).to_string();
+        let connect_timeout = req.timeout_seconds.clamp(1, 5).to_string();
         let result = Command::new("curl")
             .arg("--silent")
             .arg("--show-error")

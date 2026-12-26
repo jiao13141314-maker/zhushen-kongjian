@@ -337,7 +337,7 @@ fn p2_acceptance_20_event_chain_is_replayable() {
         parent_event_id: None,
         save_seq,
     };
-    let chain = vec![
+    let chain = [
         event("ActionSubmitted", 1, serde_json::json!({"action_id": "force_door", "intent": "强行推开禁区门"})),
         event("ActionOrdered", 2, serde_json::json!({"action_order": 0, "basis": "initiative"})),
         event("CheckResolved", 3, serde_json::json!({
