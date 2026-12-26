@@ -5,6 +5,7 @@
 pub mod budget;
 pub mod check;
 pub mod conflict;
+pub mod damage;
 pub mod dice;
 pub mod event;
 pub mod model;
