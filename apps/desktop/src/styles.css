@@ -207,6 +207,20 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .review-row-head .link { margin-left: auto; }
 .review-row-body { margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
 
+.growth-drawer { width: 880px; }
+.growth-section { border-bottom: 1px solid var(--border); padding: 10px 0 14px; }
+.growth-section h3 { margin: 0 0 8px; font-size: 13px; color: var(--accent); }
+.growth-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.growth-card {
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.growth-card .kv { margin: 0; }
+.inline-form { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.inline-form label { flex: 1 1 150px; }
+.inline-form button { margin-top: 0; flex: 0 0 auto; }
+.ok-text { color: var(--accent); }
+
 .modal, .confirm-box {
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
   padding: 18px 20px; width: 430px; max-width: 92vw;

@@ -10,6 +10,7 @@ use maingodspace_core::model::{CheckRules, EventEntry, Phase};
 use maingodspace_core::schema::MUTABLE_FACT_TYPES;
 
 use crate::events::EventBuilder;
+use crate::growth_view::{project_growth, GrowthView};
 use crate::state::EngineState;
 
 /// 奖励类型与价格键一一对应（10.4.1）。
@@ -494,6 +495,7 @@ pub struct UiView {
     pub intervention_entries: Vec<InterventionEntryView>,
     pub prompt: Option<InterventionPromptView>,
     pub world_ended: Option<Value>,
+    pub growth: GrowthView,
     pub events: Vec<EventEntry>,
     pub save_seq: u64,
 }
@@ -601,6 +603,7 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
         intervention_entries: entries,
         prompt,
         world_ended: state.world_ended.as_ref().map(|r| serde_json::to_value(r).expect("infallible")),
+        growth: project_growth(state),
         events: events.entries.clone(),
         save_seq: state.save_seq,
     }

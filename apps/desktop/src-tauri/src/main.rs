@@ -8,6 +8,7 @@ mod session;
 
 use maingodspace_engine::intervention::InterventionChoice;
 use maingodspace_engine::player_intervention::{PlayerCommand, UiView};
+use maingodspace_engine::progression::{ProgressionCommand, ProgressionOutcome};
 use maingodspace_engine::CommandOutcome;
 use session::{SessionState, StartOptions, SubmitOutcome};
 use tauri::{Manager, State};
@@ -43,9 +44,23 @@ fn submit_death_choice(
     state.submit_death_choice(decision_id, character_id, choice)
 }
 
+/// 提交永久成长意图，由 Engine 在阶段边界或局间统一裁定（11.1～11.6）。
+#[tauri::command]
+fn submit_progression_command(
+    state: State<'_, SessionState>,
+    command: ProgressionCommand,
+) -> Result<SubmitOutcome, String> {
+    state.submit_progression_command(command)
+}
+
 #[tauri::command]
 fn recent_outcomes(state: State<'_, SessionState>) -> Vec<CommandOutcome> {
     state.recent_outcomes()
+}
+
+#[tauri::command]
+fn recent_progression_outcomes(state: State<'_, SessionState>) -> Vec<ProgressionOutcome> {
+    state.recent_progression_outcomes()
 }
 
 #[tauri::command]
@@ -67,7 +82,9 @@ fn main() {
             ui_view,
             submit_command,
             submit_death_choice,
+            submit_progression_command,
             recent_outcomes,
+            recent_progression_outcomes,
             last_error,
             save_remaining_clock,
         ])

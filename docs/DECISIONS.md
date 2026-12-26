@@ -74,7 +74,16 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **纯函数与编排分层**：`packages/core/src/progression.rs` 为无 IO 纯函数层（配置校验、成就阈值判定、升级条件、行为化性格与底线校验、确定性招募候选生成、记忆体冻结、继承计划与角色卡改写）；`apps/engine/src/progression.rs` 负责加载配置、阶段边界 `ProgressionCommandSink` 裁定、事件留痕、结算计数器更新、天赋触发与跨周目 `ProgressionCarry`。
 - **新增事件类型**：`ALLOWED_EVENT_TYPES` 与 `data/schema/event.schema.json` 同步新增 `SpaceLevelUp`、`TalentActivated`、`TalentTriggered`、`AchievementUnlocked`、`ProgressCounterUpdated`、`ProgressionCommandRejected`、`CycleStarted`（27→34），复用已有 `CharacterRecruited`、`MemoryCreated`、`InheritanceApplied`。所有事件仅含公开元信息，记忆体冻结不写入私聊正文。
 - **存档兼容**：`SaveSnapshot` 顶层字段未变，P8 数据写入 `permanent_growth`、`memory_bodies`、`inheritance_records` 与 `progress.counters / achievements / recruit_salt / recruit_candidates`；P6/P7 旧快照缺少这些字段时按默认值恢复，保证既有验收无损。世界结算通过 `ProgressCounterUpdated` 事件与回合号去重，续跑不重复累计计数器。
-- **范围边界**：按 15 章「V0.4（P8）不阻塞试玩闭环」，本阶段实现 Engine/Core 成长能力与可自动化验收，未新增桌面端成长面板，也未回改 P1–P7 规则与验收。
+- **范围边界**：按 15 章「V0.4（P8）不阻塞试玩闭环」，P8 正式交付先实现 Engine/Core 成长能力与可自动化验收，未新增桌面端成长面板，也未回改 P1–P7 规则与验收。随后经用户「继续」授权，在同一 P8 内补齐桌面端成长入口（见 D-007）。
+
+## D-007 P8 桌面成长抽屉与局间裁定通道（P8 桌面补强）
+
+- **日期**：2026-12-26
+- **状态**：已实施
+- **只读投影**：新增 `apps/engine/src/growth_view.rs` 的 `GrowthView`，作为 `UiView.growth` 增量字段（P7 既有字段全部保留）；涵盖空间等级、天赋槽与天赋池、记忆体、继承记录、成就、进度计数器、招募候选与成本、当前等级可选世界、世界结束标记。升级是否足够由 Engine 的 `can_upgrade_space` 计算为 `upgrade.ready` 与 `upgrade.blockers`，UI 不自行判断「够不够升」，也不缓存推断值。
+- **指令通道**：`apps/desktop/src-tauri/src/session.rs` 新增 `DesktopProgression` 实现 `ProgressionCommandSink`，`RunOptions.progression_commands` 从 `None` 接入队列；`main.rs` 注册 `submit_progression_command` 与 `recent_progression_outcomes`（Tauri command 由 7 个增至 9 个）。运行中指令由阶段边界裁定，世界结束后由 `apply_progression_command_to_save()` 复用同一个 `apply_progression_command()` 裁定并走 12.1 双槽原子写盘；`turn.rs` 在世界循环结束后额外消费一次队列，避免结束瞬间提交的指令丢失。
+- **UI 布局**：`GrowthPanel.tsx` 以右侧抽屉挂在顶栏「永久成长」按钮下，不改变 P7 三栏布局；分 11.1 空间等级与周目选择、11.2 永久天赋、11.5 招募与候选、11.3/11.4 记忆体与继承、11.6 成就与计数器、成长裁定反馈六块，所有按钮只提交 `ProgressionCommand` 意图，拒绝与成功均写入事件并可复盘。
+- **隐私与版本影响**：记忆体投影只含公开经历与角色自身冻结片段，不含私聊正文；`data/constants.json`、`data/progression.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改，P1–P7 规则与验收无损。桌面壳版本随 V0.4 升为 `0.4.0`；Tauri 2 Windows 构建仍 `not_verified`（沿用 D-001）。
 
 ## 待登记项
 

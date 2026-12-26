@@ -2,15 +2,24 @@ import { useCallback, useEffect, useState } from "react";
 import { api, isTauri } from "./api";
 import { parseFreeCommand } from "./commandParser";
 import { DeathOverrideModal } from "./components/DeathOverrideModal";
+import { GrowthPanel } from "./components/GrowthPanel";
 import { InterventionPanel } from "./components/InterventionPanel";
 import { LiveStream } from "./components/LiveStream";
 import { RosterPanel } from "./components/RosterPanel";
 import { ReviewDrawer, type ReviewFilter } from "./components/ReviewDrawer";
-import type { CommandOutcome, InterventionChoice, PlayerCommand, UiView } from "./types";
+import type {
+  CommandOutcome,
+  InterventionChoice,
+  PlayerCommand,
+  ProgressionCommand,
+  ProgressionOutcome,
+  UiView,
+} from "./types";
 
 export function App() {
   const [view, setView] = useState<UiView | null>(null);
   const [outcomes, setOutcomes] = useState<CommandOutcome[]>([]);
+  const [progressionOutcomes, setProgressionOutcomes] = useState<ProgressionOutcome[]>([]);
   const [notice, setNotice] = useState("");
   const [started, setStarted] = useState(false);
   const [seed, setSeed] = useState("5");
@@ -18,6 +27,7 @@ export function App() {
   const [resume, setResume] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [growthOpen, setGrowthOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [reviewScrollTop, setReviewScrollTop] = useState(0);
   const [freeConfirm, setFreeConfirm] = useState<{
@@ -29,9 +39,14 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [v, o] = await Promise.all([api.uiView(), api.recentOutcomes()]);
+      const [v, o, p] = await Promise.all([
+        api.uiView(),
+        api.recentOutcomes(),
+        api.recentProgressionOutcomes(),
+      ]);
       setView(v);
       setOutcomes(o);
+      setProgressionOutcomes(p);
       const err = await api.lastError();
       if (err) setNotice(`Engine 错误：${err}`);
     } catch (e) {
@@ -53,6 +68,16 @@ export function App() {
       await refresh();
     } catch (e) {
       setNotice(`提交失败：${String(e)}`);
+    }
+  };
+
+  const submitProgressionCommand = async (command: ProgressionCommand) => {
+    try {
+      const result = await api.submitProgressionCommand(command);
+      setNotice(result.message);
+      await refresh();
+    } catch (e) {
+      setNotice(`成长指令提交失败：${String(e)}`);
     }
   };
 
@@ -109,7 +134,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.3 · P7</span>
+          <span className="muted">V0.4 · P8</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -125,6 +150,9 @@ export function App() {
           )}
         </div>
         <div className="topbar-actions">
+          <button className="secondary" disabled={!started} onClick={() => setGrowthOpen(true)}>
+            永久成长
+          </button>
           <button className="secondary" onClick={() => setDrawerOpen(true)}>
             复盘
           </button>
@@ -201,6 +229,15 @@ export function App() {
         onClose={() => setDrawerOpen(false)}
         scrollTop={reviewScrollTop}
         onScrollChange={setReviewScrollTop}
+      />
+
+      <GrowthPanel
+        view={view}
+        outcomes={progressionOutcomes}
+        notice={notice}
+        open={growthOpen}
+        onClose={() => setGrowthOpen(false)}
+        onSubmit={(cmd) => void submitProgressionCommand(cmd)}
       />
 
       {freeConfirm && (

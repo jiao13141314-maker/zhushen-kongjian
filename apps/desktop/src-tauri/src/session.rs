@@ -16,6 +16,9 @@ use maingodspace_engine::player_intervention::{
     project_ui, CommandOutcome, PlayerCommand, PlayerCommandSink,
     PlayerInterventionHook, RerollContext, UiView,
 };
+use maingodspace_engine::progression::{
+    apply_progression_command_to_save, ProgressionCommand, ProgressionCommandSink, ProgressionOutcome,
+};
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
@@ -40,8 +43,10 @@ pub struct SessionInner {
     pub running: bool,
     pub save_dir: Option<PathBuf>,
     pub pending_commands: VecDeque<PlayerCommand>,
+    pub pending_progression_commands: VecDeque<ProgressionCommand>,
     pub pending_choices: VecDeque<InterventionDecision>,
     pub outcomes: Vec<CommandOutcome>,
+    pub progression_outcomes: Vec<ProgressionOutcome>,
     pub last_error: Option<String>,
     /// 免死弹窗进入可交互状态的时刻与初始剩余秒数（9.5 倒计时起点）。
     pub prompt_deadline: Option<(Instant, f64)>,
@@ -83,7 +88,9 @@ impl SessionState {
             inner.save_dir = Some(save_dir.clone());
             inner.last_error = None;
             inner.outcomes.clear();
+            inner.progression_outcomes.clear();
             inner.pending_commands.clear();
+            inner.pending_progression_commands.clear();
             inner.pending_choices.clear();
             inner.prompt_deadline = None;
         }
@@ -93,6 +100,7 @@ impl SessionState {
             let source = DesktopSource { inner: shared.clone() };
             let commands = DesktopCommands { inner: shared.clone() };
             let reroll = DesktopReroll { inner: shared.clone() };
+            let progression = DesktopProgression { inner: shared.clone() };
             let request = RunRequest {
                 world_id: "W01".into(),
                 seed: options.seed,
@@ -107,7 +115,7 @@ impl SessionState {
                 resume: options.resume,
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
-                progression_commands: None,
+                progression_commands: Some(Box::new(progression)),
             };
             if let Err(errs) = run_world_with_options(request, run_options) {
                 if let Ok(mut inner) = shared.lock() {
@@ -207,8 +215,46 @@ impl SessionState {
         Ok(SubmitOutcome { accepted: true, message: "已提交，等待 Engine 记录裁定".into() })
     }
 
+    /// P8 永久成长指令：运行中入队由阶段边界裁定；世界结束后走 Engine 局间裁定并原子落盘。
+    pub fn submit_progression_command(
+        &self,
+        command: ProgressionCommand,
+    ) -> Result<SubmitOutcome, String> {
+        let (save_dir, running) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone(), inner.running)
+        };
+        let dir = save_dir.ok_or_else(|| "尚未启动会话".to_string())?;
+        if running {
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            inner.pending_progression_commands.push_back(command);
+            return Ok(SubmitOutcome {
+                accepted: true,
+                message: "成长指令已提交，等待 Engine 在阶段边界裁定".into(),
+            });
+        }
+        let data_dir = Self::data_dir();
+        let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
+        let lock = data_version_lock(&data_dir, "W01")?;
+        let loaded = load_snapshot(&dir, &data.rules, &lock).map_err(|f| f.to_string())?;
+        let outcome = apply_progression_command_to_save(
+            &dir, &data_dir, &loaded.snapshot.world_id, &command,
+        )?;
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.progression_outcomes.push(outcome.clone());
+            if inner.progression_outcomes.len() > 50 {
+                inner.progression_outcomes.remove(0);
+            }
+        }
+        Ok(SubmitOutcome { accepted: outcome.accepted, message: outcome.message })
+    }
+
     pub fn recent_outcomes(&self) -> Vec<CommandOutcome> {
         self.inner.lock().map(|i| i.outcomes.clone()).unwrap_or_default()
+    }
+
+    pub fn recent_progression_outcomes(&self) -> Vec<ProgressionOutcome> {
+        self.inner.lock().map(|i| i.progression_outcomes.clone()).unwrap_or_default()
     }
 
     pub fn last_error(&self) -> Option<String> {
@@ -300,5 +346,25 @@ impl PlayerInterventionHook for DesktopReroll {
                     && check_id == &context.check_id)
         })?;
         inner.pending_commands.remove(pos)
+    }
+}
+
+/// P8 阶段边界成长指令队列：与干预队列分离，全部由 Engine 裁定并随存档落盘。
+struct DesktopProgression {
+    inner: Arc<Mutex<SessionInner>>,
+}
+
+impl ProgressionCommandSink for DesktopProgression {
+    fn next_command(&self) -> Option<ProgressionCommand> {
+        self.inner.lock().ok()?.pending_progression_commands.pop_front()
+    }
+
+    fn report(&self, outcome: &ProgressionOutcome) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.progression_outcomes.push(outcome.clone());
+            if inner.progression_outcomes.len() > 50 {
+                inner.progression_outcomes.remove(0);
+            }
+        }
     }
 }

@@ -923,6 +923,8 @@ pub fn run_world_with_options(
             return Err(vec!["存档 phase=world_end 但缺少锁存的结束结论，拒绝继续".into()]);
         }
     }
+    // 世界结束后仍有队列中的成长指令时，按同一阶段边界裁定一次，随后交由局间 API 承接。
+    drain_progression_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
 
     report.events = events;
     report.final_state = state;

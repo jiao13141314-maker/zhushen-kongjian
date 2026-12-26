@@ -303,7 +303,7 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 ## P8 已覆盖（自动化，断网）
 
-- 全量：`cargo test --workspace --offline` → **87 passed, 0 failed, 0 warning**（P1–P7 的 76 个既有测试全绿，P8 新增 `apps/engine/tests/engine_p8.rs` 8 个测试 + `packages/core/src/progression.rs` 2 个单元测试 + `packages/core/tests/core_pure.rs` 1 个独立纯函数测试）。
+- 全量：`cargo test --workspace --offline` → **88 passed, 0 failed, 0 warning**（P1–P7 的 76 个既有测试全绿，P8 新增 `apps/engine/tests/engine_p8.rs` 9 个测试 + `packages/core/src/progression.rs` 2 个单元测试 + `packages/core/tests/core_pure.rs` 1 个独立纯函数测试）。
 - 阶段纪律：P8 只做永久成长与多周目，不回改 P1–P7 的价格、额度、倒计时、提示词、fixture 与规则验收；`data/constants.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改（见 `docs/DECISIONS.md` D-006）。
 
 | 验收项 | 测试 / 证据 | 状态 |
@@ -316,6 +316,8 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 | 11.1 / 11.2 空间等级、天赋槽与效果 | `p8_space_level_talents_and_achievements_follow_counters` + `p8_first_death_exemption_talent_respects_cost_and_once_per_career`（1～5 级配置、计数器与金库驱动升级、2 级 1 槽、T_CHECK_PLUS1 仅作用于持有者 +1、T_FIRST_DEATH_EXEMPTION 扣 100 且 HP=1 跨局仅 1 次） | 已通过 |
 | 11.6 成就与进度计数器原子落盘 | `p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume` + `p8_progression_persists_atomically_and_carries_across_cycles`（Engine 结算更新计数器、Core 纯函数判定成就、随双槽快照落盘、续跑不重复累计、跨周目携带一致） | 已通过 |
 | 配置合法性 | `p8_progression_config_rejects_illegal_rules`（`copies_per_inheritance ≠ 1`、招募底线非 `absolute` 拒绝加载） | 已通过 |
+| 桌面只读成长投影与局间裁定 | `p8_desktop_growth_projection_and_intercycle_command`（`UiView.growth` 1 级投影、Engine 判定 `upgrade.ready`、局间非法指令写 `ProgressionCommandRejected`、合法 `SelectWorld` 写 `CycleStarted`、save_seq 递增） | 已通过 |
+| 桌面成长抽屉与真实会话联动 | `apps/desktop` 前端 `npm run build`；隔离 crate 直接编译真实 `session.rs` 并驱动 seed 5 跑至 `world_end`，提交 `UpgradeSpaceLevel` / `Recruit` / `SelectWorld` 均由 Engine 裁定并反映到 `ui_view().growth` | 已通过 |
 
 原始输出（Linux 断网）：
 
@@ -329,8 +331,8 @@ running 3 tests  -> 3 passed; 0 failed
 running 9 tests  -> 9 passed; 0 failed
 running 6 tests  -> 6 passed; 0 failed
 running 9 tests  -> 9 passed; 0 failed
-running 8 tests  -> 8 passed; 0 failed  # apps/engine/tests/engine_p8.rs
-合计 87 passed, 0 failed, 0 warning
+running 9 tests  -> 9 passed; 0 failed  # apps/engine/tests/engine_p8.rs
+合计 88 passed, 0 failed, 0 warning
 
 $ cargo test --test engine_p8 --offline
 running 8 tests
@@ -342,7 +344,19 @@ test p8_recruitment_is_programmatic_and_bounded ... ok
 test p8_space_level_talents_and_achievements_follow_counters ... ok
 test p8_progression_persists_atomically_and_carries_across_cycles ... ok
 test p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume ... ok
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+test p8_desktop_growth_projection_and_intercycle_command ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
+
+$ cd apps/desktop && npm run build
+✓ 41 modules transformed.
+dist/index.html                   0.32 kB │ gzip:  0.25 kB
+dist/assets/index-2osVbwDk.css    8.78 kB │ gzip:  2.31 kB
+dist/assets/index-CWRxgJny.js   173.84 kB │ gzip: 56.09 kB
+✓ built in 632ms
+
+$ CARGO_TARGET_DIR=/workspace/target cargo test --manifest-path <临时会话检查 crate> --offline
+test tests::desktop_session_drives_p8_growth_and_intercycle_adjudication ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
 
 $ cargo run --offline -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir /tmp/mgs_p8_cli --out /tmp/mgs_p8_cli.jsonl
 events=85 log_sha256=b03e0465cf5bac76090a24221cedc4ab2b9ec0c4c9e29fe55415c231b35574dc
@@ -361,4 +375,4 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 ### 未验证项（如实标注）
 
 - **Tauri 2 Windows 构建与 EXE 双击启动 / PowerShell 实跑**：仍为 `not_verified`（沿用 D-001 / D-005 的环境限制说明，P8 未改桌面壳构建链）。
-- **永久成长 UI 面板**：P8 提供 Engine/Core 成长能力、阶段边界 `ProgressionCommandSink` 与跨周目携带，但未新增桌面端成长面板；按 15 章「V0.4（P8）不阻塞试玩闭环」执行，需后续版本接入 UI。
+- **桌面端成长抽屉在 Windows Tauri 窗口中的实际渲染与点击**：`GrowthPanel.tsx` 已通过 `tsc --noEmit && vite build` 类型检查与构建，桌面会话层已通过隔离 crate 与 Engine 联动冒烟测试；但 Windows 原生壳构建与 EXE 启动仍未验证，故真实窗口渲染标 `not_verified`（沿用 D-001 / D-007）。

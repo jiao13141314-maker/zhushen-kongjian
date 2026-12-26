@@ -2,13 +2,13 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器和跨周目携带，共 **87 个断网测试**。Windows Tauri 2 打包、EXE 启动与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006）。
+> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，共 **88 个断网测试**。Windows Tauri 2 打包、EXE 启动与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007）。
 
 ## 目录结构
 
 ```text
-apps/desktop/       Tauri 2 桌面壳 + React/TS 三栏 UI（P7：直连 Engine、只读复盘抽屉、免死弹窗、干预台）
-apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source；P5 并发调度与隐私/底线强校验；P6 双槽持久化与断点续跑；P7 主神干预指令、重掷窗口与 UI 只读投影；P8 成长指令裁定、结算计数器与跨周目携带）
+apps/desktop/       Tauri 2 桌面壳 + React/TS 三栏 UI（P7：直连 Engine、只读复盘抽屉、免死弹窗、干预台；P8：永久成长抽屉与局间裁定通道）
+apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source；P5 并发调度与隐私/底线强校验；P6 双槽持久化与断点续跑；P7 主神干预指令、重掷窗口与 UI 只读投影；P8 成长指令裁定、成长只读投影、局间裁定、结算计数器与跨周目携带）
 packages/core/      纯规则核心：检定、排序、骰子派生、价格、事件链审计与预算纯函数、schema 校验、永久成长与招募/继承纯函数
 packages/ai/        AI 网关（P4）：live/fixture、提示词、上下文裁剪、结构化输出、录制与 refixture
 data/               可编辑 JSON 数据、system prompt、JSON Schema
@@ -26,10 +26,10 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 运行测试
 
 ```bash
-# 断网运行全部 workspace 测试（P8：87 passed，0 failed，0 warning）
+# 断网运行全部 workspace 测试（P8：88 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
-# 桌面前端类型检查与构建（P7 三栏 UI；Windows 原生打包另需 MSVC + WebView2）
+# 桌面前端类型检查与构建（P8 三栏 UI + 永久成长抽屉；Windows 原生打包另需 MSVC + WebView2）
 cd apps/desktop && npm install --allow-remote=all && npm run build
 
 # 仅 Core 纯规则与数据校验 / 仅 AI 网关与 fixture 回放

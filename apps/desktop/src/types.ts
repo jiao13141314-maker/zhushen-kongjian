@@ -52,6 +52,92 @@ export interface CharacterView {
   current_goal: string;
 }
 
+// P8 永久成长只读投影：与 apps/engine/src/growth_view.rs 严格对齐。
+export interface UpgradeView {
+  ready: boolean;
+  blockers: string[];
+  cost: number;
+  next_level: number;
+  title: string;
+  unlock: string;
+  character_slots: number;
+}
+
+export interface TalentView {
+  talent_id: string;
+  name: string;
+  trigger: string;
+  effect: Record<string, unknown>;
+  limit: string;
+  min_space_level: number;
+  holder: string | null;
+}
+
+export interface MemoryBodyView {
+  memory_id: string;
+  character_id: string;
+  character_name: string;
+  world_id: string;
+  round: number;
+  attributes: Record<string, number>;
+  skills: Record<string, number>;
+  experiences: unknown[];
+  key_memories: string[];
+  relationships: Record<string, unknown>;
+  consumed: boolean;
+  inheritance_target: string | null;
+}
+
+export interface AchievementView {
+  key: string;
+  label: string;
+  threshold: number;
+  current: number;
+  unlocked: boolean;
+}
+
+export interface RecruitmentView {
+  cost: number;
+  candidates_per_recruit: number;
+  refreshes_used: number;
+  refreshes_max: number;
+  tendencies: string[];
+  required_boundary_severity: string;
+}
+
+export interface InheritanceRulesView {
+  cost: number;
+  copies_per_inheritance: number;
+  attribute_cap: number;
+  skill_cap: number;
+  max_per_character: number;
+  require_memory_body: boolean;
+}
+
+export interface WorldOptionView {
+  world_id: string;
+  unlocked: boolean;
+}
+
+export interface GrowthView {
+  space_level: number;
+  space_title: string;
+  character_slots: number;
+  world_tier: number;
+  talent_slots: number;
+  talents: TalentView[];
+  upgrade: UpgradeView | null;
+  memory_bodies: MemoryBodyView[];
+  inheritance_records: Record<string, unknown>[];
+  counters: Record<string, number>;
+  achievements: AchievementView[];
+  recruit_candidates: CharacterView[];
+  recruitment: RecruitmentView;
+  inheritance_rules: InheritanceRulesView;
+  worlds: WorldOptionView[];
+  world_ended: boolean;
+}
+
 export interface UiView {
   world_id: string;
   world_name: string;
@@ -74,6 +160,7 @@ export interface UiView {
   intervention_entries: InterventionEntryView[];
   prompt: InterventionPromptView | null;
   world_ended: Record<string, unknown> | null;
+  growth: GrowthView;
   events: EventEntry[];
   save_seq: number;
 }
@@ -86,6 +173,28 @@ export type PlayerCommand =
   | { type: "reroll"; character_id: string; action_id: string; check_id: string }
   | { type: "reward"; character_id: string; reward: RewardKind; confirmed: boolean }
   | { type: "abort_world"; reason: string };
+
+export type ProgressionCommand =
+  | { type: "upgrade_space_level" }
+  | { type: "activate_talent"; talent_id: string; character_id: string }
+  | { type: "recruit"; tendency: string }
+  | { type: "refresh_candidates"; tendency: string }
+  | { type: "hire_candidate"; candidate_id: string }
+  | {
+      type: "apply_inheritance";
+      memory_id: string;
+      target_character_id: string;
+      kind: string;
+      name: string;
+    }
+  | { type: "select_world"; world_id: string };
+
+export interface ProgressionOutcome {
+  accepted: boolean;
+  message: string;
+  event_id: string | null;
+  details: Record<string, unknown>;
+}
 
 export interface CommandOutcome {
   status: "Applied" | "ConfirmationRequired" | "Rejected";

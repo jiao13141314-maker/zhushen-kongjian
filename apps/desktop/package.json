@@ -1,8 +1,8 @@
 {
   "name": "maingodspace-desktop",
   "private": true,
-  "version": "0.3.0",
-  "description": "《主神空间》P7 桌面三栏 UI 与主神干预台（Windows 构建 not_verified）",
+  "version": "0.4.0",
+  "description": "《主神空间》P8 桌面三栏 UI、主神干预台与永久成长面板（Windows 构建 not_verified）",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

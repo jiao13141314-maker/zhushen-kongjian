@@ -13,10 +13,13 @@ use maingodspace_core::progression::{
 use maingodspace_core::schema::load_data_dir;
 use maingodspace_engine::command::default_w01_script;
 use maingodspace_engine::events::EventBuilder;
-use maingodspace_engine::persistence::{data_version_lock, load_snapshot, save_snapshot, write_logs};
+use maingodspace_engine::persistence::{
+    data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs,
+};
+use maingodspace_engine::player_intervention::project_ui;
 use maingodspace_engine::progression::{
-    apply_progression_command, apply_world_end_progression, carry_progression,
-    load_progression_config, restore_progression, talent_check_modifier,
+    apply_progression_command, apply_progression_command_to_save, apply_world_end_progression,
+    carry_progression, load_progression_config, restore_progression, talent_check_modifier,
     try_first_death_exemption, ProgressionCommand, ProgressionCommandSink, ProgressionOutcome,
 };
 use maingodspace_engine::state::{EngineState, WorldEndRecord};
@@ -460,4 +463,67 @@ fn p8_progression_config_rejects_illegal_rules() {
     fs::copy(dir.join("schema/progression.schema.json"), tmp.join("schema/progression.schema.json")).unwrap();
     assert!(load_progression_config(&tmp).is_err());
     let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn p8_desktop_growth_projection_and_intercycle_command() {
+    let dir = data_dir();
+    let save_dir = std::env::temp_dir().join("mgs_p8_desktop_growth");
+    let _ = fs::remove_dir_all(&save_dir);
+    let report = run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(),
+            seed: 5,
+            data_dir: dir.clone(),
+            source: Box::new(default_w01_script()),
+            strict: false,
+            clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+        },
+        RunOptions {
+            save_dir: Some(save_dir.clone()),
+            intervention: None,
+            resume: false,
+            player_intervention: None,
+            player_commands: None,
+            progression_commands: None,
+        },
+    ).unwrap();
+    let view = project_ui(&report.final_state, &report.events);
+    assert_eq!(view.growth.space_level, 1);
+    assert_eq!(view.growth.talent_slots, 0);
+    assert!(view.growth.world_ended);
+    assert!(view.growth.worlds.iter().any(|w| w.world_id == "W01" && w.unlocked));
+    assert_eq!(view.growth.counters, report.final_state.counters);
+    assert_eq!(view.growth.achievements.len(), 5);
+    let upgrade = view.growth.upgrade.expect("1 级应有下一级升级投影");
+    assert_eq!(upgrade.next_level, 2);
+    assert_eq!(upgrade.cost, 600);
+    // seed 5 通关后满足 2 级条件；ready 与 blockers 均由 Engine 判定给出，UI 不推断。
+    assert!(upgrade.ready);
+    assert!(upgrade.blockers.is_empty());
+
+    let lock = data_version_lock(&dir, "W01").unwrap();
+    let before = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot.save_seq;
+
+    // 局间非法指令：由同一个 Engine 裁定函数拒绝、写事件、落盘，不改变状态。
+    let rejected = apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::Recruit { tendency: "cautious".into() },
+    ).unwrap();
+    assert!(!rejected.accepted);
+    assert!(rejected.event_id.is_some());
+    let after_reject = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot.save_seq;
+    assert_eq!(after_reject, before + 1);
+
+    // 局间合法指令：周目结束后的世界选择，写 CycleStarted 并随存档落盘。
+    let accepted = apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into() },
+    ).unwrap();
+    assert!(accepted.accepted);
+    let after_accept = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot.save_seq;
+    assert_eq!(after_accept, before + 2);
+    let (logs, _, _) = load_logs_truncated(&save_dir, after_accept).unwrap();
+    let events = EventBuilder::from_entries(logs);
+    assert!(events.entries.iter().any(|e| e.event_type == "ProgressionCommandRejected"));
+    assert!(events.entries.iter().any(|e| e.event_type == "CycleStarted"));
+    let _ = fs::remove_dir_all(&save_dir);
 }

@@ -15,7 +15,12 @@ use maingodspace_core::progression::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use maingodspace_core::schema::load_data_dir;
+
 use crate::events::EventBuilder;
+use crate::persistence::{
+    data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs,
+};
 use crate::state::EngineState;
 
 pub const PROGRESSION_FILE: &str = "progression.json";
@@ -648,4 +653,36 @@ pub fn restore_progression(state: &mut EngineState, carry: ProgressionCarry) {
     state.inheritance_records = carry.inheritance_records;
     state.counters = carry.counters;
     state.recruit_salt = carry.recruit_salt;
+}
+
+/// 桌面端局间（世界结束后）成长裁定：与阶段边界共用同一个 apply_progression_command，
+/// 通过 12.1 双槽原子写盘，确保 UI 不自行判断升级条件、不直接修改状态。
+pub fn apply_progression_command_to_save(
+    save_dir: &Path,
+    data_dir: &Path,
+    world_id: &str,
+    command: &ProgressionCommand,
+) -> Result<ProgressionOutcome, String> {
+    let data = load_data_dir(data_dir).map_err(|e| e.join("；"))?;
+    let world = data.worlds.iter().find(|w| w.world_id == world_id)
+        .cloned().ok_or_else(|| format!("世界 {} 不存在", world_id))?;
+    let lock = data_version_lock(data_dir, world_id)?;
+    let loaded = load_snapshot(save_dir, &data.rules, &lock).map_err(|f| f.to_string())?;
+    let (logs, truncated, max_seq) = load_logs_truncated(save_dir, loaded.snapshot.save_seq)?;
+    let mut events = EventBuilder::from_entries(logs);
+    let mut state = EngineState::from_snapshot(
+        &loaded.snapshot, data.constants, data.rules, world
+    )?;
+    if truncated > 0 {
+        events.record_log_tail_truncated(
+            truncated, max_seq, state.round, "progression", state.save_seq,
+        );
+    }
+    state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
+    let corr = format!("r{}-progression", state.round);
+    let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
+    state.save_seq += 1;
+    save_snapshot(save_dir, &state.to_snapshot(), &state.rules, &lock)?;
+    write_logs(save_dir, &events.to_jsonl(), &events.review_jsonl())?;
+    Ok(outcome)
 }

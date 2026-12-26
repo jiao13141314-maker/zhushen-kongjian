@@ -4,6 +4,7 @@
 pub mod ai_source;
 pub mod command;
 pub mod events;
+pub mod growth_view;
 pub mod intervention;
 pub mod persistence;
 pub mod player_intervention;

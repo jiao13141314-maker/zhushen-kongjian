@@ -3,6 +3,8 @@ import type {
   CommandOutcome,
   InterventionChoice,
   PlayerCommand,
+  ProgressionCommand,
+  ProgressionOutcome,
   StartOptions,
   SubmitOutcome,
   UiView,
@@ -24,7 +26,10 @@ export const api = {
       characterId,
       choice,
     }),
+  submitProgressionCommand: (command: ProgressionCommand) =>
+    invoke<SubmitOutcome>("submit_progression_command", { command }),
   recentOutcomes: () => invoke<CommandOutcome[]>("recent_outcomes"),
+  recentProgressionOutcomes: () => invoke<ProgressionOutcome[]>("recent_progression_outcomes"),
   lastError: () => invoke<string | null>("last_error"),
   saveRemainingClock: () => invoke<void>("save_remaining_clock"),
 };
