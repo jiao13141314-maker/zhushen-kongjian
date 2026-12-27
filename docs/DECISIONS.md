@@ -130,6 +130,18 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **需决策项｜结算收入未接入（经济死锁）**：`data/constants.json` 已配置 `settlement.grade_rewards`（S200/A150/B100/C50）、`all_alive_bonus=50`、`zero_death_bonus=80`，且 `apply_settlement_income()` 已实现，但全项目无调用点，世界结算从不发放神力收入。结果是金库只出不进：升级 2 级扣 600、干预扣 80 后金库仅剩 320，后续周目再怎么通关也攒不到 3 级所需的 800。规格 10.4.1 未给 S/A/B/C 的客观评级算法，且现有 P6/P7/P8 多处确定性测试断言了结算后固定金库数值，故本轮不擅自接入；建议按「通关按全员存活+零死亡判定 S/A/B，失败/全死保底 C 且无加成，中止不发」补入 `apply_world_end_progression`，并同步更新受影响的确定性断言后再实施。
 - **版本锁与规则保护**：`data/constants.json`、`data/progression.json`、提示词与 `fixture_epoch` 均未改；P1–P7 规则与全部断网测试无损。
 
+## D-012 模拟游玩剧本入库与可玩世界 W02 全链路接入（V0.4）
+
+- **日期**：2026-12-27
+- **状态**：已实施并回归通过；Windows MSI/NSIS 实跑仍 `not_verified`
+- **触发**：用户「写一个个剧本接进去」，并明确选择「两者都接进去」（模拟游玩剧本正式接入仓库 + 新增可玩世界剧本 W02 全链路接入）。
+- **主线 1｜模拟游玩剧本入库**：将临时 harness 迁入 `tools/playthrough/`（独立 crate，根 `Cargo.toml` 中 `exclude`），直接 `#[path]` 链接 `apps/desktop/src-tauri/src/session.rs`，支持 `--world / --next-world / --seed / --save-dir`，内置确定性断言（合法/非法干预、提前成长拒绝、通关、局间升级与天赋、跨世界重锁、恢复后第二周目通关、永久成长累计）。附 `scripts/playthrough.sh` / `.ps1`，覆盖 `W01 → W02` 与 `W02 → W01` 双向路径。
+- **主线 2｜W02「断线的诊疗舱」**：新增 `data/worlds/W02.json`（`world_tier=2`、3 场景 `S11 接收前厅 / S12 隔离病区 / S13 封存药库`、独立事实/动作/物品 `I21`、线索 `c21/c22`、隐藏目标 `O02`），并扩展 `data/schema/world.schema.json` 与 `WorldData` 的可选 `objective_rules` 字段。`EngineState::refresh_objectives()` 改为：世界声明 `objective_rules` 时按数据驱动谓词（`clue:` / `item:` / `fact:<scene>:<fact_type>=<value>` / `all_alive`）求值，未声明时沿用 W01 兼容推导，**W01 数据与 seed 5 日志哈希零变化**。
+- **关键设计｜跨世界数据版本锁（D-012 核心）**：`data_version_lock()` 按 `world_id` 哈希 `worlds/{world_id}.json`，而 `check_version_lock()` 禁止换版。故 `SelectWorld` 成功时不再沿用旧世界锁：`apply_progression_command_to_save()` 加载目标世界数据、重算目标世界锁、替换 `state.world` 并调用 `reset_for_next_cycle()`，以新锁写 manifest 与快照；新增 `persistence::active_world_id()` 从当前活动槽读取 `world_id`，仅用于选择对应世界的锁，随后 `load_snapshot()` 仍完整校验，不构成绕过。桌面 `session.rs` 的 `StartOptions` 增加 `world_id: Option<String>`（续跑省略时从活动槽自动判定），`ui_view / save_remaining_clock / submit_progression_command` 全部按当前世界取锁；CLI `--world` 与 `default_script_for_world()` 同步支持 W02。
+- **配置与 UI**：`data/progression.json` 在 2～5 级解锁 `W02`（1 级仍为「基础试玩与 1 个世界」），不改任何成本、计数器阈值与 `constants.json`；`WorldOptionView` 增 `name`，桌面启动面板增加起始世界选择，成长抽屉显示世界中文名。
+- **0 非法动作与绝对底线**：W02 默认 fixture 在 seed 5 下第 7 回合 `world_cleared`、0 `rejected_actions`、目标 `O01/O02` 均完成；R03 的 `R03-B01`（`forbidden_sign=true` 禁入 `enter_forbidden_area`）在 W02 中同样由 `validate_boundary` 强校验，并以单测覆盖。
+- **版本锁与规则保护**：`data/constants.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 未改；W01 数据与默认脚本未改，P1–P11 全部断网测试无损；D-011 登记的「结算收入未接入」仍待用户决策，本轮未擅自接入。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

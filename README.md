@@ -2,7 +2,7 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **90 个断网测试**。Linux 下 Tauri 原生壳编译、AppImage 签名打包与 updater「检查→下载→验签→安装→重启」全链路已实测通过（D-010），真实桌面窗口的多周目与 UI 显示缺陷也已修复并复测（D-011）；Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 启动与 PowerShell 实跑仍为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009 / D-010 / D-011）。
+> 当前进度：**P8（永久成长与多周目）已完成，并接入两个可玩世界与模拟游玩回归剧本（D-012）**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **95 个断网测试**。可玩世界为 `W01 封锁的旧站` 与 `W02 断线的诊疗舱`（2 级解锁），模拟游玩剧本已入库为可复跑回归工具；Linux 下 Tauri 原生壳编译、AppImage 签名打包与 updater「检查→下载→验签→安装→重启」全链路已实测通过（D-010），真实桌面窗口的多周目与 UI 显示缺陷也已修复并复测（D-011）；Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 启动与 PowerShell 实跑仍为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009 / D-010 / D-011 / D-012）。
 
 ## 目录结构
 
@@ -14,7 +14,8 @@ packages/ai/        AI 网关（P4）：live/fixture、提示词、上下文裁�
 data/               可编辑 JSON 数据、system prompt、JSON Schema
 docs/               SPEC.md / RULES.md / AI_PROTOCOL.md / DATA_SCHEMA.md / ACCEPTANCE.md / DECISIONS.md
 recordings/         模型响应录制与 fixture（live 录制写入，自动化测试用临时目录）
-scripts/            PowerShell 脚本与同名 .cmd 包装
+scripts/            PowerShell 脚本与同名 .cmd 包装（含 playthrough.sh / playthrough.ps1）
+tools/playthrough/  模拟游玩剧本回归工具（直连桌面会话层，双周目跨世界路径）
 ```
 
 ## 环境要求
@@ -26,10 +27,10 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 运行测试
 
 ```bash
-# 断网运行全部 workspace 测试（P8：90 passed，0 failed，0 warning）
+# 断网运行全部 workspace 测试（D-012：95 passed，0 failed，0 warning）
 cargo test --workspace --offline
 
-# 断网静态检查（P8 终态：0 warning / 0 error）
+# 断网静态检查（D-012 终态：0 warning / 0 error）
 cargo clippy --workspace --all-targets --offline -- -D warnings
 
 # 桌面前端类型检查与构建（三栏 UI + 永久成长抽屉 + 应用内自动更新；Windows 原生打包另需 MSVC + WebView2）
@@ -41,6 +42,11 @@ cargo test -p maingodspace-ai --offline
 
 # Engine 独立跑完一局并输出公开 JSONL 事件日志（fixture，不调用 API）
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --out logs/run_W01_5.jsonl
+cargo run --offline -q -p maingodspace-engine -- --world W02 --seed 5 --provider fixture --out logs/run_W02_5.jsonl
+
+# 模拟游玩回归剧本（直连桌面会话层，双周目跨世界；W01→W02 与 W02→W01 双向）
+bash scripts/playthrough.sh W01 W02 5
+bash scripts/playthrough.sh W02 W01 5
 
 # 使用真实墙钟与并发调度发出阶段内请求（验收 24 日志时间戳差 < 2 秒）
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --wall-clock --out logs/run_W01_5_wall.jsonl

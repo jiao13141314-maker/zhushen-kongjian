@@ -131,6 +131,7 @@ export interface InheritanceRulesView {
 
 export interface WorldOptionView {
   world_id: string;
+  name?: string;
   unlocked: boolean;
 }
 
@@ -227,6 +228,7 @@ export interface StartOptions {
   seed: number;
   save_dir: string;
   resume: boolean;
+  world_id?: string;
 }
 
 export type InterventionChoice = "intervene" | "decline";

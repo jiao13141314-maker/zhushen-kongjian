@@ -80,6 +80,8 @@ pub struct InheritanceRulesView {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorldOptionView {
     pub world_id: String,
+    #[serde(default)]
+    pub name: String,
     pub unlocked: bool,
 }
 
@@ -101,6 +103,24 @@ pub struct GrowthView {
     pub inheritance_rules: InheritanceRulesView,
     pub worlds: Vec<WorldOptionView>,
     pub world_ended: bool,
+}
+
+/// 世界名展示目录（D-012）：仅用于成长抽屉列出待选世界的中文名，不参与规则与快照。
+fn world_name_catalog() -> BTreeMap<String, String> {
+    let mut names = BTreeMap::new();
+    for raw in [
+        include_str!("../../../data/worlds/W01.json"),
+        include_str!("../../../data/worlds/W02.json"),
+    ] {
+        let value: Value = serde_json::from_str(raw).expect("内置世界数据为合法 JSON");
+        if let (Some(id), Some(name)) = (
+            value.get("world_id").and_then(Value::as_str),
+            value.get("name").and_then(Value::as_str),
+        ) {
+            names.insert(id.to_string(), name.to_string());
+        }
+    }
+    names
 }
 
 /// 从 EngineState 只读构造成长投影；升级条件、计数器与阈值全部由 Engine 判定后给出。
@@ -159,8 +179,12 @@ pub fn project_growth(state: &EngineState) -> GrowthView {
         current: state.counters.get(key).copied().unwrap_or(0),
         unlocked: state.growth.unlocked_achievements.contains(key),
     }).collect();
+    let world_names = world_name_catalog();
     let worlds = level_def.worlds.iter().map(|w| WorldOptionView {
         world_id: w.clone(),
+        name: world_names.get(w).cloned().unwrap_or_else(|| {
+            if w == &state.world.world_id { state.world.name.clone() } else { String::new() }
+        }),
         unlocked: true,
     }).collect();
     let recruit_candidates = state.recruit_candidates.iter().map(|c| {

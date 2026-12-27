@@ -14,6 +14,10 @@
     "starting_scene_id": { "type": "string", "minLength": 1 },
     "world_rules": { "type": "array", "items": { "type": "string" } },
     "objectives": { "type": "array" },
+    "objective_rules": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+    },
     "ending_conditions": { "type": "object" },
     "rewards": { "type": "object" },
     "tags": { "type": "array", "items": { "type": "string" } },

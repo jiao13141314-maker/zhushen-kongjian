@@ -16,8 +16,11 @@ fn data_dir() -> std::path::PathBuf {
 fn data_files_pass_schema_validation() {
     let data = load_data_dir(&data_dir()).expect("data/ 应通过全部 schema 校验");
     assert_eq!(data.characters.len(), 3);
-    assert_eq!(data.worlds.len(), 1);
+    assert_eq!(data.worlds.len(), 2);
+    assert_eq!(data.worlds[0].world_id, "W01");
     assert_eq!(data.worlds[0].scenes.len(), 3);
+    assert_eq!(data.worlds[1].world_id, "W02");
+    assert_eq!(data.worlds[1].scenes.len(), 3);
     assert_eq!(data.constants.constants_version, "1.4.0");
     assert_eq!(data.rules.phase_enum.len(), 8);
 }

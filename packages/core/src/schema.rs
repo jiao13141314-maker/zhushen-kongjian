@@ -215,6 +215,44 @@ pub fn validate_world(w: &WorldData, rules: &Rules) -> Vec<String> {
     if !scene_ids.contains(w.starting_scene_id.as_str()) {
         errs.push(format!("world: starting_scene_id {} 不存在", w.starting_scene_id));
     }
+    for (objective_id, conditions) in &w.objective_rules {
+        if !w.objectives.iter().any(|o| &o.objective_id == objective_id) {
+            errs.push(format!("objective_rules: 目标 {} 未在 objectives 中声明", objective_id));
+        }
+        if conditions.is_empty() {
+            errs.push(format!("objective_rules: 目标 {} 条件不得为空", objective_id));
+        }
+        for cond in conditions {
+            if let Some(clue_id) = cond.strip_prefix("clue:") {
+                if clue_id.is_empty() {
+                    errs.push(format!("objective_rules: 目标 {} 线索 ID 为空", objective_id));
+                }
+            } else if let Some(item_id) = cond.strip_prefix("item:") {
+                let allowed = w.rewards.get("items").and_then(Value::as_array)
+                    .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(item_id)));
+                if !allowed {
+                    errs.push(format!("objective_rules: 目标 {} 引用物品 {} 未在 rewards.items 中定义", objective_id, item_id));
+                }
+            } else if let Some(spec) = cond.strip_prefix("fact:") {
+                let (target, expected) = spec.split_once('=').unwrap_or((spec, ""));
+                let (scene_id, fact_id) = target.split_once(':').unwrap_or((target, ""));
+                let parsed: Value = match expected {
+                    "true" => Value::Bool(true),
+                    "false" => Value::Bool(false),
+                    _ => expected.parse::<i64>().map(Value::from)
+                        .unwrap_or_else(|_| Value::String(expected.to_string())),
+                };
+                let found = w.scenes.iter().find(|s| s.scene_id == scene_id)
+                    .and_then(|s| s.facts.iter().find(|f| f.fact_id == fact_id || f.fact_type == fact_id));
+                match found {
+                    Some(f) if f.allowed_values.contains(&parsed) => {}
+                    _ => errs.push(format!("objective_rules: 目标 {} 的事实条件 {} 无对应场景事实或取值非法", objective_id, cond)),
+                }
+            } else if cond != "all_alive" {
+                errs.push(format!("objective_rules: 目标 {} 含未知条件 {}", objective_id, cond));
+            }
+        }
+    }
     for scene in &w.scenes {
         let prefix = format!("scene {}", scene.scene_id);
         let fallback: BTreeSet<&str> = scene
@@ -415,8 +453,8 @@ pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
             Err(e) => errs.push(e),
         }
     }
-    {
-        let rel = "worlds/W01.json";
+    // 固定顺序加载已登记世界，保证 W01 仍为 worlds[0] 且不受目录枚举顺序影响（D-012）。
+    for rel in ["worlds/W01.json", "worlds/W02.json"] {
         match read_json(rel) {
             Ok(raw) => {
                 check_mutable_field_whitelist(&raw, rel, &mut errs);

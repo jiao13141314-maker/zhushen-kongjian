@@ -690,12 +690,20 @@ pub fn apply_progression_command_to_save(
     state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
     let corr = format!("r{}-progression", state.round);
     let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
-    // 周目边界：切换到下一世界时重置单局状态并刷新本局预算，永久成长与继承原样携带（D-011）。
-    if outcome.accepted && matches!(command, ProgressionCommand::SelectWorld { .. }) {
-        state.reset_for_next_cycle(&data.characters);
+    // 周目边界：切换到下一世界时加载新世界数据、按新世界重算数据版本锁并重置单局状态，
+    // 永久成长与继承原样携带（D-011 / D-012）。
+    let mut save_lock = lock.clone();
+    if outcome.accepted {
+        if let ProgressionCommand::SelectWorld { world_id: next_world } = command {
+            let next_world_def = data.worlds.iter().find(|w| w.world_id == *next_world)
+                .cloned().ok_or_else(|| format!("世界 {} 不存在", next_world))?;
+            save_lock = data_version_lock(data_dir, next_world)?;
+            state.world = next_world_def;
+            state.reset_for_next_cycle(&data.characters);
+        }
     }
     state.save_seq += 1;
-    save_snapshot(save_dir, &state.to_snapshot(), &state.rules, &lock)?;
+    save_snapshot(save_dir, &state.to_snapshot(), &state.rules, &save_lock)?;
     write_logs(save_dir, &events.to_jsonl(), &events.review_jsonl())?;
     Ok(outcome)
 }

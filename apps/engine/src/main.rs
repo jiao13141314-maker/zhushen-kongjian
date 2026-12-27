@@ -1,13 +1,13 @@
 // Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）。
 //! Engine CLI：脱离 UI 独立跑完一局并输出结构化日志（验收 2 / 2.4）。
-//! 用法：run-engine --world W01 --seed 42 --provider fixture --out logs/run_42.jsonl
+//! 用法：run-engine --world W02 --seed 42 --provider fixture --out logs/run_42.jsonl
 
 use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use maingodspace_engine::command::{default_w01_script, DecisionSource};
+use maingodspace_engine::command::{default_script_for_world, DecisionSource};
 use maingodspace_engine::schedule::{ParallelDecisionSource, RequestClock, VirtualClock, WallClock};
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 
@@ -40,12 +40,12 @@ fn main() {
     };
 
     let source: Box<dyn maingodspace_engine::command::DecisionSource> = if wall_clock {
-        let fixture = Arc::new(Mutex::new(default_w01_script()));
+        let fixture = Arc::new(Mutex::new(default_script_for_world(&world_id)));
         Box::new(ParallelDecisionSource::new(clock.clone(), move |ctx| {
             fixture.lock().expect("fixture 锁 poisoned").decide(ctx)
         }))
     } else {
-        Box::new(default_w01_script())
+        Box::new(default_script_for_world(&world_id))
     };
     let request = RunRequest {
         world_id,

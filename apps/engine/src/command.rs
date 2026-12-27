@@ -422,3 +422,74 @@ pub fn default_w01_script() -> FixtureDecisionSource {
     }
     src.with_default_skip()
 }
+
+/// W02 默认确定性脚本：核对读数屏 → 改接配电恢复供电 → 进入封存药库 → 解封取芯片。
+/// R03 受 absolute 底线约束，不进入 forbidden_sign=true 的封存药库。
+pub fn default_w02_script() -> FixtureDecisionSource {
+    let mut src = FixtureDecisionSource::default();
+    let comm = |role: &str, kind: CommunicationKind, target: Option<&str>, body: &str| {
+        ScriptPayload::Communication(CommunicationIntent {
+            character_id: role.into(), kind, target_id: target.map(str::to_string), body: body.into(),
+        })
+    };
+    let act = |role: &str, action_id: &str, intent_text: &str| {
+        ScriptPayload::Action(ActionIntent {
+            character_id: role.into(), action_id: action_id.into(), target: None, intent_text: intent_text.into(),
+        })
+    };
+
+    // 第 1 回合：公开通讯 + 私聊 + 回应；R01 检查读数屏，R02/R03 进入病区。
+    src.insert(1, "R01", CallType::Communication, 0, comm("R01", CommunicationKind::Public, None, "先核对门禁读数屏与隔离批次"));
+    src.insert(1, "R02", CallType::Communication, 0, comm("R02", CommunicationKind::Private, Some("R03"), "病区尽头有封存药库，别碰警示牌 PRIVATE_SECRET_92831"));
+    src.insert(1, "R03", CallType::Communication, 0, ScriptPayload::Malformed("bad-output".into()));
+    src.insert(1, "R03", CallType::Communication, 1, ScriptPayload::Skip);
+    src.insert(1, "R03", CallType::PrivateReply, 0, ScriptPayload::Reply(Some(ReplyIntent {
+        character_id: "R03".into(), to_character_id: "R02".into(), body: "收到，我在病区等你们".into(),
+    })));
+    src.insert(1, "R01", CallType::Action, 0, act("R01", "inspect_panel", "我核对门禁读数屏"));
+    src.insert(1, "R02", CallType::Action, 0, act("R02", "move_to_ward", "我进入隔离病区"));
+    src.insert(1, "R03", CallType::Action, 0, act("R03", "move_to_ward", "我跟着进入隔离病区"));
+
+    // 第 2 回合：R02 acquire 优先改接配电，恢复供电并解锁锁定出口；R01 随后进入病区。
+    src.insert(2, "R01", CallType::Action, 0, act("R01", "move_to_ward", "我进入隔离病区"));
+    src.insert(2, "R02", CallType::Action, 0, act("R02", "reroute_power", "我改接病区配电箱，恢复了供电"));
+    src.insert(2, "R03", CallType::Action, 0, act("R03", "wait", "我守在病区并提醒同伴"));
+
+    // 第 3 回合：R01 进入封存药库；R02 核对护理记录取得隐藏线索 c22。
+    src.insert(3, "R01", CallType::Action, 0, act("R01", "enter_forbidden_area", "我进入封存药库"));
+    src.insert(3, "R02", CallType::Action, 0, act("R02", "read_chart", "我核对护理记录"));
+    src.insert(3, "R03", CallType::Action, 0, act("R03", "wait", "我守在病区"));
+
+    // 第 4～6 回合：R01 解开铅封（检定失败可重试）；R02 进入药库。
+    src.insert(4, "R01", CallType::Action, 0, act("R01", "break_seal", "我寻找铅封卡扣的薄弱点"));
+    src.insert(4, "R02", CallType::Action, 0, act("R02", "enter_forbidden_area", "我进入封存药库"));
+    src.insert(4, "R03", CallType::Action, 0, act("R03", "wait", "我守在病区"));
+    for round in 5..=6 {
+        src.insert(round, "R01", CallType::Action, 0, act("R01", "break_seal", "我再次解开铅封"));
+        src.insert(round, "R02", CallType::Action, 0, act("R02", "wait", "我守住封存药库"));
+        src.insert(round, "R03", CallType::Action, 0, act("R03", "wait", "我守在病区"));
+    }
+
+    // 第 7～10 回合：解封后取走 I21 隔离日志芯片，成功即世界结束。
+    for round in 7..=10 {
+        src.insert(round, "R01", CallType::Action, 0, act("R01", "take_log_chip", "我取走隔离日志芯片"));
+        src.insert(round, "R02", CallType::Action, 0, act("R02", "wait", "我守住封存药库"));
+        src.insert(round, "R03", CallType::Action, 0, act("R03", "wait", "我守在病区"));
+    }
+
+    // 其余回合全部等待，保证完整跑完 max_rounds 且不产生 fixture_miss 噪声。
+    for round in 11..=12 {
+        for role in ["R01", "R02", "R03"] {
+            src.insert(round, role, CallType::Action, 0, act(role, "wait", "我保持警戒并等待"));
+        }
+    }
+    src.with_default_skip()
+}
+
+/// 按世界 ID 选择默认确定性脚本（D-012）。
+pub fn default_script_for_world(world_id: &str) -> FixtureDecisionSource {
+    match world_id {
+        "W02" => default_w02_script(),
+        _ => default_w01_script(),
+    }
+}

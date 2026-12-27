@@ -213,10 +213,23 @@ impl EngineState {
         }
     }
 
-    /// 根据程序可解释的状态推导目标完成（验收 5 / 54）：
-    /// O01「找到离开旧站的可验证路径」须取得库房内 I05（含出口标识）；
-    /// O02「至少一名角色带回可交易情报」由大厅平面图线索 c03 或 I05 满足。
+    /// 根据程序可解释的状态推导目标完成（验收 5 / 54 / D-012）：
+    /// 世界声明 objective_rules 时按数据驱动谓词逐条求值；未声明时沿用 W01 兼容推导。
     pub fn refresh_objectives(&mut self) {
+        if !self.world.objective_rules.is_empty() {
+            for (objective_id, conditions) in &self.world.objective_rules {
+                if self.objectives_completed.iter().any(|o| o == objective_id) {
+                    continue;
+                }
+                if conditions.iter().all(|c| self.objective_condition_holds(c)) {
+                    self.objectives_completed.push(objective_id.clone());
+                }
+            }
+            return;
+        }
+        // W01 兼容推导：
+        // O01「找到离开旧站的可验证路径」须取得库房内 I05（含出口标识）；
+        // O02「至少一名角色带回可交易情报」由大厅平面图线索 c03 或 I05 满足。
         if self.clues.values().any(|v| v.iter().any(|c| c == "c03"))
             && !self.objectives_completed.contains(&"O02".to_string()) {
             self.objectives_completed.push("O02".into());
@@ -228,6 +241,34 @@ impl EngineState {
                 }
             }
         }
+    }
+
+    /// objective_rules 的客观状态谓词求值；只认程序事实，不解析 AI 文本。
+    fn objective_condition_holds(&self, cond: &str) -> bool {
+        if cond == "all_alive" {
+            return !self.characters.is_empty() && self.characters.iter().all(|c| c.alive);
+        }
+        if let Some(clue_id) = cond.strip_prefix("clue:") {
+            return self.clues.values().any(|v| v.iter().any(|c| c == clue_id));
+        }
+        if let Some(item_id) = cond.strip_prefix("item:") {
+            return self.inventory.values().any(|v| v.iter().any(|i| i == item_id));
+        }
+        if let Some(spec) = cond.strip_prefix("fact:") {
+            let (target, expected) = spec.split_once('=').unwrap_or((spec, ""));
+            let (scene_id, fact_id) = target.split_once(':').unwrap_or((target, ""));
+            let expected_value: Value = match expected {
+                "true" => Value::Bool(true),
+                "false" => Value::Bool(false),
+                _ => expected.parse::<i64>().map(Value::from)
+                    .unwrap_or_else(|_| Value::String(expected.to_string())),
+            };
+            return self.world.scenes.iter().find(|s| s.scene_id == scene_id)
+                .and_then(|s| s.facts.iter().find(|f| f.fact_id == fact_id || f.fact_type == fact_id))
+                .and_then(|f| self.facts.get(&format!("{}:{}", scene_id, f.fact_id)))
+                == Some(&expected_value);
+        }
+        false
     }
 
     /// 执行数据定义的成功/失败效果；任何无合法来源的物品或不可变事实一律拒绝并留痕。

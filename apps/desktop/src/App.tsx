@@ -25,6 +25,7 @@ export function App() {
   const [notice, setNotice] = useState("");
   const [started, setStarted] = useState(false);
   const [seed, setSeed] = useState("5");
+  const [worldId, setWorldId] = useState("W01");
   const [saveDir, setSaveDir] = useState("./.mgs_save");
   const [resume, setResume] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
@@ -132,7 +133,12 @@ export function App() {
       return;
     }
     try {
-      await api.startSession({ seed: parsed, save_dir: saveDir.trim(), resume });
+      await api.startSession({
+        seed: parsed,
+        save_dir: saveDir.trim(),
+        resume,
+        world_id: resume ? undefined : worldId,
+      });
       setStarted(true);
       setNotice("会话已启动，等待 Engine 阶段裁定。");
       await refresh(true);
@@ -222,6 +228,15 @@ export function App() {
               世界种子
               <input value={seed} onChange={(e) => setSeed(e.target.value)} />
             </label>
+            {!resume && (
+              <label>
+                起始世界
+                <select value={worldId} onChange={(e) => setWorldId(e.target.value)}>
+                  <option value="W01">W01 · 封锁的旧站</option>
+                  <option value="W02">W02 · 断线的诊疗舱</option>
+                </select>
+              </label>
+            )}
             <label>
               存档目录
               <input value={saveDir} onChange={(e) => setSaveDir(e.target.value)} />

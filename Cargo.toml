@@ -7,7 +7,7 @@ members = [
     "apps/engine",
     "packages/ai",
 ]
-exclude = ["apps/desktop/src-tauri"]
+exclude = ["apps/desktop/src-tauri", "tools/playthrough"]
 
 [workspace.package]
 version = "0.1.0"

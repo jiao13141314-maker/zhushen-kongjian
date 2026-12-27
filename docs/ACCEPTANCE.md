@@ -470,3 +470,19 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 全量回归 | `cargo test --workspace --offline` **90 passed / 0 failed**（新增 `p8_select_world_resets_run_state_and_carries_permanent_growth`）；`cargo clippy --workspace --all-targets --offline -- -D warnings` **0 warning**；`cd apps/desktop && npm run build` **46 modules**；`npx tauri build --bundles appimage` 成功产出签名 AppImage 与 `.sig` |
 
 **发现并登记的新问题（未改动，需决策）**：`apply_settlement_income()` 在全项目无调用点，结算从不发放 `constants.json` 中配置的 S/A/B/C 与存活/零死亡奖金，金库只出不进，导致 3 级升级成本 800 永远不可达。规格 10.4.1 未定义 S/A/B/C 客观评级算法，且现有 P6/P7/P8 确定性断言锁定结算后金库数值，须先明确评级口径与断言更新范围后再实施（见 `docs/DECISIONS.md` D-011）。
+
+### 模拟游玩剧本入库与可玩世界 W02 全链路接入（2026-12-27，D-012）
+
+按用户「写一个个剧本接进去」及「两者都接进去」执行：模拟游玩剧本正式入库为可复跑回归工具，并新增可玩世界剧本 W02「断线的诊疗舱」完成全链路接入。
+
+| 项目 | 结果 |
+|---|---|
+| W02 数据校验 | `data/worlds/W02.json` 通过 `world.schema.json` 与 `validate_world`；3 场景 `S11 / S12 / S13`、独立事实/动作/物品 `I21`、线索 `c21/c22`、数据驱动 `objective_rules` |
+| W02 CLI seed 5 | `run-engine --world W02 --seed 5` 第 7 回合 `world_cleared`，`rejected_actions=0`，`O01/O02` 均完成，两次运行 `log_sha256=8b4667ce9f26432dae15f2f8db1b8fd2bbc46bb0f580b70594c194ba8410d22e` 一致 |
+| W01 确定性不变 | `run-engine --world W01 --seed 5` 仍为 85 事件、`log_sha256=3fe93ad77574ec1ce9cba33d24e371e6aa1545830f21c4742a2d4e838cc40421`、round 4 `world_cleared` |
+| 跨世界版本锁 | `W01 → W02` 切换后 `active_world_id=W02`，manifest 与快照锁均重算为 W02，新锁 `load_snapshot` 通过；resume 后真实通关 W02，`worlds_cleared` 增至 2、空间等级 2 与天赋保留；`W02 → W01` 反向切换同样通过 |
+| 模拟游玩剧本回归 | `scripts/playthrough.sh W01 W02 5` 与 `scripts/playthrough.sh W02 W01 5` 均退出码 0：合法空投/改写 `Applied`、非法空投 `I99` 与提前成长 `Rejected`、通关、升级/天赋、跨世界重锁、恢复后第二周目通关 |
+| 绝对底线一致性 | W02 中 R03 在 `forbidden_sign=true` 的 `S12` 执行 `enter_forbidden_area` 被 `R03-B01` 拦截，R01 允许；单测 `w02_absolute_boundary_blocks_r03_from_forbidden_area` 通过 |
+| 全量回归 | `cargo test --workspace --offline` **95 passed / 0 failed**（新增 `tests/engine_w02.rs` 5 项，含成长抽屉世界名目录投影）；`cargo clippy --workspace --all-targets --offline -- -D warnings` **0 warning**；`cd apps/desktop && npm run build` **46 modules**；`cd apps/desktop/src-tauri && cargo check --offline` **0 error / 0 warning** |
+
+**仍待决策项（D-011 延续）**：`apply_settlement_income()` 无调用点导致的结算收入未接入问题未改；本轮成长序列中升级 2 级后双账本余额不足，招募/刷新按规则拒绝并留痕，属已登记经济死锁的既定表现。Windows MSI/NSIS 打包与安装器实跑仍为 `not_verified`。

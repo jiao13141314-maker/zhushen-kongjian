@@ -436,6 +436,19 @@ pub fn load_snapshot(
     Ok(LoadedSave { snapshot, manifest, used_slot: slot })
 }
 
+/// 读取当前活动槽所处的 world_id，仅用于选择对应世界的数据版本锁（D-012）。
+/// 不构成绕过：随后 load_snapshot 仍以该世界的锁完整校验 manifest 与快照。
+pub fn active_world_id(save_dir: &Path) -> Result<String, String> {
+    let manifest = read_manifest(save_dir).map_err(|e| e.to_string())?
+        .ok_or_else(|| "manifest.json 不存在，无法判定当前世界".to_string())?;
+    let text = fs::read_to_string(slot_path(save_dir, &manifest.active_slot))
+        .map_err(|e| format!("读取活动槽失败：{}", e))?;
+    let value: Value = serde_json::from_str(&text)
+        .map_err(|e| format!("解析活动槽失败：{}", e))?;
+    value.get("world_id").and_then(Value::as_str).map(str::to_string)
+        .ok_or_else(|| "活动槽缺少 world_id 字段".to_string())
+}
+
 /// 显式从指定有效槽恢复，重写 manifest 指向该槽；绝不覆盖槽文件本身。
 pub fn recover_slot(
     dir: &Path,

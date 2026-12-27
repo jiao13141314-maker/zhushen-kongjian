@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use maingodspace_core::schema::load_data_dir;
-use maingodspace_engine::command::default_w01_script;
+use maingodspace_engine::command::default_script_for_world;
 use maingodspace_engine::events::EventBuilder;
 use maingodspace_engine::intervention::{InterventionChoice, InterventionDecision, InterventionResponse, InterventionSource};
-use maingodspace_engine::persistence::{data_version_lock, load_logs_truncated, load_snapshot, save_snapshot};
+use maingodspace_engine::persistence::{active_world_id, data_version_lock, load_logs_truncated, load_snapshot, save_snapshot};
 use maingodspace_engine::player_intervention::{
     project_ui, CommandOutcome, PlayerCommand, PlayerCommandSink,
     PlayerInterventionHook, RerollContext, UiView,
@@ -30,6 +30,9 @@ pub struct StartOptions {
     pub save_dir: String,
     #[serde(default)]
     pub resume: bool,
+    /// 指定开局/续跑世界（D-012）；续跑省略时从当前活动槽读取。
+    #[serde(default)]
+    pub world_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -79,6 +82,11 @@ impl SessionState {
         let save_dir = PathBuf::from(&options.save_dir);
         std::fs::create_dir_all(&save_dir)
             .map_err(|e| format!("创建存档目录失败：{}", e))?;
+        let world_id = match options.world_id.clone() {
+            Some(id) => id,
+            None if options.resume => active_world_id(&save_dir)?,
+            None => "W01".into(),
+        };
         {
             let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
             if inner.running {
@@ -101,11 +109,12 @@ impl SessionState {
             let commands = DesktopCommands { inner: shared.clone() };
             let reroll = DesktopReroll { inner: shared.clone() };
             let progression = DesktopProgression { inner: shared.clone() };
+            let script = default_script_for_world(&world_id);
             let request = RunRequest {
-                world_id: "W01".into(),
+                world_id,
                 seed: options.seed,
                 data_dir,
-                source: Box::new(default_w01_script()),
+                source: Box::new(script),
                 strict: false,
                 clock: Arc::new(VirtualClock::new()),
             };
@@ -142,10 +151,11 @@ impl SessionState {
         let Some(dir) = save_dir else { return Ok(()); };
         let data_dir = Self::data_dir();
         let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
-        if !data.worlds.iter().any(|w| w.world_id == "W01") {
-            return Err("世界 W01 不存在".into());
+        let world_id = active_world_id(&dir)?;
+        if !data.worlds.iter().any(|w| w.world_id == world_id) {
+            return Err(format!("世界 {} 不存在", world_id));
         }
-        let lock = data_version_lock(&data_dir, "W01")?;
+        let lock = data_version_lock(&data_dir, &world_id)?;
         let loaded = load_snapshot(&dir, &data.rules, &lock)
             .map_err(|f| f.to_string())?;
         let mut snap = loaded.snapshot;
@@ -165,9 +175,10 @@ impl SessionState {
         let dir = save_dir.ok_or_else(|| "尚未启动会话".to_string())?;
         let data_dir = Self::data_dir();
         let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
-        let world = data.worlds.iter().find(|w| w.world_id == "W01")
-            .ok_or_else(|| "世界 W01 不存在".to_string())?;
-        let lock = data_version_lock(&data_dir, "W01")?;
+        let world_id = active_world_id(&dir)?;
+        let world = data.worlds.iter().find(|w| w.world_id == world_id)
+            .ok_or_else(|| format!("世界 {} 不存在", world_id))?;
+        let lock = data_version_lock(&data_dir, &world_id)?;
         let loaded = load_snapshot(&dir, &data.rules, &lock)
             .map_err(|f| f.to_string())?;
         let state = EngineState::from_snapshot(
@@ -235,7 +246,8 @@ impl SessionState {
         }
         let data_dir = Self::data_dir();
         let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
-        let lock = data_version_lock(&data_dir, "W01")?;
+        let world_id = active_world_id(&dir)?;
+        let lock = data_version_lock(&data_dir, &world_id)?;
         let loaded = load_snapshot(&dir, &data.rules, &lock).map_err(|f| f.to_string())?;
         let outcome = apply_progression_command_to_save(
             &dir, &data_dir, &loaded.snapshot.world_id, &command,

@@ -251,6 +251,10 @@ pub struct WorldData {
     pub scenes: Vec<Scene>,
     pub world_rules: Vec<String>,
     pub objectives: Vec<Objective>,
+    /// 数据驱动的目标完成条件（D-012）：objective_id → 全部须满足的客观状态谓词。
+    /// 为空时沿用 W01 兼容推导，避免改动既有世界数据哈希与确定性断言。
+    #[serde(default)]
+    pub objective_rules: std::collections::BTreeMap<String, Vec<String>>,
     pub ending_conditions: std::collections::BTreeMap<String, Vec<String>>,
     pub rewards: std::collections::BTreeMap<String, Value>,
     pub tags: Vec<String>,
