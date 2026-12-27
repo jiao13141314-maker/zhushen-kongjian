@@ -166,6 +166,9 @@ pub struct CharacterCard {
     pub relationships: std::collections::BTreeMap<String, Value>,
     #[serde(default)]
     pub cognition: Vec<Value>,
+    /// 轮回者个人点数：只由个人消费，和主神神力（Treasury）分开记账。跨周目保留。
+    #[serde(default)]
+    pub personal_points: i32,
     #[serde(default)]
     pub current_goal: String,
     pub alive: bool,

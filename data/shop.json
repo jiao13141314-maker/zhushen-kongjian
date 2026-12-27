@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "shop_version": "1.0.0",
+  "currency": "personal_points",
+  "personal_points_by_grade": { "S": 100, "A": 80, "B": 60, "C": 40, "none": 0 },
+  "items": [
+    {
+      "item_id": "SHOP_SCOPE",
+      "name": "勘测镜",
+      "kind": "equipment",
+      "price": 30,
+      "description": "调查与观察类行动 +1。",
+      "modifier": 1,
+      "applicable_actions": ["survey_room", "observe", "inspect_panel", "read_chart"],
+      "attribute": "观察",
+      "keywords": ["调查", "情报", "线索", "观察", "记录"]
+    },
+    {
+      "item_id": "SHOP_CROWBAR",
+      "name": "战术撬棍",
+      "kind": "equipment",
+      "price": 30,
+      "description": "破门与机关类行动 +1。",
+      "modifier": 1,
+      "applicable_actions": ["force_door", "break_seal"],
+      "attribute": "体魄",
+      "keywords": ["离开", "门", "锁", "撬", "库房", "出口", "破"]
+    },
+    {
+      "item_id": "SHOP_GLOVES",
+      "name": "绝缘手套",
+      "kind": "equipment",
+      "price": 30,
+      "description": "供电与配电类行动 +1。",
+      "modifier": 1,
+      "applicable_actions": ["toggle_relay", "reroute_power"],
+      "attribute": "意志",
+      "keywords": ["供电", "电", "继电器", "配电", "隔离", "维修"]
+    },
+    {
+      "item_id": "SHOP_CHARM",
+      "name": "幸运护符",
+      "kind": "equipment",
+      "price": 55,
+      "description": "所有需要检定的行动 +1。",
+      "modifier": 1,
+      "applicable_actions": [
+        "survey_room",
+        "force_door",
+        "take_radio",
+        "inspect_panel",
+        "toggle_relay",
+        "read_chart",
+        "reroute_power",
+        "break_seal",
+        "take_log_chip"
+      ],
+      "attribute": "意志",
+      "keywords": ["活", "命", "好运", "稳", "保护"]
+    },
+    {
+      "item_id": "SHOP_STIM",
+      "name": "强心针",
+      "kind": "consumable",
+      "price": 25,
+      "description": "消耗品：立即注射，最大生命永久 +2。",
+      "max_hp_bonus": 2,
+      "attribute": "体魄",
+      "keywords": ["活", "守", "保护", "受伤", "扛"]
+    }
+  ]
+}

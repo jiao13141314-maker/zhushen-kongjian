@@ -311,6 +311,19 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：`tsc --noEmit` 通过；`vite build` 50 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Playwright/Edge mock：启动后 `.focus-mode=1 .text-live=1 .tac-board=0 .pane-right=0`，`.text-live-feed li=7`、最新行「一声异响…」；点「主神干预」→ `.text-live=0 .tac-board=1 .pane-right=1`；点「专注直播」→ `.text-live=1 .tac-board=0`。截图 `docs/assets/v0.9-text-live.png`。
 - **边界**：未改 Engine / `data/*` / 事件 / 存档；旧地图/回放代码保留在完整控制台，不再默认露出；没有真实战斗规则；Windows 安装包未重打。
 
+## D-025 轮回者经济：主神选出战名单、个人点数与自动商店（V0.10.0，2026-12-28）
+
+- **触发**：用户纠正了先前的单线流程，明确要实现的是「开局从多个人里挑本次上场的人（主神执行）→ 任务后获得个人点数（AI 的钱，和主神神力分开）→ 装备/消耗品商店买到能生效 → AI 按性格/目标或主神定的预算与策略自动消费 → 下一任务」。
+- **名单（主神执行）**：
+  1. `EngineState.lineup` + `progress.lineup` 持久化；`state.characters` 仍是完整轮回者池。`alive_character_ids()`、`all_dead`、`all_alive`/零死亡结算、死亡记忆体、`project_ui` 的当前场景与地图对象都改为只认出战名单；旧存档无 lineup 字段时默认全员。
+  2. 新开局：App 调新 Tauri 命令 `roster_preview` 读出 `data.characters`，开局面板可勾选本局出战者（至少 1 人），通过 `StartOptions.participant_ids` → `RunOptions.initial_lineup` 传入 Engine。`engine_shop_lineup` 验证 initial lineup 过滤首局。
+  3. 周目间：`ProgressionCommand::SelectWorld { world_id, participant_ids }`。GrowthPanel 的「本局出战名单」由主神勾选（角色详情显示个人点数）；`apply_progression_command_to_save` 在 `reset_for_next_cycle` 后写入选定 lineup。成功后 App 自动以 resume 启动下一周目，不再要求手动重开存档。
+- **个人点数（AI 的私账）**：`CharacterCard.personal_points`（新增字段，schema + `project_ui` 投影，默认 0）；世界结束按 `data/shop.json::personal_points_by_grade` 发给**出战者**：S 100 / A 80 / B 60 / C 40 / none 0；事件 `PersonalPointsAwarded`。与 `Treasury` 神力完全分开，任何 AI 文本或商店不会读写神力。
+- **商店与生效**：新增 `data/shop.json`（`SHOP_SCOPE` 勘测镜、`SHOP_CROWBAR` 战术撬棍、`SHOP_GLOVES` 绝缘手套、`SHOP_CHARM` 幸运护符、`SHOP_STIM` 强心针；价格 30/30/30/55/25）。装备带 `modifier` + `applicable_actions`，直接并入现有 `3D6` 装备修正（单检定 cap 仍 +2）；强心针为 `consumable/max_hp_bonus:2`，购买即永久加最大生命。跨周目 `reset_for_next_cycle` 保留 `SHOP_*` 装备与提升后的 max_hp。
+- **AI 自动消费**：新增 `ProgressionCommand::AutoShop { strategy, budget_percent }`，只在 `world_ended.is_some()` 时受理。策略 `profile`（按性格/动机/当前目标关键词 + 相关属性）、`balanced`、`survival`、`equipment`；主神在 GrowthPanel 选择策略与每人预算（100/50/25/0%）。这个是**引擎内确定性规则**，不是新增一次模型调用；每次购买写 `ShopPurchase`、整批写 `AutoShopCompleted`，扣 `personal_points`。
+- **验证**：`tsc --noEmit`；`vite build` 50 modules；`cargo test --workspace --offline` **101 passed / 0 failed**（新增 `engine_shop_lineup` 4 项：名单过滤/个人点数 S 级发放、预算自动消费与装备写入、装备修正确实进入 `check::equipment_modifier`、initial_lineup 生效）；Playwright mock：可取消第三名出战，`start_session.options.participant_ids=['R01','R02']`；世界结束后 GrowthPanel 显示五种商品、个人点数、策略/预算与名单，点「让轮回者自己买」提交 `auto_shop`。
+- **边界/待做**：未改神力币、世界规则与 AI 文本裁定；自动购物目前是规则选品（非实时 LLM 对话），没有一次性手动买某件商品的按钮；Windows 安装包未重打。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

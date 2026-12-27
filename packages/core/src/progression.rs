@@ -421,6 +421,7 @@ pub fn generate_recruit_candidates(
             memories: Vec::new(),
             relationships: BTreeMap::new(),
             cognition: Vec::new(),
+            personal_points: 0,
             current_goal: motivation.into(),
             alive: true,
         };

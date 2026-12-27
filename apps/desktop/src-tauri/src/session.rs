@@ -33,6 +33,9 @@ pub struct StartOptions {
     /// 指定开局/续跑世界（D-012）；续跑省略时从当前活动槽读取。
     #[serde(default)]
     pub world_id: Option<String>,
+    /// 新开局时主神选择的出战名单；None / 续跑时使用快照里的 lineup 或全员。
+    #[serde(default)]
+    pub participant_ids: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -140,6 +143,7 @@ impl SessionState {
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
                 progression_commands: Some(Box::new(progression)),
+                initial_lineup: options.participant_ids.clone(),
             };
             if let Err(errs) = run_world_with_options(request, run_options) {
                 if let Ok(mut inner) = shared.lock() {
@@ -179,6 +183,24 @@ impl SessionState {
         }
         save_snapshot(&dir, &snap, &data.rules, &lock).map_err(|e| e)?;
         Ok(())
+    }
+
+    /// 新开局前的只读候选名册（来自 data.characters），供主神勾选出战名单。
+    /// 不读取、不修改任何存档；已有的周目/存档恢复走 ui_view 的 lineup。
+    pub fn roster_preview(&self) -> Result<Vec<serde_json::Value>, String> {
+        let data = load_data_dir(&Self::data_dir()).map_err(|e| e.join("；"))?;
+        Ok(data.characters.iter().map(|c| serde_json::json!({
+            "id": c.id,
+            "name": c.name,
+            "hp": c.status.hp,
+            "max_hp": c.status.max_hp,
+            "attributes": c.attributes,
+            "skills": c.skills,
+            "motivation": c.motivation,
+            "personality": c.personality,
+            "current_goal": c.current_goal,
+            "personal_points": c.personal_points
+        })).collect())
     }
 
     /// 从 Engine 落盘快照只读重建三栏与复盘投影。

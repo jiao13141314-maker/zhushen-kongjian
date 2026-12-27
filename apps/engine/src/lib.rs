@@ -10,6 +10,7 @@ pub mod persistence;
 pub mod player_intervention;
 pub mod progression;
 pub mod schedule;
+pub mod shop;
 pub mod state;
 pub mod turn;
 

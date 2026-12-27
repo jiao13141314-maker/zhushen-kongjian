@@ -23,6 +23,7 @@ use crate::persistence::{
     data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs,
 };
 use crate::state::EngineState;
+use crate::shop::{auto_shop, load_shop_catalog};
 
 pub const PROGRESSION_FILE: &str = "progression.json";
 pub const PROGRESSION_SCHEMA_FILE: &str = "schema/progression.schema.json";
@@ -41,7 +42,14 @@ pub enum ProgressionCommand {
         kind: String,
         name: String,
     },
-    SelectWorld { world_id: String },
+    /// 轮回者用自己的个人点数自动逛店（按主神定的预算比例与店内策略）。
+    AutoShop { strategy: String, budget_percent: u32 },
+    SelectWorld {
+        world_id: String,
+        /// 空 = 全员出战；Some 时为本局出战名单，必须是轮回者池的子集。
+        #[serde(default)]
+        participant_ids: Option<Vec<String>>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -463,7 +471,7 @@ pub fn apply_progression_command(
                 details: serde_json::json!({"record_id": record_id, "before_value": delta.before_value, "after_value": delta.after_value}),
             }
         }
-        ProgressionCommand::SelectWorld { world_id } => {
+        ProgressionCommand::SelectWorld { world_id, participant_ids } => {
             let allowed = state.progression.space_levels.iter()
                 .find(|l| l.level == state.growth.space_level)
                 .is_some_and(|l| l.worlds.iter().any(|w| w == world_id));
@@ -473,11 +481,18 @@ pub fn apply_progression_command(
             if state.world_ended.is_none() {
                 return reject(state, events, "仅可在周目结束后切换世界", corr, command);
             }
+            let ids = match participant_ids {
+                Some(ids) => match state.checked_lineup(ids.clone()) {
+                    Ok(v) => v,
+                    Err(e) => return reject(state, events, &e, corr, command),
+                },
+                None => state.characters.iter().map(|c| c.id.clone()).collect(),
+            };
             let event = events.push(
                 "CycleStarted",
                 Some("system"),
                 None,
-                serde_json::json!({"next_world_id": world_id, "space_level": state.growth.space_level}),
+                serde_json::json!({"next_world_id": world_id, "space_level": state.growth.space_level, "participant_ids": ids}),
                 "public",
                 "program",
                 state.round,
@@ -488,7 +503,44 @@ pub fn apply_progression_command(
                 accepted: true,
                 message: format!("下一周目世界 {}", world_id),
                 event_id: Some(event.event_id),
-                details: serde_json::json!({"world_id": world_id}),
+                details: serde_json::json!({"world_id": world_id, "participant_ids": ids}),
+            }
+        }
+        ProgressionCommand::AutoShop { strategy, budget_percent } => {
+            if state.world_ended.is_none() {
+                return reject(state, events, "仅可在世界结束后用个人点数购物", corr, command);
+            }
+            match auto_shop(state, events, strategy, *budget_percent, corr) {
+                Ok(records) => {
+                    let total: i32 = records.iter().map(|r| r.price).sum();
+                    let event = events.push(
+                        "AutoShopCompleted",
+                        Some("system"),
+                        None,
+                        serde_json::json!({
+                            "strategy": strategy,
+                            "budget_percent": budget_percent.min(&100),
+                            "total_spent": total,
+                            "purchases": records
+                        }),
+                        "public",
+                        "program",
+                        state.round,
+                        corr,
+                        state.save_seq,
+                    );
+                    ProgressionOutcome {
+                        accepted: true,
+                        message: if records.is_empty() {
+                            "个人点数不足或预算内没有可买的商品".into()
+                        } else {
+                            format!("轮回者自动消费完成：{} 件，共花 {} 个人点数", records.len(), total)
+                        },
+                        event_id: Some(event.event_id),
+                        details: serde_json::json!({"purchases": records, "total_spent": total}),
+                    }
+                }
+                Err(e) => reject(state, events, &e, corr, command),
             }
         }
     }
@@ -520,7 +572,7 @@ pub struct SettlementIncome {
 pub fn compute_settlement(state: &EngineState) -> SettlementIncome {
     let rules = &state.constants.settlement;
     let reason = state.world_ended.as_ref().map(|r| r.reason.as_str()).unwrap_or("");
-    let all_alive = !state.characters.is_empty() && state.characters.iter().all(|c| c.alive);
+    let all_alive = state.active_characters().next().is_some() && state.active_characters().all(|c| c.alive);
     let zero_death = all_alive && state.deaths_this_world == 0;
     let all_objectives = !state.world.objectives.is_empty()
         && state.world.objectives.iter()
@@ -583,13 +635,14 @@ pub fn apply_world_end_progression(
     if reason == "world_cleared" {
         *state.counters.entry("worlds_cleared".into()).or_insert(0) += 1;
     }
-    let zero_death = !state.characters.is_empty() && state.characters.iter().all(|c| c.alive);
+    let zero_death = state.active_characters().next().is_some() && state.active_characters().all(|c| c.alive);
     if zero_death {
         *state.counters.entry("zero_death_times".into()).or_insert(0) += 1;
     }
 
     // 死亡角色冻结记忆体，不复活（11.3）；仅冻结公开经历与角色自身认知，不泄漏私聊正文。
     let dead: Vec<(String, String)> = state.characters.iter()
+        .filter(|c| state.in_lineup(&c.id))
         .filter(|c| !c.alive)
         .map(|c| (c.id.clone(), c.name.clone()))
         .collect();
@@ -648,6 +701,43 @@ pub fn apply_world_end_progression(
         None => false,
     };
 
+    // 结束任务后的个人点数：只发给本局出战名单，记在轮回者私账；与神力完全分开。
+    // 每次世界结束只结算一次（由本函数开头的 ProgressCounterUpdated 幂等保护）。
+    let mut personal_points_awarded = serde_json::Map::new();
+    if let Some(s) = &settlement {
+        let per_member = state.shop_catalog.personal_points_by_grade.get(&s.grade).copied().unwrap_or(0);
+        if per_member > 0 {
+            let ids: Vec<String> = state.characters.iter()
+                .filter(|c| state.in_lineup(&c.id))
+                .map(|c| c.id.clone())
+                .collect();
+            for id in ids {
+                let Some(before) = state.character(&id).map(|c| c.personal_points) else { continue };
+                let balance = before + per_member;
+                if let Some(card) = state.character_mut(&id) {
+                    card.personal_points = balance;
+                }
+                events.push(
+                    "PersonalPointsAwarded",
+                    Some(&id),
+                    None,
+                    serde_json::json!({
+                        "grade": s.grade,
+                        "amount": per_member,
+                        "balance": balance,
+                        "before": before
+                    }),
+                    "public",
+                    "program",
+                    round,
+                    corr,
+                    state.save_seq,
+                );
+                personal_points_awarded.insert(id, serde_json::json!({"amount": per_member, "balance": balance}));
+            }
+        }
+    }
+
     sync_achievements(state, events, corr);
     let mut payload = serde_json::json!({
         "reason": "world_end",
@@ -672,6 +762,9 @@ pub fn apply_world_end_progression(
             "all_alive": s.all_alive,
             "zero_death": s.zero_death
         });
+    }
+    if !personal_points_awarded.is_empty() {
+        payload["personal_points_awarded"] = serde_json::json!(personal_points_awarded);
     }
     events.push(
         "ProgressCounterUpdated",
@@ -786,18 +879,22 @@ pub fn apply_progression_command_to_save(
         );
     }
     state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
+    state.shop_catalog = load_shop_catalog(data_dir).map_err(|e| e.join("；"))?;
     let corr = format!("r{}-progression", state.round);
     let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
     // 周目边界：切换到下一世界时加载新世界数据、按新世界重算数据版本锁并重置单局状态，
     // 永久成长与继承原样携带（D-011 / D-012）。
     let mut save_lock = lock.clone();
     if outcome.accepted {
-        if let ProgressionCommand::SelectWorld { world_id: next_world } = command {
+        if let ProgressionCommand::SelectWorld { world_id: next_world, participant_ids } = command {
             let next_world_def = data.worlds.iter().find(|w| w.world_id == *next_world)
                 .cloned().ok_or_else(|| format!("世界 {} 不存在", next_world))?;
             save_lock = data_version_lock(data_dir, next_world)?;
             state.world = next_world_def;
             state.reset_for_next_cycle(&data.characters);
+            if let Some(ids) = participant_ids {
+                state.set_lineup(ids.clone()).map_err(|e| e)?;
+            }
         }
     }
     state.save_seq += 1;

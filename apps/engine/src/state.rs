@@ -17,6 +17,7 @@ use serde_json::Value;
 use crate::command::{ActionIntent, ReceivedPrivate};
 use crate::events::EventBuilder;
 use crate::progression::default_progression_config;
+use crate::shop::{default_shop_catalog, ShopCatalog};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WorldEndRecord {
@@ -31,6 +32,9 @@ pub struct EngineState {
     pub rules: Rules,
     pub world: WorldData,
     pub characters: Vec<CharacterCard>,
+    /// 本局出战名单（state.characters 仍是完整轮回者池）。空 = 兼容旧存档，默认全员出战。
+    pub lineup: Vec<String>,
+    pub shop_catalog: ShopCatalog,
     pub scene_by_character: BTreeMap<String, String>,
     pub facts: BTreeMap<String, Value>,
     pub inventory: BTreeMap<String, Vec<String>>,
@@ -93,11 +97,14 @@ impl EngineState {
         let budget = (f64::from(initial_balance) * constants.treasury.run_budget_ratio).floor() as i32;
         let intervention_clock = f64::from(constants.intervention_clock.prompt_timeout_seconds);
         let ai_clock = f64::from(constants.ai_budget.round_deadline_seconds);
+        let lineup = characters.iter().map(|c| c.id.clone()).collect();
         Self {
             constants,
             rules,
             world,
             characters,
+            lineup,
+            shop_catalog: default_shop_catalog(),
             scene_by_character,
             facts,
             inventory,
@@ -152,7 +159,43 @@ impl EngineState {
     }
 
     pub fn alive_character_ids(&self) -> Vec<String> {
-        self.characters.iter().filter(|c| c.alive).map(|c| c.id.clone()).collect()
+        self.characters.iter().filter(|c| c.alive && self.in_lineup(&c.id)).map(|c| c.id.clone()).collect()
+    }
+
+    pub fn in_lineup(&self, id: &str) -> bool {
+        self.lineup.is_empty() || self.lineup.iter().any(|x| x == id)
+    }
+
+    pub fn active_characters(&self) -> impl Iterator<Item = &CharacterCard> + '_ {
+        let lineup = &self.lineup;
+        self.characters.iter().filter(move |c| lineup.is_empty() || lineup.iter().any(|x| x == &c.id))
+    }
+
+    pub fn checked_lineup(&self, ids: Vec<String>) -> Result<Vec<String>, String> {
+        let mut unique: Vec<String> = Vec::new();
+        for id in ids {
+            if unique.contains(&id) { continue; }
+            if !self.characters.iter().any(|c| c.id == id) {
+                return Err(format!("出战名单包含不存在的轮回者：{id}"));
+            }
+            unique.push(id);
+        }
+        if unique.is_empty() {
+            return Err("出战名单至少要有一名轮回者".into());
+        }
+        let slots = self.progression.space_levels.iter()
+            .find(|l| l.level == self.growth.space_level)
+            .map(|l| l.character_slots as usize)
+            .unwrap_or(usize::MAX);
+        if unique.len() > slots {
+            return Err(format!("出战人数 {} 超过当前 {} 个名额", unique.len(), slots));
+        }
+        Ok(unique)
+    }
+
+    pub fn set_lineup(&mut self, ids: Vec<String>) -> Result<(), String> {
+        self.lineup = self.checked_lineup(ids)?;
+        Ok(())
     }
 
     pub fn fact_value(&self, scene_id: &str, fact_type: &str) -> Option<&Value> {
@@ -180,7 +223,7 @@ impl EngineState {
         if self.player_aborted {
             candidates.push("player_aborted".into());
         }
-        if self.characters.iter().all(|c| !c.alive) && !self.characters.is_empty() {
+        if self.active_characters().next().is_some() && self.active_characters().all(|c| !c.alive) {
             candidates.push("all_dead".into());
         }
         if self.objectives_impossible
@@ -249,7 +292,7 @@ impl EngineState {
     /// objective_rules 的客观状态谓词求值；只认程序事实，不解析 AI 文本。
     fn objective_condition_holds(&self, cond: &str) -> bool {
         if cond == "all_alive" {
-            return !self.characters.is_empty() && self.characters.iter().all(|c| c.alive);
+            return self.active_characters().next().is_some() && self.active_characters().all(|c| c.alive);
         }
         if let Some(clue_id) = cond.strip_prefix("clue:") {
             return self.clues.values().any(|v| v.iter().any(|c| c == clue_id));
@@ -412,11 +455,21 @@ impl EngineState {
     pub fn reset_for_next_cycle(&mut self, templates: &[CharacterCard]) {
         let start_scene = self.world.starting_scene_id.clone();
         for card in &mut self.characters {
+            let kept_shop_equipment: Vec<maingodspace_core::model::Equipment> = card.equipment.iter()
+                .filter(|e| e.id.starts_with("SHOP_"))
+                .cloned()
+                .collect();
             if let Some(template) = templates.iter().find(|t| t.id == card.id) {
-                card.equipment = template.equipment.clone();
+                let mut equipment = template.equipment.clone();
+                for item in kept_shop_equipment {
+                    if !equipment.iter().any(|e| e.id == item.id) {
+                        equipment.push(item);
+                    }
+                }
+                card.equipment = equipment;
                 card.boundaries = template.boundaries.clone();
             } else {
-                card.equipment.clear();
+                card.equipment = kept_shop_equipment;
             }
             card.status.hp = card.status.max_hp;
             card.alive = true;
@@ -470,6 +523,7 @@ impl EngineState {
             .floor().max(0.0) as i32;
         self.treasury.run_available = budget.min(self.treasury.vault_balance);
         self.treasury.run_spent = 0;
+        self.lineup = self.characters.iter().map(|c| c.id.clone()).collect();
     }
 
     /// 12.1 单文件存档快照：所有可变资产状态与三个续跑字段在同一份快照内。
@@ -507,6 +561,7 @@ impl EngineState {
                 "progression_version": self.progression.progression_version,
                 "recruit_candidates": self.recruit_candidates,
                 "recruit_salt": self.recruit_salt,
+                "lineup": self.lineup,
                 "logical_calls": self.logical_calls,
                 "request_attempts": self.request_attempts,
                 "input_tokens": self.input_tokens,
@@ -623,11 +678,21 @@ impl EngineState {
             parse("recruit_candidates", serde_json::json!([]))
         ).unwrap_or_default();
         let recruit_salt = get("recruit_salt").as_u64().unwrap_or(1);
+        let saved_lineup: Vec<String> = serde_json::from_value(
+            parse("lineup", serde_json::json!([]))
+        ).unwrap_or_default();
+        let lineup = if saved_lineup.is_empty() {
+            snap.characters.iter().map(|c| c.id.clone()).collect()
+        } else {
+            saved_lineup
+        };
         Ok(Self {
             constants,
             rules,
             world,
             characters: snap.characters.clone(),
+            lineup,
+            shop_catalog: default_shop_catalog(),
             scene_by_character,
             facts,
             inventory,

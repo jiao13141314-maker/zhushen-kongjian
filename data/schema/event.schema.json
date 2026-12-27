@@ -18,7 +18,8 @@
         "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
         "SpaceLevelUp", "TalentActivated", "TalentTriggered",
         "AchievementUnlocked", "ProgressCounterUpdated",
-        "ProgressionCommandRejected", "CycleStarted"
+        "ProgressionCommandRejected", "CycleStarted",
+        "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted"
       ]
     },
     "actor_id": { "type": ["string", "null"] },

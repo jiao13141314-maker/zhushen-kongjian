@@ -31,6 +31,9 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
   const [inheritKind, setInheritKind] = useState<"attribute" | "skill">("attribute");
   const [inheritName, setInheritName] = useState("体魄");
   const [worldId, setWorldId] = useState("W01");
+  const [lineupChoice, setLineupChoice] = useState<string[] | null>(null);
+  const [shopStrategy, setShopStrategy] = useState("profile");
+  const [shopBudget, setShopBudget] = useState(100);
 
   if (!open || !view) return null;
   const g = view.growth;
@@ -69,6 +72,15 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
   const selectedInheritName = nameOptions.includes(inheritName)
     ? inheritName
     : (nameOptions[0] ?? "");
+  const defaultLineup = chars.filter((c) => c.in_lineup !== false).map((c) => c.id);
+  const lineup = lineupChoice === null
+    ? defaultLineup
+    : lineupChoice.filter((id) => chars.some((c) => c.id === id));
+  const toggleLineup = (id: string) => {
+    const next = lineup.includes(id) ? lineup.filter((x) => x !== id) : [...lineup, id];
+    setLineupChoice(next);
+  };
+  const shopItems = g.shop_items ?? [];
 
   return (
     <div className="drawer-mask" onClick={onClose}>
@@ -134,12 +146,103 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
               </label>
               <button
                 className="secondary"
-                disabled={!selectedWorld}
-                onClick={() => onSubmit({ type: "select_world", world_id: selectedWorld })}
+                disabled={!selectedWorld || lineup.length === 0 || !g.world_ended}
+                onClick={() =>
+                  onSubmit({
+                    type: "select_world",
+                    world_id: selectedWorld,
+                    participant_ids: lineup,
+                  })
+                }
               >
                 提交下一周目世界
               </button>
               <div className="muted small">仅周目结束后由 Engine 受理。</div>
+            </div>
+            <div className="subhead">本局出战名单（主神指定，可在轮回者池里勾选）</div>
+            <div className="lineup-picker">
+              {chars.map((c) => {
+                const on = lineup.includes(c.id);
+                return (
+                  <label key={c.id} className={`lineup-choice ${on ? "on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => toggleLineup(c.id)}
+                    />
+                    <span>{c.name}</span>
+                    <small>点 {c.personal_points ?? 0}</small>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="muted small">
+              当前在册 {chars.length} 人 · 最多 {g.character_slots} 人出战；未勾选的留在候选池待命。
+            </div>
+          </section>
+
+          <section className="growth-section">
+            <h3>局间商店 · 个人点数（轮回者自己的钱）</h3>
+            <div className="muted small">
+              世界结算后，出战者按评级获得个人点数；与主神的神力金库完全分开。
+              个人点数发放：S {g.personal_points_by_grade?.S ?? 0} / A {g.personal_points_by_grade?.A ?? 0} /
+              B {g.personal_points_by_grade?.B ?? 0} / C {g.personal_points_by_grade?.C ?? 0}。
+            </div>
+            <div className="shop-grid">
+              {shopItems.map((item) => (
+                <div className={`growth-card shop-item ${item.kind}`} key={item.item_id}>
+                  <div className="shop-item-head">
+                    <b>{item.name}</b>
+                    <span className="chip">{item.kind === "equipment" ? "装备" : "消耗品"}</span>
+                    <em>{item.price} 点</em>
+                  </div>
+                  <div>{item.description}</div>
+                  <div className="muted small">
+                    {item.kind === "equipment"
+                      ? `适用：${item.applicable_actions.join("、")} · 修正 +${item.modifier}`
+                      : `立即生效：最大生命 +${item.max_hp_bonus}`}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="shop-points">
+              {chars.filter((c) => c.in_lineup !== false).map((c) => (
+                <span className="chip" key={c.id}>
+                  {c.name} · {c.personal_points ?? 0} 点
+                </span>
+              ))}
+              {chars.every((c) => c.in_lineup === false) && <span className="muted small">暂无出战者</span>}
+            </div>
+            <div className="form inline-form">
+              <label>
+                轮回者消费策略
+                <select value={shopStrategy} onChange={(e) => setShopStrategy(e.target.value)}>
+                  <option value="profile">按性格 / 目标</option>
+                  <option value="balanced">均衡（便宜优先）</option>
+                  <option value="survival">保命优先</option>
+                  <option value="equipment">装备优先</option>
+                </select>
+              </label>
+              <label>
+                每人预算
+                <select value={shopBudget} onChange={(e) => setShopBudget(Number(e.target.value))}>
+                  <option value={100}>全部个人点数</option>
+                  <option value={50}>一半个人点数</option>
+                  <option value={25}>四分之一</option>
+                  <option value={0}>这次不买</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="secondary"
+                disabled={!g.world_ended}
+                onClick={() => onSubmit({ type: "auto_shop", strategy: shopStrategy, budget_percent: shopBudget })}
+              >
+                让轮回者自己买
+              </button>
+            </div>
+            <div className="muted small">
+              仅世界结束后可用。AI 按性格/目标 + 属性选择；买到的装备在后续检定时直接进入 3D6 修正，最大生命也永久保留。
             </div>
           </section>
 

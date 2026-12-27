@@ -36,6 +36,10 @@ const TYPE_LABELS: Record<string, string> = {
   InterventionDecided: "免死裁定",
   InterventionTimedOut: "免死超时",
   InterventionUsed: "主神干预",
+  PersonalPointsAwarded: "个人点数",
+  ShopPurchase: "个人商店",
+  AutoShopCompleted: "局间购物",
+  CycleStarted: "下一周目",
   LogTailTruncated: "日志截断",
 };
 

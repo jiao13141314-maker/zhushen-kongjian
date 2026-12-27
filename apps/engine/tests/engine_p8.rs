@@ -404,7 +404,8 @@ fn p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume() {
         player_intervention: None,
         player_commands: None,
         progression_commands: Some(Box::new(sink.clone())),
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     let outcomes = sink.outcomes.lock().unwrap();
     assert_eq!(outcomes.len(), 2);
     assert!(!outcomes[0].accepted, "计数器未满足时升级应被裁定拒绝");
@@ -434,7 +435,8 @@ fn p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume() {
         player_intervention: None,
         player_commands: None,
         progression_commands: None,
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     assert_eq!(resumed.final_state.counters, saved_counters, "续跑不得重复累计计数器");
     let resume_counter_events = resumed.events.entries.iter()
         .filter(|e| e.event_type == "ProgressCounterUpdated"
@@ -487,7 +489,8 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
             player_intervention: None,
             player_commands: None,
             progression_commands: None,
-        },
+
+                initial_lineup: None,},
     ).unwrap();
     let view = project_ui(&report.final_state, &report.events);
     assert_eq!(view.growth.space_level, 1);
@@ -517,7 +520,7 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
 
     // 局间合法指令：周目结束后的世界选择，写 CycleStarted 并随存档落盘。
     let accepted = apply_progression_command_to_save(
-        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into() },
+        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into(), participant_ids: None },
     ).unwrap();
     assert!(accepted.accepted);
     let after_accept = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot.save_seq;
@@ -704,7 +707,8 @@ fn p8_progression_never_writes_negative_treasury_on_insufficient_run_available()
             player_intervention: None,
             player_commands: None,
             progression_commands: None,
-        },
+
+                initial_lineup: None,},
     ).unwrap();
     let lock = data_version_lock(&dir, "W01").unwrap();
     let upgraded = apply_progression_command_to_save(
@@ -757,7 +761,8 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
         player_intervention: None,
         player_commands: None,
         progression_commands: None,
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     assert!(report.final_state.world_ended.is_some());
     assert!(apply_progression_command_to_save(
         &save_dir, &dir, "W01", &ProgressionCommand::UpgradeSpaceLevel,
@@ -772,7 +777,7 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
     save_snapshot(&save_dir, &snap, &data.rules, &lock).unwrap();
 
     let selected = apply_progression_command_to_save(
-        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into() },
+        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into(), participant_ids: None },
     ).unwrap();
     assert!(selected.accepted);
     let after = load_snapshot(&save_dir, &data.rules, &lock).unwrap().snapshot;
@@ -817,7 +822,8 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
         player_intervention: None,
         player_commands: None,
         progression_commands: None,
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     assert!(report2.final_state.world_ended.is_some());
     assert_eq!(report2.final_state.counters.get("worlds_cleared").copied(), Some(2));
     let _ = fs::remove_dir_all(&save_dir);

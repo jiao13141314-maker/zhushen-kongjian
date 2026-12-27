@@ -118,7 +118,8 @@ fn w02_select_world_relocks_data_version_and_resumes_clear() {
         player_intervention: None,
         player_commands: None,
         progression_commands: None,
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     assert_eq!(first.final_state.world_ended.as_ref().unwrap().reason, "world_cleared");
     assert_eq!(active_world_id(&save).unwrap(), "W01");
 
@@ -126,7 +127,7 @@ fn w02_select_world_relocks_data_version_and_resumes_clear() {
         &save, &dir, "W01", &ProgressionCommand::UpgradeSpaceLevel,
     ).unwrap().accepted);
     let selected = apply_progression_command_to_save(
-        &save, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W02".into() },
+        &save, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W02".into(), participant_ids: None },
     ).unwrap();
     assert!(selected.accepted);
 
@@ -159,7 +160,8 @@ fn w02_select_world_relocks_data_version_and_resumes_clear() {
         player_intervention: None,
         player_commands: None,
         progression_commands: None,
-    }).unwrap();
+
+                initial_lineup: None,}).unwrap();
     assert_eq!(second.final_state.world_ended.as_ref().unwrap().reason, "world_cleared");
     assert_eq!(second.final_state.world.world_id, "W02");
     assert_eq!(second.final_state.counters.get("worlds_cleared").copied(), Some(2));

@@ -106,6 +106,21 @@ export function narrateEvent(view: UiView, e: EventEntry): StoryLine | null {
     case "WorldEnded":
       line = END_TEXT[str(p, "reason") ?? ""] ?? "世界结束。";
       break;
+    case "PersonalPointsAwarded":
+      line = `${name} 获得 ${typeof p.amount === "number" ? p.amount : 0} 个人点数（余额 ${
+        typeof p.balance === "number" ? p.balance : 0
+      }）。`;
+      break;
+    case "ShopPurchase":
+      line = `${name} 花 ${typeof p.price === "number" ? p.price : 0} 个人点数买了「${
+        str(p, "name") ?? str(p, "item_id") ?? "道具"
+      }」。`;
+      break;
+    case "CycleStarted": {
+      const nextWorld = str(p, "next_world_id");
+      if (nextWorld) line = `主神开启了下一周目（${nextWorld}）。`;
+      break;
+    }
     case "ProgressCounterUpdated":
       if (str(p, "summary")) line = str(p, "summary")!;
       break;

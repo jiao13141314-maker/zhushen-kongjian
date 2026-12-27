@@ -502,8 +502,8 @@ pub struct UiView {
 
 pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
     let p = &state.constants.interventions;
-    let scene_id = state.scene_by_character.values().next()
-        .cloned()
+    let scene_id = state.active_characters().next()
+        .and_then(|c| state.scene_by_character.get(&c.id).cloned())
         .unwrap_or_else(|| state.world.starting_scene_id.clone());
     let scene = state.world.scenes.iter().find(|s| s.scene_id == scene_id)
         .or_else(|| state.world.scenes.first());
@@ -514,7 +514,9 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
             "alive": c.alive,
             "hp": c.status.hp,
             "max_hp": c.status.max_hp,
-            "scene_id": state.scene_by_character.get(&c.id).cloned().unwrap_or_default(),
+            "scene_id": if state.in_lineup(&c.id) { state.scene_by_character.get(&c.id).cloned().unwrap_or_default() } else { String::new() },
+            "in_lineup": state.in_lineup(&c.id),
+            "personal_points": c.personal_points,
             "attributes": c.attributes,
             "skills": c.skills,
             "equipment": c.equipment,

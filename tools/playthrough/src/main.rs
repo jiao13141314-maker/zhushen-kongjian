@@ -202,7 +202,7 @@ fn main() {
         println!("[继承 {} 属性 {}] {:?}", mid, attr, r);
     }
     let sel = state.submit_progression_command(
-        ProgressionCommand::SelectWorld { world_id: next_world.clone() },
+        ProgressionCommand::SelectWorld { world_id: next_world.clone(), participant_ids: None },
     ).unwrap();
     println!("[选择下一周目世界 {}] {:?}", next_world, sel);
     assert!(sel.accepted, "切换世界失败：{}", sel.message);

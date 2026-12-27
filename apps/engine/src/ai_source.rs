@@ -43,7 +43,7 @@ impl AiDecisionSource {
             format!("当前场景：{}（{}）", scene.name, scene.scene_id),
             format!("可见信息：{}", scene.visible_information.join("；")),
         ];
-        for other in &state.characters {
+        for other in state.active_characters() {
             if other.id == role_id || !other.alive { continue; }
             if state.scene_by_character.get(&other.id) == Some(&scene.scene_id) {
                 lines.push(format!("可见人物：{}（{}，公开状态：{}）",

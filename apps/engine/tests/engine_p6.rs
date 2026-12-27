@@ -64,7 +64,8 @@ fn run_saved(data: PathBuf, save: PathBuf, seed: u64, resume: bool) -> maingodsp
             strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions { save_dir: Some(save), intervention: None, resume, player_intervention: None, player_commands: None, progression_commands: None },
+        RunOptions { save_dir: Some(save), intervention: None, resume, player_intervention: None, player_commands: None, progression_commands: None,
+                initial_lineup: None,},
     )
     .unwrap_or_else(|errs| panic!("P6 运行失败：{}", errs.join("；")))
 }
@@ -296,7 +297,8 @@ fn p6_acceptance_51_resume_idempotent() {
             intervention: Some(Box::new(first_source)),
             resume: false,
             player_intervention: None, player_commands: None, progression_commands: None,
-        },
+
+                initial_lineup: None,},
     ).unwrap_err();
     assert!(err.join("；").contains("simulated_crash_after_save"), "{:?}", err);
 
@@ -334,7 +336,8 @@ fn p6_acceptance_51_resume_idempotent() {
             intervention: Some(Box::new(second_source)),
             resume: true,
             player_intervention: None, player_commands: None, progression_commands: None,
-        },
+
+                initial_lineup: None,},
     ).unwrap_or_else(|e| panic!("续跑失败：{}", e.join("；")));
     let st = &resumed.final_state;
     assert_eq!(st.characters.iter().find(|c| c.id == "R01").unwrap().status.hp, 1);

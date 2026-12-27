@@ -182,7 +182,7 @@ fn boundary_exception_applies(
 ) -> bool {
     let Some(exception) = exception else { return false };
     if exception.contains("all_alive") {
-        return state.alive_character_ids().len() == state.characters.len();
+        return state.alive_character_ids().len() == state.active_characters().count();
     }
     if let Some(fact) = exception.strip_prefix("fact:") {
         let scene = state.scene(actor);

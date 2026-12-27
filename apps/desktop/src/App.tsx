@@ -16,6 +16,7 @@ import type {
   PlayerCommand,
   ProgressionCommand,
   ProgressionOutcome,
+  RosterPreview,
   UiView,
 } from "./types";
 
@@ -30,6 +31,8 @@ export function App() {
   const [saveDir, setSaveDir] = useState("");
   const [resume, setResume] = useState(false);
   const [focusMode, setFocusMode] = useState(true);
+  const [rosterPreview, setRosterPreview] = useState<RosterPreview[]>([]);
+  const [initialLineup, setInitialLineup] = useState<string[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
@@ -93,6 +96,21 @@ export function App() {
     return () => window.clearInterval(timer);
   }, [started, refresh]);
 
+  useEffect(() => {
+    if (!native) return;
+    let alive = true;
+    void api.rosterPreview()
+      .then((list) => {
+        if (!alive) return;
+        setRosterPreview(list ?? []);
+        setInitialLineup((list ?? []).map((c) => c.id));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [native]);
+
   const submitCommand = async (command: PlayerCommand) => {
     try {
       const result = await api.submitCommand(command);
@@ -106,7 +124,13 @@ export function App() {
   const submitProgressionCommand = async (command: ProgressionCommand) => {
     try {
       const result = await api.submitProgressionCommand(command);
-      setNotice(result.message);
+      if (command.type === "select_world" && result.accepted) {
+        // SelectWorld 已把存档重置到下一周目；唤醒 Engine 继续跑新世界。
+        await api.startSession({ seed: Number(seed) || 0, save_dir: saveDir.trim(), resume: true });
+        setNotice("新的世界已开始。");
+      } else {
+        setNotice(result.message);
+      }
       await refresh(true);
     } catch (e) {
       setNotice(`成长指令提交失败：${String(e)}`);
@@ -134,12 +158,17 @@ export function App() {
       setNotice("种子必须是非负整数。");
       return;
     }
+    if (!resume && rosterPreview.length > 0 && initialLineup.length === 0) {
+      setNotice("出战名单至少要选择一名轮回者。");
+      return;
+    }
     try {
       await api.startSession({
         seed: parsed,
         save_dir: saveDir.trim(),
         resume,
         world_id: resume ? undefined : worldId,
+        participant_ids: resume || rosterPreview.length === 0 ? undefined : initialLineup,
       });
       setStarted(true);
       setNotice("会话已启动，等待 Engine 阶段裁定。");
@@ -171,7 +200,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.9 · 文字直播</span>
+          <span className="muted">V0.10 · 轮回者经济</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -276,6 +305,29 @@ export function App() {
               启动
             </button>
           </div>
+          {!resume && rosterPreview.length > 0 && (
+            <div className="startup-lineup">
+              <span className="muted small">本局出战名单（主神指定，最多 {rosterPreview.length} 人）</span>
+              {rosterPreview.map((c) => {
+                const on = initialLineup.includes(c.id);
+                return (
+                  <label key={c.id} className={`lineup-choice ${on ? "on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() =>
+                        setInitialLineup((prev) =>
+                          prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id],
+                        )
+                      }
+                    />
+                    <span>{c.name}</span>
+                    <small>{c.personal_points ?? 0} 点</small>
+                  </label>
+                );
+              })}
+            </div>
+          )}
           <div className="muted small">
             桌面端直接链接 Engine 库；三栏数值全部来自 Engine 落盘快照，UI 不拥有游戏规则。
           </div>

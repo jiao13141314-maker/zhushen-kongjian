@@ -612,3 +612,14 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 保留 | 116px 窄名册（血量只在左栏）、顶栏主神干预/专注直播切换，「主神干预」不驱动重绘 |
 | 验证 | tsc / vite 50 modules / cargo 97 passed；Playwright：focus 初始 text-live=1 tac-board=0 pane-right=0，干预后 text-live=0 tac-board=1 panel=1，返回 text-live=1 tac-board=0；截图 `docs/assets/v0.9-text-live.png` |
 | 边界 | 不改 Engine / data / 事件 / 存档；无真实敌人/攻击/伤害；安装包未重打 |
+
+### 轮回者经济：名单 / 个人点数 / 商店（2026-12-28，D-025，v0.10.0）
+
+| 项目 | 结果 |
+|---|---|
+| 主神选出战名单 | 开局 `roster_preview` 勾选 + `participant_ids`；周目间 `select_world` 携带 participant_ids；`lineup` 入快照 progress；旧存档默认全员 |
+| 个人点数 | `CharacterCard.personal_points`：只发出战者，S/A/B/C = 100/80/60/40；与神力 treasury 独立；`PersonalPointsAwarded` 事件 |
+| 商店 | `data/shop.json` 五件：勘测镜/撬棍/绝缘手套/幸运护符/强心针；装备并入 `3D6` 修正，强心针 max_hp+2；`SHOP_*` 跨周目保留 |
+| AI 消费 | `auto_shop` 仅在 world_ended；四策略 + 100/50/25/0% 预算；购买不足/预算内选品；`ShopPurchase` / `AutoShopCompleted` 事件 |
+| 周目切换 | SelectWorld 成功后 App 自动 resume 启动下一世界（旧版本需手动重开） |
+| 回归 | cargo 101 passed（含 engine_shop_lineup 4）；tsc / vite 50 modules；Playwright 名单取消第三人 → participant_ids R01/R02，商店面板渲染、auto_shop 指令已提交；截图 docs/assets/v0.10-shop-lineup.png 与 v0.10-start-lineup.png |

@@ -65,6 +65,23 @@ export interface CharacterView {
   relationships: Record<string, unknown>;
   cognition: unknown[];
   current_goal: string;
+  /** 只属于该轮回者的个人点数：AI 自己的钱，和主神的神力分开。 */
+  personal_points?: number;
+  /** 是否在本局出战名单里；false = 在候选池待命。 */
+  in_lineup?: boolean;
+}
+
+export interface ShopItemView {
+  item_id: string;
+  name: string;
+  kind: "equipment" | "consumable";
+  price: number;
+  description: string;
+  modifier: number;
+  applicable_actions: string[];
+  max_hp_bonus: number;
+  attribute: string;
+  keywords: string[];
 }
 
 // P8 永久成长只读投影：与 apps/engine/src/growth_view.rs 严格对齐。
@@ -152,6 +169,8 @@ export interface GrowthView {
   inheritance_rules: InheritanceRulesView;
   worlds: WorldOptionView[];
   world_ended: boolean;
+  shop_items: ShopItemView[];
+  personal_points_by_grade: Record<string, number>;
 }
 
 export interface UiView {
@@ -203,7 +222,8 @@ export type ProgressionCommand =
       kind: string;
       name: string;
     }
-  | { type: "select_world"; world_id: string };
+  | { type: "auto_shop"; strategy: string; budget_percent: number }
+  | { type: "select_world"; world_id: string; participant_ids?: string[] | null };
 
 export interface ProgressionOutcome {
   accepted: boolean;
@@ -229,6 +249,20 @@ export interface StartOptions {
   save_dir: string;
   resume: boolean;
   world_id?: string;
+  participant_ids?: string[];
+}
+
+export interface RosterPreview {
+  id: string;
+  name: string;
+  hp: number;
+  max_hp: number;
+  attributes: Record<string, number>;
+  skills: Record<string, number>;
+  motivation: string;
+  personality: string;
+  current_goal: string;
+  personal_points?: number;
 }
 
 export type InterventionChoice = "intervene" | "decline";

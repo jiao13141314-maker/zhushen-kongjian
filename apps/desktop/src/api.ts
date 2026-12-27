@@ -5,6 +5,7 @@ import type {
   PlayerCommand,
   ProgressionCommand,
   ProgressionOutcome,
+  RosterPreview,
   StartOptions,
   SubmitOutcome,
   UiView,
@@ -13,6 +14,7 @@ import type {
 // 所有写操作只提交意图给 Engine；UI 不持有规则、不缓存推断值。
 export const api = {
   startSession: (options: StartOptions) => invoke<void>("start_session", { options }),
+  rosterPreview: () => invoke<RosterPreview[]>("roster_preview"),
   uiView: () => invoke<UiView>("ui_view"),
   submitCommand: (command: PlayerCommand) =>
     invoke<SubmitOutcome>("submit_command", { command }),

@@ -103,6 +103,9 @@ pub struct GrowthView {
     pub inheritance_rules: InheritanceRulesView,
     pub worlds: Vec<WorldOptionView>,
     pub world_ended: bool,
+    /// 个人点数商店目录与各评级发放规则（D-025）。
+    pub shop_items: Vec<Value>,
+    pub personal_points_by_grade: BTreeMap<String, i32>,
 }
 
 /// 世界名展示目录（D-012）：仅用于成长抽屉列出待选世界的中文名，不参与规则与快照。
@@ -241,5 +244,9 @@ pub fn project_growth(state: &EngineState) -> GrowthView {
         },
         worlds,
         world_ended: state.world_ended.is_some(),
+        shop_items: state.shop_catalog.items.iter()
+            .map(|i| serde_json::to_value(i).expect("ShopItem 序列化 infallible"))
+            .collect(),
+        personal_points_by_grade: state.shop_catalog.personal_points_by_grade.clone(),
     }
 }

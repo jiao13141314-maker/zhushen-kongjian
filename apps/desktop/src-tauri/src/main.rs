@@ -24,6 +24,11 @@ fn ui_view(state: State<'_, SessionState>) -> Result<UiView, String> {
     state.ui_view()
 }
 
+#[tauri::command]
+fn roster_preview(state: State<'_, SessionState>) -> Result<Vec<serde_json::Value>, String> {
+    state.roster_preview()
+}
+
 /// 提交干预意图，由 Engine 在阶段边界统一裁定、扣费并落盘。
 #[tauri::command]
 fn submit_command(
@@ -84,6 +89,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             start_session,
             ui_view,
+            roster_preview,
             submit_command,
             submit_death_choice,
             submit_progression_command,

@@ -897,6 +897,7 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .focus-roster-name { color: #f0e2c3; font-size: 11px; font-weight: 700; line-height: 1.3; }
 .focus-roster-hp { color: #94bda3; font-size: 9px; line-height: 1.3; white-space: nowrap; }
 .focus-roster-item.dead .focus-roster-hp { color: #a07070; }
+.focus-roster-points { color: #c5a362; font-size: 9px; line-height: 1.3; white-space: nowrap; }
 .focus-roster-bar { display: block; width: 92%; height: 4px; overflow: hidden; border: 1px solid #091018; background: #0b131c; }
 .focus-roster-bar i { display: block; height: 100%; background: #4ec16b; }
 .focus-roster-item.dead .focus-roster-bar i { background: #5a6472; }
@@ -1018,3 +1019,61 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   font-weight: 700;
 }
 .text-live-feed li.current .text-live-round { color: #d9b568; }
+
+/* ---------- 主神指定出战名单 / 个人点数商店 ---------- */
+.startup-lineup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+.lineup-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.lineup-choice.on {
+  border-color: var(--accent);
+  background: #211c13;
+  color: #ffe9c4;
+}
+.lineup-choice input { width: auto; }
+.lineup-choice small { color: #9d8352; }
+.lineup-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 5px;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+.shop-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shop-item-head em {
+  margin-left: auto;
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shop-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+}
+.roster-item.standby { opacity: 0.62; border-style: dashed; }

@@ -40,6 +40,7 @@ use crate::progression::{
     talent_check_modifier, try_first_death_exemption, ProgressionCommandSink,
 };
 use crate::schedule::{LateDropRecord, RequestClock, StageDispatchRecord};
+use crate::shop::load_shop_catalog;
 use crate::state::EngineState;
 
 pub struct RunRequest {
@@ -67,6 +68,8 @@ pub struct RunOptions {
     pub player_commands: Option<Box<dyn PlayerCommandSink>>,
     /// P8 永久成长指令队列：Engine 在阶段边界裁定并随存档落盘。
     pub progression_commands: Option<Box<dyn ProgressionCommandSink>>,
+    /// 新开局时的出战名单；None = data.characters 全员。续跑时以快照里的 lineup 为准。
+    pub initial_lineup: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -495,6 +498,12 @@ pub fn run_world_with_options(
         (fresh, EventBuilder::default())
     };
     state.progression = progression;
+    state.shop_catalog = load_shop_catalog(&request.data_dir)?;
+    if !options.resume {
+        if let Some(ids) = options.initial_lineup.clone() {
+            state.set_lineup(ids).map_err(|e| vec![e])?;
+        }
+    }
 
     let mut report = RunReport {
         events: EventBuilder::default(),

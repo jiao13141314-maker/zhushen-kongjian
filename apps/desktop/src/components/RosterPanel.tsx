@@ -63,6 +63,7 @@ export function RosterPanel({ view, selectedId, onSelect, compact = false }: Pro
                     <span className="focus-roster-hp">
                       {c.alive ? "生命" : "倒下"} {c.hp}/{c.max_hp}
                     </span>
+                    <span className="focus-roster-points">个人 {c.personal_points ?? 0} 点</span>
                     <span className="focus-roster-bar" aria-hidden="true">
                       <i style={{ width: `${ratio}%` }} />
                     </span>
@@ -117,7 +118,7 @@ export function RosterPanel({ view, selectedId, onSelect, compact = false }: Pro
               return (
                 <li key={c.id}>
                   <button
-                    className={`roster-item ${selected?.id === c.id ? "active" : ""} ${c.alive ? "" : "dead"}`}
+                    className={`roster-item ${selected?.id === c.id ? "active" : ""} ${c.alive ? "" : "dead"} ${c.in_lineup === false ? "standby" : ""}`}
                     onClick={() => onSelect(c.id)}
                   >
                     <span className="avatar">{c.name.slice(0, 1)}</span>
@@ -127,6 +128,9 @@ export function RosterPanel({ view, selectedId, onSelect, compact = false }: Pro
                       </span>
                       <span className={`hp ${c.hp <= 0 ? "danger" : ""}`}>
                         生命 {c.hp}/{c.max_hp} · {c.alive ? "存活" : "死亡"}
+                      </span>
+                      <span className="muted small">
+                        个人点数 {c.personal_points ?? 0} · {c.in_lineup === false ? "候补待命" : "本局出战"}
                       </span>
                       <span className="muted small">{summary}</span>
                     </span>
