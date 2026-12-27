@@ -189,6 +189,26 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **改动文件**：`apps/desktop/src-tauri/tauri.conf.json`（resources + 版本 0.4.2）、`apps/desktop/src-tauri/src/session.rs`（`default_save_dir` 与 `start` 分支）、`apps/desktop/src/App.tsx`（默认存档目录留空 + placeholder）、版本号文件（`Cargo.toml` / `Cargo.lock` / `package.json` / `UpdatePanel.tsx` / `scripts/build-windows.ps1` 默认参数）、文档。
 - **版本锁与规则保护**：`data/*` 零改动；未改引擎规则与事件；v0.4.1 的结算口径（D-015）原样带入本版。
 
+## D-017 像素小人直播舞台（V0.4.3 画面表现）
+
+- **日期**：2026-12-27
+- **状态**：已实施并在 Windows 11 实机验证
+- **触发**：用户提出「战斗画面和剧情能不能变成像素小人那样，对话用气泡框显示，战斗也用像素小人展示」；名册面板（左栏）暂不改动。
+- **定位**：纯前端表现层改造，不触碰引擎规则、事件、数据与存档格式；`data/*` 零改动。
+- **实现**（新增 `apps/desktop/src/components/PixelStage.tsx`，挂载于中栏「世界直播流」顶部）：
+  1. **像素舞台画布**：320×112 逻辑像素画布，CSS `image-rendering: pixelated` 放大。6 个场景各有程序化像素背景（旧站大厅 / 转运走廊 / 封锁库房 / 接收前厅 / 隔离病区 / 封存药库），带应急灯闪烁、顶灯闪断、对讲机指示灯等细节。
+  2. **像素小人**：16×21 手写像素格子（头发/肤色/眼睛/外衣/暗部/下装/鞋），R01 沈九（锈橙）、R02 大孟（蓝）、R03 阿岚（青）配色固定，其余角色按序取备用配色；头顶实时血条、脚下名牌；阵亡变灰并显示像素骷髅。
+  3. **对话气泡**：`CommunicationSent(public)` → 白色气泡；`ActionSubmitted` → 淡紫「行动」气泡（显示 AI 行动意图原文）；`CommunicationSent(private 占位)` → 深紫斜体「私聊」气泡（只写「对 XX 耳语了几句」，正文不泄露，与公开日志口径一致）。
+  4. **战斗/检定表现**：`CheckResolved` → 小人前冲出拳、像素冲击星爆、顶部像素骰子卡（各骰点数、修正、总值 / 目标、成功/失败）；`DamageApplied` → 闪白 + 震屏 + 红色飘字；`CharacterDied` → 倒地骷髅；`WorldAdvanced(heal)` → 绿色 +N；`InterventionUsed` → 金色横幅；`WorldEnded` → 结算横幅（拼上 `ProgressCounterUpdated.summary` 的 S/A/B/C 神力结算）；`WorldAdvanced(scene_to)` → 走入/切场。
+  5. **分镜回放**：把事件流投影成「分镜」（speak/whisper/act/check/damage/die/heal/item/fact/move/end/intervene），按事件顺序逐幕播放（积压时自动加速，追平后恢复 1.0×）。首次载入已有存档停在最新一幕；新一局从第一幕自动开演；底部提供「重播本局 / 跳到最新」与进度显示。位置、血量、存活状态按事件逐幕回放还原（含每幕所在场景）。
+- **改动文件**：`apps/desktop/src/components/PixelStage.tsx`（新增）、`apps/desktop/src/components/LiveStream.tsx`（中栏顶部挂载）、`apps/desktop/src/styles.css`（舞台/气泡/骰子/横幅样式）、版本号文件（`Cargo.toml` / `Cargo.lock` / `package.json` / `tauri.conf.json` / `UpdatePanel.tsx` / `scripts/build-windows.ps1` 默认参数）、文档。
+- **实测证据（Windows 11，0.4.3 安装包）**：
+  - 静默安装 0.4.3 → 勾选「从双槽存档恢复」启动，中栏顶部出现像素舞台：S03 封锁库房背景 + 沈九/大孟像素小人 + 血条 + 名牌，底部「共 25 幕 · 已同步最新」。
+  - 点「重播本局」逐帧核对：S01 大厅 3 人登场、沈九气泡「先勘查大厅平面图」；S02 走廊铁门 + 大孟检定骰子卡 `force_door 3 6 4 +5 → 18 / 目标 17 成功` + 星爆；阿岚行动气泡「我守住走廊」；S03 库房沈九行动气泡「我取走对讲机」；`take_radio 6 3 1 +4 → 14 / 目标 14 成功`。
+  - 当前两个世界数据没有攻击/扣血动作（`damage:` 效果为空），所以「战斗」现阶段以检定骰子 + 冲击特效呈现；受击飘字/震屏/倒地骷髅已按事件实现，等有 `DamageApplied` / `CharacterDied` 事件（免死/超时致死或后续世界加入伤害动作）即自动展示。
+  - 回归：`cargo test --workspace --offline` 97 passed / 0 failed；前端 `tsc --noEmit && vite build` 通过（47 modules）；`build-windows.ps1 -Version 0.4.3` 退出码 0。
+- **版本锁与规则保护**：`data/*` 零改动；引擎与事件零改动；RosterPanel（左栏名册）未改动。
+
 
 ## 待登记项
 
