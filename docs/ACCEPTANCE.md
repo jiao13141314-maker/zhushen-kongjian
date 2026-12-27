@@ -602,3 +602,13 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 切回控制台 | 「主神干预」→ 三栏恢复、`.focus-live=0`、出现「专注直播」；再点回 focus |
 | 验证 | tsc / vite 48 modules / cargo 97 passed；Playwright mock 验证 focus 类、map 1080×643.78、strip/raw 隐藏、panel 切换；截图 `docs/assets/v0.8-focus-live.png` |
 | 边界 | 不改 Engine / data / 事件 / 存档；无真实敌人/攻击/伤害；安装包未重打 |
+
+### 文字版直播（2026-12-28，D-024，v0.9.0）
+
+| 项目 | 结果 |
+|---|---|
+| 专注默认为文字版 | `focus` 分支只渲染 `TextLive`，不挂载 TacticalBoard/PixelStage、不跑画布 RAF；主神干预展开旧三栏（像素地图仍在完整控制台保留） |
+| 文字直播 | 标题世界名·场景 + 回合/阶段；visible_information 一行；「直播字幕」最近 14 条 `buildStory` 文本，最新 16px 高亮，旧条暗色；底部自动滚动；920px 阅读宽度 |
+| 保留 | 116px 窄名册（血量只在左栏）、顶栏主神干预/专注直播切换，「主神干预」不驱动重绘 |
+| 验证 | tsc / vite 50 modules / cargo 97 passed；Playwright：focus 初始 text-live=1 tac-board=0 pane-right=0，干预后 text-live=0 tac-board=1 panel=1，返回 text-live=1 tac-board=0；截图 `docs/assets/v0.9-text-live.png` |
+| 边界 | 不改 Engine / data / 事件 / 存档；无真实敌人/攻击/伤害；安装包未重打 |

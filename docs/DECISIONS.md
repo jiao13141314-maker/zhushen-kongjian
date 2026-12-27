@@ -300,6 +300,17 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：`tsc --noEmit`、`vite build` 48 modules、`cargo test --workspace --offline` 97 passed。Playwright/Edge mock：初载 `.columns.focus-mode/.focus-live/.focus-roster` 各 1，`.pane-right=0`，`.tac-strip` 不可见、`.raw-stream` 不可见，`.tac-board` 1080×643.78；点「主神干预」→ `.pane-right=1` / `.focus-live=0` / 出现「专注直播」；点回去 → 恢复 focus、右侧面板消失。截图 `docs/assets/v0.8-focus-live.png`。
 - **边界**：仍只改前端表现层；Engine / `data/*` / 事件 / 存档零改动；未重打 Windows 安装包。
 
+## D-024 文字版直播（V0.9.0，2026-12-28）
+
+- **触发**：用户看专注直播后问「你的小人是不是太大了，地图是不是太小了，真做不好我们就做个文字版的吧，战斗画面什么的之后再说」。
+- **判断**：是。22×30 小人在 14px 格上约占 1.5×2.1 格；地图虽放到 1080px 宽，实际只有三名角色和少量硬编码道具，密度撑不起来。继续调像素不如按用户提议先回到文字直播。
+- **实施**：
+  1. `LiveStream.tsx` 的 `focus` 分支直接只渲染新组件 `TextLive.tsx`；专注下不挂载 `TacticalBoard` / `PixelStage` / 原始事件 / 场景卡，也不跑画布 RAF。顶栏「主神干预」仍展开原三栏（旧像素地图与剧情回放在完整控制台里保留，战斗画面之后再说）；「专注直播」再回到文字版。
+  2. `TextLive.tsx`：世界名·当前场景 + 「世界直播 · 主神视角」kicker + 回合/阶段；一行 `visible_information` 现场信息；「直播字幕」取 `buildStory(view, 14)` 的最近 14 条，最新高亮加粗 16px，旧条暗色 13px；列表最底部自动滚动；内容 max-width 920px，阅读优先。无事件时显示「世界刚刚开始，等待轮回者们行动。」
+  3. 保留 116px 窄名册（队员血量只在左栏）与顶栏按钮。TextLive 只读 `UiView`，不写状态。
+- **验证**：`tsc --noEmit` 通过；`vite build` 50 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Playwright/Edge mock：启动后 `.focus-mode=1 .text-live=1 .tac-board=0 .pane-right=0`，`.text-live-feed li=7`、最新行「一声异响…」；点「主神干预」→ `.text-live=0 .tac-board=1 .pane-right=1`；点「专注直播」→ `.text-live=1 .tac-board=0`。截图 `docs/assets/v0.9-text-live.png`。
+- **边界**：未改 Engine / `data/*` / 事件 / 存档；旧地图/回放代码保留在完整控制台，不再默认露出；没有真实战斗规则；Windows 安装包未重打。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

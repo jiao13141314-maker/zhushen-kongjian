@@ -4,6 +4,7 @@ import { buildStory } from "../narrative";
 import type { EventEntry, UiView } from "../types";
 import { PixelStage } from "./PixelStage";
 import { TacticalBoard } from "./TacticalBoard";
+import { TextLive } from "./TextLive";
 
 interface Props {
   view: UiView | null;
@@ -90,7 +91,10 @@ export function LiveStream({ view, focus = false }: Props) {
       </div>
 
       {view ? (
-        <>
+        focus ? (
+          <TextLive view={view} />
+        ) : (
+          <>
           <div className="stage-switch" role="tablist" aria-label="直播视图">
             <button
               role="tab"
@@ -112,7 +116,7 @@ export function LiveStream({ view, focus = false }: Props) {
               主神视角 · 像素轮回者 · 气泡对话 · 规则判定
             </span>
           </div>
-          {focus || stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
+          {stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
           <section className="god-story" aria-label="现场直播字幕" aria-live="polite">
             <span className="god-story-tag">现场</span>
             <div className="god-story-lines">
@@ -192,7 +196,8 @@ export function LiveStream({ view, focus = false }: Props) {
               )}
             </section>
           </details>
-        </>
+          </>
+        )
       ) : (
         <div className="empty">尚未启动会话。</div>
       )}

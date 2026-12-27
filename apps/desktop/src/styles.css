@@ -916,3 +916,105 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .focus-live .tac-initiative,
 .focus-live .scene-card,
 .focus-live .raw-stream { display: none; }
+
+/* ---------- 文字版直播：阅读优先，暂不出现像素地图 ---------- */
+.text-live {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding-top: 4px;
+}
+.text-live-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid #2c3e52;
+}
+.text-live-kicker {
+  color: #d2a452;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+.text-live-head h2 {
+  margin: 5px 0 0;
+  color: #f4ebd7;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  line-height: 1.3;
+}
+.text-live-head h2 span { margin: 0 3px; color: #5e7186; }
+.text-live-meta {
+  padding-bottom: 3px;
+  color: #8fa5b8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.text-live-scene {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid #1d2d3d;
+  color: #c7b9a0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.text-live-tag {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 0 5px;
+  border: 1px solid #8d6c32;
+  background: #1f170b;
+  color: #ffd47a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.55;
+}
+.text-live-caption {
+  padding: 13px 0 5px;
+  color: #73889b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.text-live-feed {
+  display: flex;
+  max-height: 52vh;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.text-live-feed li {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 7px 2px;
+  border-bottom: 1px dashed #1c2c3c;
+  color: #8398ac;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.text-live-feed li.current {
+  border-bottom-color: #2e455a;
+  color: #f0e4cf;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.text-live-feed p { margin: 0; }
+.text-live-round {
+  flex: 0 0 26px;
+  padding-top: 2px;
+  color: #687c8f;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+.text-live-feed li.current .text-live-round { color: #d9b568; }
