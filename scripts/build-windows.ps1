@@ -2,7 +2,7 @@
 # 注意：Tauri 2 updater 的签名不可关闭；签名私钥只能通过环境变量提供，禁止入库。
 # 本脚本在 Linux 沙箱中无法执行（not_verified，见 docs/DECISIONS.md D-001 / D-009）。
 param(
-    [string]$Version = "0.4.3"
+    [string]$Version = "0.4.4"
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

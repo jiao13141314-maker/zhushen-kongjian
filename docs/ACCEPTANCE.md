@@ -531,3 +531,15 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 文字说明 | 现有 W01/W02 数据没有攻击扣血动作，战斗暂以检定骰子 + 冲击特效呈现；`DamageApplied`/`CharacterDied` 事件已有对应表现（飘字/震屏/倒地） |
 | 构建与回归 | `cargo test --workspace --offline` 97 passed / 0 failed；前端 `tsc --noEmit && vite build` 47 modules；`build-windows.ps1 -Version 0.4.3` 退出码 0 |
 
+### 像素画风整体升级（2026-12-27，D-018）
+
+参考 RimTalk / Wagotabi / AI Town / Pixel VN UI / Undertale 风面板后按用户选择仅升级像素画风（不动版式、引擎与 `data/*`）。
+
+| 项目 | 结果 |
+|---|---|
+| 画布与小人 | 画布 320×128；小人 16×21 → 22×30，含 1px 外轮廓、头发高光、眼白、腮红、衣亮部、裤腿缝、鞋高光；6 个场景背景全部 1px 描边 + 顶部高光 + 墙板/地砖明暗缝 |
+| 气泡 | 3px 粗描边 + 硬投影 + 像素阶梯尖角；上沿骑名字牌（沈九 / 沈九 · 行动 / 沈九 · 私聊）；白 / 淡紫 / 深紫三套配色 |
+| 其它像素化 | 米色脚下名牌、24×3 血条带描边高光、双层椭圆脚影、直角像素 HUD 牌 / 骰子卡 / 横幅 / 事件条 / 按钮 |
+| 实机验证（0.4.4） | 安装→恢复存档→库房舞台正常（两人 + 名牌 + 血条）；重播抓帧见大厅白气泡「先勘查大厅平面图」、淡紫行动气泡「我穿过铁门前往走廊」「我守住走廊」「我取走对讲机」、帧 25 起切到走廊 S02 且仅显示在场两人；HUD 第 1/12→2/12 回合、底栏 3/25→11/25 |
+| 构建与回归 | `cargo test --workspace --offline` 97 passed / 0 failed；前端 `tsc --noEmit && vite build` 47 modules；`build-windows.ps1 -Version 0.4.4` 退出码 0；安装包 3,628,900 B sha256 `896296b9…`；`latest-0.4.4.json` 签名与 `.sig` 一致 |
+
