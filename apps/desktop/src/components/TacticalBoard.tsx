@@ -151,15 +151,15 @@ function spawnSlots(count: number): Slot[] {
   if (count === 1) return [[10, 6]];
   if (count <= 4) {
     const fixed: Slot[] = [
-      [6, 6],
-      [10, 6],
-      [14, 6],
-      [18, 6],
+      [4, 6],
+      [8, 6],
+      [12, 6],
+      [16, 6],
     ];
     return fixed.slice(0, count);
   }
   const left = 2;
-  const right = 19;
+  const right = 16;
   return Array.from({ length: count }, (_, i) => [
     Math.round(left + ((right - left) * i) / (count - 1)),
     6,
@@ -347,6 +347,32 @@ function drawTelegraph(
   ctx.restore();
 }
 
+function drawDoor(ctx: CanvasRenderingContext2D, side: "left" | "right", now: number): void {
+  const x = side === "left" ? OX : OX + (COLS - 1) * TILE;
+  const y = OY + 3 * TILE;
+  const h = TILE * 2;
+  ctx.fillStyle = "#04080d";
+  ctx.fillRect(x, y, TILE, h);
+  ctx.strokeStyle = "#c7984b";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, h - 1);
+  ctx.fillStyle = "#b9883d";
+  ctx.fillRect(x, y, 2, h);
+  ctx.fillRect(x + TILE - 2, y, 2, h);
+  ctx.fillStyle = "#ffe29a";
+  ctx.fillRect(x + 2, y + 2, TILE - 4, 1);
+  // 门里呼吸的暖光，像地牢房间的入口
+  const glow = 0.35 + 0.2 * Math.sin(now / 350);
+  ctx.fillStyle = `rgba(255,195,92,${glow.toFixed(2)})`;
+  const dir = side === "left" ? 1 : -1;
+  ctx.beginPath();
+  ctx.moveTo(x + TILE / 2 - 3 * dir, y + h / 2 - 3);
+  ctx.lineTo(x + TILE / 2 + 3 * dir, y + h / 2);
+  ctx.lineTo(x + TILE / 2 - 3 * dir, y + h / 2 + 3);
+  ctx.closePath();
+  ctx.fill();
+}
+
 function drawMap(
   ctx: CanvasRenderingContext2D,
   view: UiView,
@@ -354,6 +380,7 @@ function drawMap(
   slots: Record<string, Slot>,
   check: EventEntry | null,
   now: number,
+  focusedId: string | null,
 ): void {
   const kind = sceneKind(view.scene_id);
   const style = KIND_STYLE[kind];
@@ -391,6 +418,10 @@ function drawMap(
   for (let tx = 2; tx < COLS - 1; tx++) ctx.fillRect(OX + tx * TILE, OY + TILE, 1, (ROWS - 2) * TILE);
   for (let ty = 2; ty < ROWS - 1; ty++) ctx.fillRect(OX + TILE, OY + ty * TILE, (COLS - 2) * TILE, 1);
 
+  const roomIndex = roomsFor(view).findIndex((r) => r.id === view.scene_id);
+  if (roomIndex > 0) drawDoor(ctx, "left", now);
+  if (roomIndex >= 0 && roomIndex < roomsFor(view).length - 1) drawDoor(ctx, "right", now);
+
   drawProps(ctx, kind);
   const hazard = SCENE_HAZARDS[view.scene_id];
   if (hazard) drawHazard(ctx, hazard);
@@ -422,6 +453,13 @@ function drawMap(
     const px = Math.round(cx - 11);
     const py = bottom - 30 + Math.round(Math.sin(now / 520 + i) * 0.6);
     const palette = c.alive ? paletteFor(c.id, Math.max(0, order.indexOf(c.id))) : DEAD_PALETTE;
+    if (focusedId === c.id) {
+      ctx.fillStyle = "rgba(255,220,145,0.2)";
+      ctx.fillRect(OX + slot[0] * TILE, OY + slot[1] * TILE, TILE, TILE);
+      ctx.strokeStyle = "#ffe09a";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(OX + slot[0] * TILE + 0.5, OY + slot[1] * TILE + 0.5, TILE - 1, TILE - 1);
+    }
     ctx.fillStyle = "rgba(0,0,0,0.45)";
     ctx.fillRect(cx - 8, bottom - 1, 16, 2);
     ctx.fillRect(cx - 6, bottom + 1, 12, 1);
@@ -448,7 +486,14 @@ function drawMap(
   }
 }
 
-export function TacticalBoard({ view }: { view: UiView | null }) {
+interface TacticalBoardProps {
+  view: UiView | null;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  onReplay?: () => void;
+}
+
+export function TacticalBoard({ view, selectedId, onSelect, onReplay }: TacticalBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const units = useMemo(() => {
     if (!view) return [];
@@ -464,6 +509,13 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
   const signal = useMemo(() => (view ? latestSignal(view) : null), [view]);
   const visited = useMemo(() => (view ? visitedScenes(view) : new Set<string>()), [view]);
   const rooms = useMemo(() => (view ? roomsFor(view) : []), [view]);
+  const focused =
+    view?.characters.find((c) => c.id === selectedId) ??
+    view?.characters.find((c) => c.alive && c.scene_id === view.scene_id) ??
+    view?.characters.find((c) => c.alive) ??
+    view?.characters[0] ??
+    null;
+  const focusedId = focused?.id ?? null;
 
   useEffect(() => {
     if (!view) return;
@@ -472,12 +524,12 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
     if (!canvas || !ctx) return;
     let raf = 0;
     const tick = (now: number) => {
-      drawMap(ctx, view, units, slots, check, now);
+      drawMap(ctx, view, units, slots, check, now, focusedId);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [view, units, slots, check]);
+  }, [view, units, slots, check, focusedId]);
 
   if (!view) return null;
 
@@ -500,6 +552,18 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
     : 0;
   const nameOf = (id: string | null) =>
     view.characters.find((c) => c.id === id)?.name ?? id ?? "未知";
+  const focusedOrder = focused ? Math.max(0, view.characters.findIndex((c) => c.id === focused.id)) : 0;
+  const portraitSrc = focused
+    ? getSprite(focused.alive ? paletteFor(focused.id, focusedOrder) : DEAD_PALETTE).toDataURL()
+    : "";
+  const will = focused ? Number(focused.attributes["意志"] ?? 0) : 0;
+  const switchFocus = () => {
+    if (!onSelect) return;
+    const pool = view.characters.filter((c) => c.alive);
+    if (pool.length === 0) return;
+    const at = pool.findIndex((c) => c.id === focusedId);
+    onSelect(pool[(at + 1) % pool.length].id);
+  };
 
   return (
     <section className="tac-board" aria-label="战术地图">
@@ -539,25 +603,58 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
 
       <div className="tac-viewport">
         <canvas ref={canvasRef} width={W} height={H} className="tac-canvas" aria-hidden="true" />
-        <div className="px-hud">
-          第 {view.round}/{view.max_rounds} 回合 · {active?.name ?? view.scene_name}
+        <div className="sk-vitals">
+          <div className="sk-portrait">
+            <img src={portraitSrc} alt="" draggable={false} />
+          </div>
+          <div className="sk-vitals-main">
+            <div className="sk-vitals-line">
+              <b>{focused?.name ?? "无角色"}</b>
+              <small>先攻 {focused ? initiativeOf(focused) : 0}</small>
+            </div>
+            <div className="sk-hearts" aria-label={`生命 ${focused?.hp ?? 0}/${focused?.max_hp ?? 0}`}>
+              {Array.from({ length: Math.min(24, focused?.max_hp ?? 0) }, (_, i) => (
+                <span
+                  key={i}
+                  className={`sk-heart ${i < (focused?.hp ?? 0) ? "on" : ""}`}
+                  aria-hidden="true"
+                >
+                  ♥
+                </span>
+              ))}
+              <em>
+                {focused?.hp ?? 0}/{focused?.max_hp ?? 0}
+              </em>
+            </div>
+            <div className="sk-energy" title={`意志属性 ${will}（满值按 5 显示）`}>
+              <i style={{ width: `${Math.max(0, Math.min(100, (will / 5) * 100))}%` }} />
+              <span>意志 {will}</span>
+            </div>
+          </div>
         </div>
-        <div className={`px-live ${view.phase === "resolve" ? "on" : ""}`}>
-          <i className="px-dot" />
-          {phaseLabel(view.phase)}
+        <div className="sk-roomtag">
+          第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)} · {active?.name ?? view.scene_name}
+        </div>
+        <div className="sk-wallet">
+          <b>◆</b> {view.treasury.run_available}
+          <small>神力</small>
         </div>
 
         {units.map((c) => {
           const slot = slots[c.id];
           if (!slot) return null;
           return (
-            <span
+            <button
               key={c.id}
-              className={`tac-name ${c.alive ? "" : "dead"}`}
+              type="button"
+              className={`tac-name ${c.alive ? "" : "dead"} ${c.id === focusedId ? "selected" : ""}`}
               style={{ left: `${pctX(slot[0]) + (TILE / W) * 50}%`, top: `${pctY(slot[1] + 1)}%` }}
+              onClick={() => onSelect?.(c.id)}
+              aria-pressed={c.id === focusedId}
+              title={`选中 ${c.name} 查看状态`}
             >
               {c.name}
-            </span>
+            </button>
           );
         })}
 
@@ -581,7 +678,7 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
         {poi && (
           <span
             className="tac-poi"
-            style={{ left: `${pctX(poi.x) + (TILE / W) * 50}%`, top: `${pctY(poi.y) - 1}%` }}
+            style={{ left: `${pctX(poi.x) + (TILE / W) * 50}%`, top: `${pctY(poi.y + 1)}%` }}
           >
             ◎ {poi.label}
           </span>
@@ -594,8 +691,34 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
             ⚠ {hazard.label}
           </span>
         )}
+        <div className="sk-actions">
+          {onSelect && (
+            <button
+              type="button"
+              className="sk-action sk-action-switch"
+              onClick={switchFocus}
+              title="切换到下一名存活轮回者"
+              aria-label="换人"
+            >
+              ↻
+              <span>换人</span>
+            </button>
+          )}
+          {onReplay && (
+            <button
+              type="button"
+              className="sk-action sk-action-play"
+              onClick={onReplay}
+              title="切到剧情回放"
+              aria-label="剧情回放"
+            >
+              ▶
+              <span>回放</span>
+            </button>
+          )}
+        </div>
         <div className="tac-legend">
-          存活 {alive}/{view.characters.length} · 地形图例：▦ 格子 / ◎ 可交互点 / ⚠ 场景危害
+          {alive}/{view.characters.length} 存活
         </div>
       </div>
 

@@ -248,6 +248,20 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **明确未做**：没有新增敌人、攻击动作、伤害数值或新的战斗规则；W01/W02 的 `data/*` 原样保留，当前「战斗」仍是既有检定 + 可选的 DamageApplied/CharacterDied 事件。先攻序是表现层推算，不是 Engine 新裁定；没有把演示性地图当作实际存档状态。
 - **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。把三名角色 + 9 条 UiView mock 事件注入构建后的前端，在 Edge headless (Playwright) 截图核对：默认战场地图显示三房链路、当前 B 房间、三名像素小人、目标线/检定条、先攻序、库房门 POI 与湿滑地面危害格；切回「剧情回放」正常。
 
+## D-020 元气骑士式地牢战斗 HUD（V0.6.0，2026-12-28）
+
+- **状态**：已实施；`tsc` / `vite build` / 97 个 Rust 测试通过；Playwright 离线渲染验证。Windows 安装包未重打。
+- **触发**：用户反馈「战斗界面可以参考元气骑士的，我个人是感觉会挺合适的，继续去改进吧」。
+- **参考**：[Soul Knight Wiki HUD](https://soul-knight.fandom.com/wiki/HUD)、[元气骑士游戏界面说明](http://ol.pianwan.com/article/news2945413.shtml)、[新手策划-元气骑士游戏分析](https://www.gameres.com/828193.html)。要点不是把本游戏改成实时弹幕射击，而是借用地牢房间的可读层级：**左上状态（红心血量+蓝条）、右上资源与地牢小地图、中央清空的俯视房间、右下大按钮**。
+- **实现**：
+  1. 左上 `sk-vitals`：被选中角色的 22×30 像素头像（`getSprite` 同一套 sprite）、`♥` 血格（每个 `max_hp` 一格，当前 hp 亮红、失去的变暗）、蓝条显示公开属性「意志」（按 5 格上限显示，不新增资源）。点击地图上的角色名牌或右下「换人」都会更新 `selectedCharacter`，名册高亮与左栏详情同步。
+  2. 右上显示当前可用神力与「第 N/M 回合 · 中文阶段 · 当前场景」；原来 `px-hud / px-live` 占位被替换。房间走廊左右两端绘制带暖光的方向门，按当前房间在 `WORLD_ROOMS` 链中的位置从 `UiView.scene_id` 推导；不读取未公开状态。
+  3. 右下新增 `sk-actions`：大圆「回放」（切回原 PixelStage 逐幕回放）与小圆「换人」（循环存活角色）；沿用原「战场地图 / 剧情回放」tab。没有假造攻击键或技能系统。
+  4. 角色默认站位从 6/10/14/18 列移到 4/8/12/16 列，为右下 HUD 留出通道；选中的角色脚下格子加金色描边，名牌有选中态和 `aria-pressed`。POI 文字移到目标格下方，避免与右上资源条叠字。
+  5. HUD 色板使用地牢蓝灰 + 金色描边，保持原气泡、骰子、先攻序与检定条。没有修改 Engine / `data/*` / 事件 / 存档。
+- **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Edge headless 注入 3 角色 + 9 事件 mock UiView：截图确认心跳 7/10、意志 3、神力的 HUD，三个角色名牌，左右门与目标线；点击「换人」后 HUD 从沈九→大孟、名册高亮与左栏详情同步。截图 `docs/assets/v0.6-soul-knight-hud.png`。
+- **仍缺**：没有真实敌人、命中/伤害数值或行动操作；Soul Knight 的按键是表现与视图切换，不改变「AI 决定意图、程序决定事实」的规则边界。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

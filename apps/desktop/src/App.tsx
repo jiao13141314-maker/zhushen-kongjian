@@ -170,7 +170,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.5 · 战术地图</span>
+          <span className="muted">V0.6 · 地牢战斗</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -266,7 +266,7 @@ export function App() {
 
       <div className="columns">
         <RosterPanel view={view} selectedId={selectedCharacter} onSelect={setSelectedCharacter} />
-        <LiveStream view={view} />
+        <LiveStream view={view} selectedId={selectedCharacter} onSelect={setSelectedCharacter} />
         <InterventionPanel
           view={view}
           outcomes={outcomes}

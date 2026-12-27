@@ -556,3 +556,15 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 界面文案 | 阶段名中文（`phaseLabel`），顶栏 `V0.5 · 战术地图`；版本号 0.5.0 |
 | 验证 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright/Edge 注入 3 角色 + 9 条 mock UiView 事件验证默认地图、目标线、检定条、先攻序与切回剧情回放 |
 | 范围边界 | 未改 `data/*`/引擎/事件/存档；没有新增敌人、攻击动作或伤害规则。当前战斗仍以既有检定事件为事实来源；Windows 安装包本轮未重打 |
+
+### 元气骑士式地牢战斗 HUD（2026-12-28，D-020，v0.6.0）
+
+参考 [Soul Knight Wiki HUD](https://soul-knight.fandom.com/wiki/HUD) 的界面层级：左上血量/能量，右上资源与小地图，右下大按钮；不改实时战斗玩法。
+
+| 项目 | 结果 |
+|---|---|
+| 左上角色状态 | 像素头像 + 红色 `♥` 血格（按 max_hp 显示，失去的血格变暗）+ 蓝色「意志」属性条；切换角色同步 HUD |
+| 房间与 HUD | 走廊左右端出现带暖光的门；右上神力（`run_available`）与「回合 · 中文阶段 · 场景」牌；原来的顶部血条占位替换为地牢 HUD |
+| 选中与按钮 | 点击角色名牌或「换人」更新 `selectedCharacter`，名册高亮和左栏详情同步；右下「回放」切回 PixelStage；未虚构攻击键/技能 |
+| 测试 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright mock UiView 截图 + 点击换人验证（沈九 → 大孟） |
+| 边界 | 仍无真实敌人/攻击/伤害规则；未改 Engine / data / 事件 / 存档；Windows 安装包未重打 |

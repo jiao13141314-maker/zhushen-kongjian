@@ -6,6 +6,8 @@ import { TacticalBoard } from "./TacticalBoard";
 
 interface Props {
   view: UiView | null;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
 }
 
 const DANGER_TYPES = new Set([
@@ -58,7 +60,7 @@ function describe(event: EventEntry): string {
   return event.event_type;
 }
 
-export function LiveStream({ view }: Props) {
+export function LiveStream({ view, selectedId, onSelect }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [stageMode, setStageMode] = useState<"tactical" | "cinematic">("tactical");
   const toggle = (id: string) => {
@@ -106,10 +108,19 @@ export function LiveStream({ view }: Props) {
               剧情回放
             </button>
             <span className="stage-switch-note">
-              像素轮回者 · 气泡对话 · 格子战场 · 规则判定
+              地牢像素战斗 HUD · 像素轮回者 · 气泡对话 · 规则判定
             </span>
           </div>
-          {stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
+          {stageMode === "tactical" ? (
+            <TacticalBoard
+              view={view}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              onReplay={() => setStageMode("cinematic")}
+            />
+          ) : (
+            <PixelStage view={view} />
+          )}
           <section className="scene-card">
             <div className="scene-title">
               {view.world_name} · {view.scene_name}
