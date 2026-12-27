@@ -389,6 +389,21 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 2. **Engine 热路径**：移除回合结算中仅用于一次比较的 `before_alive: BTreeMap` 构建与嵌套冗余分支，死亡判定简化为 `c.status.hp <= 0 && !died_this_action.contains(&c.id)`，行为等价且减少每动作一次 Map 分配。
 3. **桌面前端**：`App.tsx` 600ms 轮询改为复用在途请求 + 投影签名去重，避免数据未变时全量重渲染；提交后以 `force=true` 立即拉取裁定。`GrowthPanel.tsx` 选项失效时自动回退到 Engine 投影中的合法 ID/倾向，继承名称改为按「属性 / 技能」联动的受控下拉（源自记忆体与目标角色卡），属性与技能以中文片段展示，禁用无有效选项的提交按钮。
 
+### 模拟游玩与问题修复（2026-12-27）
+
+按真实玩家路径驱动桌面会话层跑 seed 5：启动 → 合法空投 `I05` / 改写 `S02:F03` / 非法空投 `I99` → 提前提交升级与招募 → 通关结算 → 升级 2 级 / 激活天赋 / 招募 / 刷新 / 继承 / 选世界 → 从双槽存档恢复。
+
+| 观察 | 结果 |
+|---|---|
+| 干预裁定 | 空投 30 神力、改写 50 神力均 `Applied` 并写 `InterventionUsed`；非法空投 `I99` 被拒且不扣额度；终局 `interventions_used=2`、`interventions_remaining=1` |
+| 提前成长指令 | 运行中 `UpgradeSpaceLevel` 与 `Recruit` 均在阶段边界被 Engine 拒绝（`worlds_cleared` 不足、未到 2 级），写 `ProgressionCommandRejected` |
+| 结算与成就 | 第 4 回合通关，`worlds_cleared=1`、`zero_death_times=1` 两项成就解锁，`ProgressCounterUpdated` 去重正常，公开日志隐私过滤为 0 命中 |
+| 升级与天赋 | 局间升级 2 级扣 600、激活 `T_CHECK_PLUS1` 绑定 R01，写 `SpaceLevelUp` / `TalentActivated`，`save_seq` 连续递增 |
+
+**发现并修复的问题（D-008）**：升级 2 级后 `vault_balance=320 / run_available=20 / run_spent=80`，再提交招募（成本 100）时抛出 `Err("拒绝写入非法快照：snapshot: 神力三栏不得为负")`，而非正常的 `ProgressionOutcome` 拒绝。根因是本沙箱 `rustc 1.99.1` 下有符号 `saturating_sub` 异常（`20i32.saturating_sub(100) == -80`），仅命中 `progression.rs` 3 处 `i32` 扣减。已改为显式下限钳制并统一前置双账本校验，新增 `p8_progression_never_writes_negative_treasury_on_insufficient_run_available` 回归测试；修复后招募返回 `accepted=false, "神力余额不足以支付招募成本"` 并写 `ProgressionCommandRejected`，三栏保持合法。
+
+**发现的可玩性缺口（未改动，需决策）**：`SelectWorld` 目前只写 `CycleStarted` 事件并持久化永久成长，不重置单局世界状态（`round / phase / characters / scenes / run_available / run_spent / interventions_used / resolve_cursor` 等）。因此玩家在 2 级后 `run_available` 仅剩 100，无法同时完成招募与继承来达成 3 级条件（`inheritance_applied: 1`），也无法真正进入下一周目，形成流程死锁。这属于「新周目初始化」功能补齐而非缺陷修复，涉及角色卡重载、继承记录重放与预算刷新规则，建议下一步单独实现并补验收。
+
 ### 未验证项（如实标注）
 
 - **Tauri 2 Windows 构建与 EXE 双击启动 / PowerShell 实跑**：仍为 `not_verified`（沿用 D-001 / D-005 的环境限制说明，P8 未改桌面壳构建链）。

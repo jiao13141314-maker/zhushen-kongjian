@@ -170,6 +170,13 @@ fn sync_achievements(
 }
 
 /// 在阶段边界统一裁定成长指令；成功后写事件，由调用方 checkpoint 落盘。
+/// 显式下限钳制的有符号神力扣减。
+/// 不依赖 i32::saturating_sub：当前工具链（rustc 1.99.1）下该调用对有符号整数返回普通差值，
+/// 会写出负三栏快照；此处以分支判断保证 run_available 永不为负（见 docs/DECISIONS.md D-008）。
+fn deduct_run_available(available: i32, cost: i32) -> i32 {
+    if available > cost { available - cost } else { 0 }
+}
+
 pub fn apply_progression_command(
     state: &mut EngineState,
     events: &mut EventBuilder,
@@ -189,8 +196,11 @@ pub fn apply_progression_command(
                 Err(e) => return reject(state, events, &e, corr, command),
             };
             let cost = def.upgrade_cost;
+            if state.treasury.run_available < cost {
+                return reject(state, events, "本局可用神力不足以支付升级成本", corr, command);
+            }
             state.treasury.vault_balance -= cost;
-            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.treasury.run_available = deduct_run_available(state.treasury.run_available, cost);
             state.growth.space_level = def.level;
             let event = events.push(
                 "SpaceLevelUp",
@@ -269,8 +279,8 @@ pub fn apply_progression_command(
                 return reject(state, events, "已有未录用的候选，请先录用或刷新", corr, command);
             }
             let cost = state.progression.recruitment.cost;
-            if state.treasury.vault_balance < cost {
-                return reject(state, events, "金库余额不足以支付招募成本", corr, command);
+            if state.treasury.vault_balance < cost || state.treasury.run_available < cost {
+                return reject(state, events, "神力余额不足以支付招募成本", corr, command);
             }
             let existing: BTreeSet<String> = state.characters.iter()
                 .chain(state.recruit_candidates.iter())
@@ -282,7 +292,7 @@ pub fn apply_progression_command(
                 Err(e) => return reject(state, events, &e, corr, command),
             };
             state.treasury.vault_balance -= cost;
-            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.treasury.run_available = deduct_run_available(state.treasury.run_available, cost);
             state.recruit_candidates = candidates;
             ProgressionOutcome {
                 accepted: true,
@@ -309,8 +319,8 @@ pub fn apply_progression_command(
                 return reject(state, events, "本局刷新次数已用尽，禁止无限刷新完美属性", corr, command);
             }
             let cost = state.progression.recruitment.cost;
-            if state.treasury.vault_balance < cost {
-                return reject(state, events, "金库余额不足以支付刷新成本", corr, command);
+            if state.treasury.vault_balance < cost || state.treasury.run_available < cost {
+                return reject(state, events, "神力余额不足以支付刷新成本", corr, command);
             }
             state.recruit_salt += 1;
             let existing: BTreeSet<String> = state.characters.iter().map(|c| c.id.clone()).collect();
@@ -321,7 +331,7 @@ pub fn apply_progression_command(
                 Err(e) => return reject(state, events, &e, corr, command),
             };
             state.treasury.vault_balance -= cost;
-            state.treasury.run_available = state.treasury.run_available.saturating_sub(cost);
+            state.treasury.run_available = deduct_run_available(state.treasury.run_available, cost);
             state.growth.recruitment_refreshes += 1;
             state.recruit_candidates = candidates;
             ProgressionOutcome {

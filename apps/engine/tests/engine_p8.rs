@@ -527,3 +527,77 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
     assert!(events.entries.iter().any(|e| e.event_type == "CycleStarted"));
     let _ = fs::remove_dir_all(&save_dir);
 }
+
+/// 模拟游玩回归：升级后本局可用神力低于招募成本时，必须走正常拒绝裁定并写
+/// ProgressionCommandRejected，而不是把 run_available 扣成负数导致存档校验失败（D-008）。
+#[test]
+fn p8_progression_never_writes_negative_treasury_on_insufficient_run_available() {
+    let dir = data_dir();
+    let save_dir = std::env::temp_dir().join("mgs_p8_negative_treasury");
+    let _ = fs::remove_dir_all(&save_dir);
+
+    // 内存路径：升级 / 招募 / 刷新 三条扣费分支均不得越过 run_available 下限。
+    let (mut state, mut events) = fresh_state();
+    state.counters.insert("worlds_cleared".into(), 1);
+    state.treasury = maingodspace_core::model::Treasury {
+        vault_balance: 700, run_available: 20, run_spent: 80,
+    };
+    let up = apply_progression_command(&mut state, &mut events,
+        &ProgressionCommand::UpgradeSpaceLevel, "p8-no-neg-up");
+    assert!(!up.accepted);
+    assert!(up.message.contains("本局可用神力不足"));
+    assert_eq!(state.treasury.run_available, 20);
+    state.treasury.vault_balance = 320;
+    state.growth.space_level = 2; // 升级被拒不会改变等级，直接置位以覆盖招募分支
+    let recruit = apply_progression_command(&mut state, &mut events,
+        &ProgressionCommand::Recruit { tendency: "cautious".into() }, "p8-no-neg-recruit");
+    assert!(!recruit.accepted);
+    assert!(recruit.message.contains("神力余额不足"));
+    assert!(maingodspace_core::schema::validate_snapshot(&state.to_snapshot(), &state.rules).is_empty());
+    assert_eq!(state.treasury.run_available, 20);
+    assert_eq!(state.treasury.vault_balance, 320);
+
+    // 局间落盘路径：复现模拟游玩中「升级 600 → 招募 100」的真实失败顺序。
+    let report = run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(),
+            seed: 5,
+            data_dir: dir.clone(),
+            source: Box::new(default_w01_script()),
+            strict: false,
+            clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+        },
+        RunOptions {
+            save_dir: Some(save_dir.clone()),
+            intervention: None,
+            resume: false,
+            player_intervention: None,
+            player_commands: None,
+            progression_commands: None,
+        },
+    ).unwrap();
+    let lock = data_version_lock(&dir, "W01").unwrap();
+    let upgraded = apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::UpgradeSpaceLevel,
+    ).unwrap();
+    assert!(upgraded.accepted);
+    let mut snap = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot;
+    snap.treasury = maingodspace_core::model::Treasury {
+        vault_balance: 320, run_available: 20, run_spent: 80,
+    };
+    save_snapshot(&save_dir, &snap, &report.final_state.rules, &lock).unwrap();
+
+    let rejected = apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::Recruit { tendency: "cautious".into() },
+    ).unwrap();
+    assert!(!rejected.accepted);
+    assert!(rejected.message.contains("神力余额不足"));
+    assert!(rejected.event_id.is_some());
+    let after = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot;
+    assert!(maingodspace_core::schema::validate_snapshot(&after, &report.final_state.rules).is_empty());
+    assert_eq!(after.treasury, snap.treasury);
+    let (logs, _, _) = load_logs_truncated(&save_dir, after.save_seq).unwrap();
+    let log_events = EventBuilder::from_entries(logs);
+    assert!(log_events.entries.iter().any(|e| e.event_type == "ProgressionCommandRejected"));
+    let _ = fs::remove_dir_all(&save_dir);
+}

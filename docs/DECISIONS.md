@@ -85,6 +85,15 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **UI 布局**：`GrowthPanel.tsx` 以右侧抽屉挂在顶栏「永久成长」按钮下，不改变 P7 三栏布局；分 11.1 空间等级与周目选择、11.2 永久天赋、11.5 招募与候选、11.3/11.4 记忆体与继承、11.6 成就与计数器、成长裁定反馈六块，所有按钮只提交 `ProgressionCommand` 意图，拒绝与成功均写入事件并可复盘。
 - **隐私与版本影响**：记忆体投影只含公开经历与角色自身冻结片段，不含私聊正文；`data/constants.json`、`data/progression.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改，P1–P7 规则与验收无损。桌面壳版本随 V0.4 升为 `0.4.0`；Tauri 2 Windows 构建仍 `not_verified`（沿用 D-001）。
 
+## D-008 当前工具链有符号饱和减法异常与预算扣减防御（模拟游玩回归）
+
+- **日期**：2026-12-27
+- **状态**：已实施
+- **发现**：按真实玩家路径模拟游玩（seed 5：启动 → 空投/改写/非法干预 → 提前成长指令拒绝 → 通关 → 升级 2 级 → 招募）时，升级扣 600 后快照为 `vault_balance=320 / run_available=20 / run_spent=80`，再提交招募（成本 100）抛出 `Err("拒绝写入非法快照：snapshot: 神力三栏不得为负")`，绕过 `ProgressionOutcome` 裁定通道且未写 `ProgressionCommandRejected`。
+- **根因（工具链级）**：本沙箱 `rustc 1.99.1` 下**有符号整数**的 `saturating_sub` / `checked_sub` 行为异常：`20i32.saturating_sub(100) == -80`、`20i32.checked_sub(100) == Some(-80)`（独立最小程序复现）；无符号 `u32::saturating_sub` 与 `saturating_add` 正常。经全量检索，项目内仅 `apps/engine/src/progression.rs` 的 3 处 `run_available`（`i32`）扣减命中该异常；其余 `saturating_sub` 均为 `u32`/`u64`，不受影响。
+- **修复**：新增 `deduct_run_available(available, cost)`，以显式分支判断保证下限 0，不依赖有符号 `saturating_sub`；`UpgradeSpaceLevel` / `Recruit` / `RefreshCandidates` 三条扣费分支统一前置校验 `vault_balance >= cost && run_available >= cost`，不足时走 `reject()` 写 `ProgressionCommandRejected` 并返回 `ProgressionOutcome { accepted: false }`，与 `ApplyInheritance` 裁定纪律一致。新增回归测试 `p8_progression_never_writes_negative_treasury_on_insufficient_run_available` 覆盖内存与局间落盘两条路径。
+- **约束**：不改 `data/constants.json`、成长配置、价格、额度与 P1–P7 规则；所有既有验收无损。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。
