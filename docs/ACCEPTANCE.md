@@ -559,6 +559,8 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 
 ### 元气骑士式地牢战斗 HUD（2026-12-28，D-020，v0.6.0）
 
+> **D-021 已更正**：左上角色 HUD、换人/回放圆钮、地图血条已撤掉；现行版本以主神视角直播字幕为准。
+
 参考 [Soul Knight Wiki HUD](https://soul-knight.fandom.com/wiki/HUD) 的界面层级：左上血量/能量，右上资源与小地图，右下大按钮；不改实时战斗玩法。
 
 | 项目 | 结果 |
@@ -568,3 +570,14 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 选中与按钮 | 点击角色名牌或「换人」更新 `selectedCharacter`，名册高亮和左栏详情同步；右下「回放」切回 PixelStage；未虚构攻击键/技能 |
 | 测试 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright mock UiView 截图 + 点击换人验证（沈九 → 大孟） |
 | 边界 | 仍无真实敌人/攻击/伤害规则；未改 Engine / data / 事件 / 存档；Windows 安装包未重打 |
+
+### 主神视角世界直播修正（2026-12-28，D-021，v0.6.1）
+
+| 项目 | 结果 |
+|---|---|
+| 撤销 | 移除 D-020 左上角色心形血量/意志条/头像、`换人`/`回放`圆钮、地图及 PixelStage 的小人血条；角色血量只在左栏名册 |
+| 观察者标识 | 左上「主神视角 · 场景」，右上「世界直播 LIVE · 第 n/m 回合 · 中文阶段」，「世界直播 / 剧情回放」tab |
+| 现场字幕 | 地图下方 `.god-caption`：最近公开 CommunicationSent/ActionSubmitted（带角色名），无事件时退回 visible_information；不写状态 |
+| 保留 | 房间地图、门、POI 目标格、检定引导线/骰子条、先攻序、对话气泡、剧情回放 |
+| 验证 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright mock UiView 断言地图无 `.sk-vitals`，文本含主神视角/世界直播 LIVE/现场字幕 |
+| 截图 | `docs/assets/v0.6.1-god-live.png`；边界同前，不改 Engine/data/事件/存档，安装包未重打 |

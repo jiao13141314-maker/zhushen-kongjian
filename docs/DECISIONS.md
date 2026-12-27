@@ -250,6 +250,8 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 
 ## D-020 元气骑士式地牢战斗 HUD（V0.6.0，2026-12-28）
 
+> **已被 D-021 部分撤销**：左上角色头像/心形血量/意志条 HUD、换人/回放圆钮、地图上的血条已撤掉。D-020 只保留过程记录；现行主神视角直播见 D-021。
+
 - **状态**：已实施；`tsc` / `vite build` / 97 个 Rust 测试通过；Playwright 离线渲染验证。Windows 安装包未重打。
 - **触发**：用户反馈「战斗界面可以参考元气骑士的，我个人是感觉会挺合适的，继续去改进吧」。
 - **参考**：[Soul Knight Wiki HUD](https://soul-knight.fandom.com/wiki/HUD)、[元气骑士游戏界面说明](http://ol.pianwan.com/article/news2945413.shtml)、[新手策划-元气骑士游戏分析](https://www.gameres.com/828193.html)。要点不是把本游戏改成实时弹幕射击，而是借用地牢房间的可读层级：**左上状态（红心血量+蓝条）、右上资源与地牢小地图、中央清空的俯视房间、右下大按钮**。
@@ -261,6 +263,18 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
   5. HUD 色板使用地牢蓝灰 + 金色描边，保持原气泡、骰子、先攻序与检定条。没有修改 Engine / `data/*` / 事件 / 存档。
 - **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Edge headless 注入 3 角色 + 9 事件 mock UiView：截图确认心跳 7/10、意志 3、神力的 HUD，三个角色名牌，左右门与目标线；点击「换人」后 HUD 从沈九→大孟、名册高亮与左栏详情同步。截图 `docs/assets/v0.6-soul-knight-hud.png`。
 - **仍缺**：没有真实敌人、命中/伤害数值或行动操作；Soul Knight 的按键是表现与视图切换，不改变「AI 决定意图、程序决定事实」的规则边界。
+
+## D-021 回到主神视角的世界直播（V0.6.1，2026-12-28）
+
+- **触发**：用户澄清：「我的意思是参考下，看着改。不是说就要那样，因为我是主神，队员的血量显示在左边那一栏就好了。以前 taptap 有个主神模拟器2，你可以看看，最理想的直播其实是那个」。
+- **对照参考**：[主神模拟器2 TapTap 页面](https://www.taptap.cn/app/235785/all-info) 的定位是「作为主神/队长，主动运营，或者被动观察轮回者们求生」；[九游截图页](https://www.9game.cn/xiazai/3041100/) 的实机画面是**俯视场景点位 + 下方叙事字幕 + 侧边管理**。本项目的直播区应服务主神观察，不是操控一个「当前角色」。
+- **按反馈撤销 D-020 的角色 HUD**：
+  1. 删除 `sk-vitals`（像素头像、红心血格、意志蓝条）、`sk-wallet`/`sk-roomtag`、`sk-actions`（回放/换人圆钮）；撤掉 `selectedId/onSelect/onReplay` 透传和点击名牌选中，站位恢复为 6/10/14/18 列。
+  2. `TacticalBoard` 与 `PixelStage` 的小人头顶血条都移除；**队员血量只在左栏名册**显示。地图不重复生命值、不显示未定义的能量资源。
+  3. 保留地图本身、左右门、POI、目标引导线、骰子条、先攻序、对话气泡与「剧情回放」tab；tab 名称改为「世界直播」。
+  4. 顶部改为观察者状态：左上 `主神视角 · 当前场景`，右上 `世界直播 LIVE · 第 n/m 回合 · 中文阶段`。地图下方新增 `.god-caption` 现场字幕：最近一条公开 `CommunicationSent` / `ActionSubmitted`（前面带角色名），没有事件时退回 `visible_information`；不新增状态、不写库。
+- **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright/Edge 用 3 角色 + 9 条 mock UiView 渲染后，地图内无 `.sk-vitals`、无血条，aria/文本含「主神视角」「世界直播 LIVE」「现场」字幕，截图见 `docs/assets/v0.6.1-god-live.png`。
+- **边界**：仍不改 Engine / `data/*` / 事件 / 存档；没有真实敌人/攻击/伤害机制，没有增加角色能量资源或「当前角色」玩法。Windows 安装包仍未在本次重打。
 
 ## 待登记项
 

@@ -8,9 +8,9 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 ![v0.5.0 战术地图预览（离线 UiView 样本截图）](docs/assets/v0.5-tactical-map.png)
 
-> **v0.6.0（D-020）· 元气骑士式地牢战斗 HUD**：参考 Soul Knight 的界面层级——左上像素头像、红心血格与「意志」蓝条，右上神力/阶段与走廊房间门，右下「回放 / 换人」圆钮；点名牌或「换人」会同步角色名册。仍是 `UiView` 只读投影，不新增敌人、攻击或数值规则。
+> **v0.6.1（D-021）· 主神视角世界直播**：参考 [主神模拟器2](https://www.taptap.cn/app/235785/all-info) 的「被动观察轮回者求生」视角——保留俯视地图、像素轮回者、气泡与检定信息，撤掉 D-020 的角色血量 HUD、换人/回放圆钮和地图血条（队员血量只在左栏名册）；新增「主神视角」「世界直播 LIVE」标识与地图下方现场字幕。仍是 `UiView` 只读投影，不新增敌人、攻击或数值规则。
 
-![v0.6.0 元气骑士式地牢战斗 HUD 预览](docs/assets/v0.6-soul-knight-hud.png)
+![v0.6.1 主神视角世界直播预览](docs/assets/v0.6.1-god-live.png)
 
 ## 目录结构
 
@@ -98,8 +98,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.6.0
-scripts/generate-latest-json.ps1 -Version 0.6.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.6.0"
+scripts/build-windows.ps1 -Version 0.6.1
+scripts/generate-latest-json.ps1 -Version 0.6.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.6.1"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

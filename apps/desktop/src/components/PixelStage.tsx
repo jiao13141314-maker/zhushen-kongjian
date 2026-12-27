@@ -939,21 +939,7 @@ function renderStage(
       ctx.globalAlpha = 1;
     }
 
-    // 血条（像素描边 + 高光）
-    const bw = 24;
-    const hx = cx - bw / 2;
-    const hy = FEET_Y - SPRITE_H - 6;
-    const fillW = Math.max(0, Math.round((bw * c.hp) / c.maxHp));
-    ctx.fillStyle = "#0b1016";
-    ctx.fillRect(hx - 1, hy - 1, bw + 2, 5);
-    ctx.fillStyle = "#1c2733";
-    ctx.fillRect(hx, hy, bw, 3);
-    ctx.fillStyle = !alive ? "#55606c" : c.hp / c.maxHp <= 0.34 ? "#e0554f" : "#48c76a";
-    ctx.fillRect(hx, hy, fillW, 3);
-    if (fillW > 0) {
-      ctx.fillStyle = "rgba(255,255,255,0.3)";
-      ctx.fillRect(hx, hy, fillW, 1);
-    }
+    // 血量只在左栏名册展示；舞台保留小人、名牌与战斗动效，不再重复血条。
   }
 
   if (beat && (beat.kind === "check" || beat.kind === "damage" || beat.kind === "die") && elapsed < 560) {

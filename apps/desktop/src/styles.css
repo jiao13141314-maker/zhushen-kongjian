@@ -654,14 +654,12 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   position: absolute;
   z-index: 2;
   transform: translateX(-50%);
-  pointer-events: auto;
+  pointer-events: none;
   padding: 0 5px;
   border: 1px solid #0a1016;
   border-radius: 2px;
   background: #f0dfbb;
   color: #1c2530;
-  cursor: pointer;
-  font-family: inherit;
   box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
   font-size: 10px;
   font-weight: 800;
@@ -669,24 +667,6 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   white-space: nowrap;
 }
 .tac-name.dead { background: #3c4652; color: #9aa6b3; text-decoration: line-through; }
-.tac-name:hover { border-color: #ffe09a; }
-.tac-name.selected {
-  border-color: #7a4e15;
-  background: #ffe09a;
-  color: #1c2028;
-  box-shadow: 0 0 0 2px #b27a2e, 1px 2px 0 #000;
-}
-.tac-name.selected::after {
-  content: "▼";
-  position: absolute;
-  left: 50%;
-  top: -10px;
-  transform: translateX(-50%);
-  color: #ffe09a;
-  font-size: 8px;
-  line-height: 1;
-  text-shadow: 1px 1px 0 #000;
-}
 .tac-bubble {
   z-index: 4;
   max-width: 38%;
@@ -790,158 +770,34 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .tac-init-chip.dead { opacity: 0.45; text-decoration: line-through; }
 .tac-init-rule { margin-left: auto; padding-left: 4px; color: #5c6e80; font-size: 9px; }
 
-/* ---------- 元气骑士式地牢战斗 HUD ---------- */
-.sk-vitals {
-  position: absolute;
-  z-index: 6;
-  top: 2px;
-  left: 4px;
+/* ---------- 主神视角直播字幕 ---------- */
+.god-caption {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
-  padding: 3px 6px 3px 3px;
-  border: 2px solid #07111b;
-  border-radius: 2px;
-  background: linear-gradient(180deg, rgba(22, 33, 47, 0.96), rgba(9, 16, 24, 0.96));
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55), inset 0 0 0 1px #557086;
-  color: #f4e6c7;
-  pointer-events: none;
+  gap: 8px;
+  padding: 9px 12px 8px;
+  border-top: 2px solid #26364a;
+  background: linear-gradient(180deg, #0b131c, #0e1823);
+  color: #eadfc8;
+  font-size: 12px;
+  line-height: 1.6;
 }
-.sk-portrait {
-  display: grid;
-  flex: 0 0 30px;
-  width: 30px;
-  height: 39px;
-  place-items: center;
-  border: 1px solid #567187;
-  background: #0b1824;
-  box-shadow: inset 0 0 0 1px #000;
-}
-.sk-portrait img {
-  display: block;
-  width: 24px;
-  height: 33px;
-  image-rendering: pixelated;
-}
-.sk-vitals-main { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
-.sk-vitals-line { display: flex; align-items: baseline; gap: 6px; }
-.sk-vitals-line b { color: #fff2cc; font-size: 11px; font-weight: 800; text-shadow: 1px 1px 0 #000; }
-.sk-vitals-line small { color: #9eb9cc; font-size: 9px; }
-.sk-hearts { display: flex; align-items: center; white-space: nowrap; }
-.sk-heart {
-  color: #4a2e37;
-  font-size: 13px;
-  line-height: 1;
-  text-shadow: 1px 1px 0 #06090e;
-}
-.sk-heart.on { color: #ff6471; text-shadow: 1px 1px 0 #450d16, 0 0 2px rgba(255, 100, 113, 0.3); }
-.sk-hearts em { margin-left: 4px; color: #ffd1b6; font-size: 10px; font-style: normal; font-weight: 700; }
-.sk-energy {
-  position: relative;
-  width: 102px;
-  height: 11px;
+.god-caption-tag {
+  flex: 0 0 auto;
   margin-top: 1px;
-  overflow: hidden;
-  border: 1px solid #06141f;
-  outline: 1px solid #2a6687;
-  background: #071623;
-}
-.sk-energy i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: linear-gradient(180deg, #6bd8ff 0%, #2b9fe5 45%, #1766ad 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.sk-energy span {
-  position: relative;
-  display: block;
-  padding-left: 4px;
-  color: #effaff;
+  padding: 0 5px;
+  border: 1px solid #8d6c32;
+  background: #1f170b;
+  color: #ffd47a;
   font-size: 9px;
   font-weight: 700;
-  line-height: 10px;
-  text-shadow: 1px 1px 0 #08223a;
+  letter-spacing: 1px;
 }
-.sk-roomtag {
-  position: absolute;
-  z-index: 5;
-  top: 5px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 48%;
+.god-caption p {
+  display: -webkit-box;
+  margin: 0;
   overflow: hidden;
-  padding: 1px 7px;
-  border: 2px solid #0a121a;
-  border-radius: 2px;
-  background: rgba(7, 12, 18, 0.88);
-  color: #ffe4ab;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.45;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
-}
-.sk-wallet {
-  position: absolute;
-  z-index: 5;
-  top: 5px;
-  right: 5px;
-  padding: 1px 6px;
-  border: 2px solid #0a0e13;
-  border-radius: 2px;
-  background: rgba(7, 12, 18, 0.88);
-  color: #ffe18a;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.45;
-  text-shadow: 1px 1px 0 #3a2606;
-  pointer-events: none;
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
-}
-.sk-wallet b { color: #ffbd4d; font-size: 10px; }
-.sk-wallet small { margin-left: 3px; color: #b79458; font-size: 9px; font-weight: 600; text-shadow: none; }
-.sk-actions {
-  position: absolute;
-  z-index: 8;
-  right: 6px;
-  bottom: 5px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.sk-action {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 2px solid #e0b85b;
-  border-radius: 50%;
-  color: #fff3cf;
-  font-family: inherit;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 1px 1px 0 #000;
-  cursor: pointer;
-  box-shadow: 0 3px 0 #03070c, inset 0 2px 0 rgba(255, 255, 255, 0.25);
-}
-.sk-action:hover { filter: brightness(1.15); }
-.sk-action:active { transform: translateY(2px); box-shadow: 0 1px 0 #03070c, inset 0 2px 0 rgba(255, 255, 255, 0.25); }
-.sk-action span { font-size: 8px; font-weight: 700; line-height: 1; }
-.sk-action-play {
-  width: 42px;
-  height: 42px;
-  border-color: #ffda81;
-  background: radial-gradient(circle at 34% 26%, #5a9ed0, #235b8c 58%, #112c46 100%);
-  font-size: 16px;
-}
-.sk-action-switch {
-  width: 28px;
-  height: 28px;
-  border-color: #6e8ba1;
-  background: radial-gradient(circle at 34% 26%, #3a5873, #1c3044 60%, #0e1b28 100%);
-  font-size: 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-word;
 }
