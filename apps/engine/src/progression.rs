@@ -189,6 +189,7 @@ pub fn apply_progression_command(
                 &state.growth,
                 &state.counters,
                 state.treasury.vault_balance,
+                state.treasury.run_available,
                 &state.progression,
             );
             let def = match check {
@@ -196,9 +197,6 @@ pub fn apply_progression_command(
                 Err(e) => return reject(state, events, &e, corr, command),
             };
             let cost = def.upgrade_cost;
-            if state.treasury.run_available < cost {
-                return reject(state, events, "本局可用神力不足以支付升级成本", corr, command);
-            }
             state.treasury.vault_balance -= cost;
             state.treasury.run_available = deduct_run_available(state.treasury.run_available, cost);
             state.growth.space_level = def.level;
@@ -506,6 +504,7 @@ pub fn apply_world_end_progression(
         e.event_type == "ProgressCounterUpdated"
             && e.payload.get("reason").and_then(Value::as_str) == Some("world_end")
             && e.round_id == round
+            && e.save_seq == state.save_seq
     }) {
         return;
     }
@@ -691,6 +690,10 @@ pub fn apply_progression_command_to_save(
     state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
     let corr = format!("r{}-progression", state.round);
     let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
+    // 周目边界：切换到下一世界时重置单局状态并刷新本局预算，永久成长与继承原样携带（D-011）。
+    if outcome.accepted && matches!(command, ProgressionCommand::SelectWorld { .. }) {
+        state.reset_for_next_cycle(&data.characters);
+    }
     state.save_seq += 1;
     save_snapshot(save_dir, &state.to_snapshot(), &state.rules, &lock)?;
     write_logs(save_dir, &events.to_jsonl(), &events.review_jsonl())?;

@@ -118,6 +118,18 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **沙箱文件系统说明**：本沙箱 overlayfs 下普通文件与目录的 `st_dev` 分别为 61 / 60（同一 `st_mnt_id`），导致 Tauri 的 `TempDirNotOnSameMountPoint` 保护误触发；在 `/dev/shm` tmpfs 下文件与目录 `st_dev` 一致，安装与重启环节通过。该现象属沙箱文件系统特性，非项目代码或 Tauri 通用缺陷。
 - **版本锁与规则**：`data/constants.json`、`data/progression.json`、提示词与 `fixture_epoch` 均未改；P1–P8 规则与全部断网测试无损。
 
+## D-011 模拟游玩修复：多周目初始化、升级判定一致性与桌面 UI 显示（V0.4 实测补强）
+
+- **日期**：2026-12-27
+- **状态**：已实施（4 项实测缺陷已修复并回归）；另发现 1 项涉及规则口径的缺口需决策，见下文
+- **触发**：用户「你去模拟游玩一下，顺便看看有没有什么问题」。在桌面会话层按真实玩家路径跑 seed 5，并在 Xvfb 中启动真实 Tauri 桌面窗口逐项点击验证。
+- **修复 1｜多周目流程死锁（上次登记项落地）**：`SelectWorld` 原先只写 `CycleStarted` 并持久化永久成长，不清零单局状态，导致恢复时因 `phase=world_end` 直接返回终局快照（0.04s），玩家无法进入下一周目。现由 `EngineState::reset_for_next_cycle(&data.characters)` 在局间落盘路径统一重置 `round / phase / world_ended / objectives / resolve_cursor / pending_prompts / handled_decision_ids / interventions_used / death_override_used / facts / scene_by_character / inventory / clues / recruit_candidates`，按 `floor(vault_balance × constants.treasury.run_budget_ratio)` 刷新 `run_available` 并归零 `run_spent`；角色卡保留已继承的属性/技能与已招募成员，装备与底线回到数据模板，永久成长/记忆体/继承记录/进度计数器原样携带。同步修正 `apply_world_end_progression` 的 `ProgressCounterUpdated` 去重条件：增加 `e.save_seq == state.save_seq`，避免新周目重回同一回合时被旧日志误判为已结算。新增回归测试 `p8_select_world_resets_run_state_and_carries_permanent_growth`。
+- **修复 2｜升级条件投影与 Engine 判定不一致**：`can_upgrade_space` 原先只校验金库余额，UI 可能显示「条件已满足」而 Engine 以「本局可用神力不足」拒绝。现统一加入 `run_available` 参数，`GrowthView` 与 `UpgradeSpaceLevel` 共用同一判定函数。
+- **修复 3｜底线与装备显示 `[object Object]`**：`types.ts` 把 `CharacterView.boundaries / equipment` 误声明为 `string[]`，实际 Rust 投影为结构化对象数组，导致 `RosterPanel` 与 `GrowthPanel` 用 `Array.join` 渲染出 `[object Object]`。现修正类型声明并新增 `apps/desktop/src/format.ts` 的 `formatBoundaries / formatEquipment`，展示 `trade_no_exit（absolute）`、`卷尺（I01）` 等可读文本。
+- **修复 4｜启动瞬间误导性「存档损坏」告警**：会话刚启动时 `ui_view()` 尚未读到首份存档，错误被写入 `notice` 且成功刷新后未清除。现仅在已有一次成功投影后才显示读取错误，成功刷新时自动清除陈旧 Engine 读取错误。
+- **需决策项｜结算收入未接入（经济死锁）**：`data/constants.json` 已配置 `settlement.grade_rewards`（S200/A150/B100/C50）、`all_alive_bonus=50`、`zero_death_bonus=80`，且 `apply_settlement_income()` 已实现，但全项目无调用点，世界结算从不发放神力收入。结果是金库只出不进：升级 2 级扣 600、干预扣 80 后金库仅剩 320，后续周目再怎么通关也攒不到 3 级所需的 800。规格 10.4.1 未给 S/A/B/C 的客观评级算法，且现有 P6/P7/P8 多处确定性测试断言了结算后固定金库数值，故本轮不擅自接入；建议按「通关按全员存活+零死亡判定 S/A/B，失败/全死保底 C 且无加成，中止不发」补入 `apply_world_end_progression`，并同步更新受影响的确定性断言后再实施。
+- **版本锁与规则保护**：`data/constants.json`、`data/progression.json`、提示词与 `fixture_epoch` 均未改；P1–P7 规则与全部断网测试无损。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

@@ -357,6 +357,71 @@ impl EngineState {
         errs
     }
 
+    /// 新周目初始化（11.1～11.6 / 12.1）：重置单局世界状态与本局预算，
+    /// 仅保留跨周目携带的永久成长、记忆体、继承记录、进度计数器与数据配置。
+    /// 角色卡保留已继承的属性/技能与已招募成员，装备与底线回到数据模板起点（D-011）。
+    pub fn reset_for_next_cycle(&mut self, templates: &[CharacterCard]) {
+        let start_scene = self.world.starting_scene_id.clone();
+        for card in &mut self.characters {
+            if let Some(template) = templates.iter().find(|t| t.id == card.id) {
+                card.equipment = template.equipment.clone();
+                card.boundaries = template.boundaries.clone();
+            } else {
+                card.equipment.clear();
+            }
+            card.status.hp = card.status.max_hp;
+            card.alive = true;
+            card.cognition.clear();
+            card.relationships.clear();
+        }
+        let mut scene_by_character = BTreeMap::new();
+        let mut inventory = BTreeMap::new();
+        let mut clues = BTreeMap::new();
+        for c in &self.characters {
+            scene_by_character.insert(c.id.clone(), start_scene.clone());
+            inventory.insert(c.id.clone(), Vec::new());
+            clues.insert(c.id.clone(), Vec::new());
+        }
+        let mut facts = BTreeMap::new();
+        for scene in &self.world.scenes {
+            for fact in &scene.facts {
+                facts.insert(format!("{}:{}", scene.scene_id, fact.fact_id), fact.initial_value.clone());
+            }
+        }
+        self.scene_by_character = scene_by_character;
+        self.inventory = inventory;
+        self.clues = clues;
+        self.facts = facts;
+        self.round = 1;
+        self.phase = Phase::Broadcast;
+        self.world_ended = None;
+        self.player_aborted = false;
+        self.settlement_paid = false;
+        self.objectives_completed.clear();
+        self.objectives_impossible = false;
+        self.resolve_cursor.clear();
+        self.pending_prompts.clear();
+        self.handled_decision_ids.clear();
+        self.pending_private_inbox.clear();
+        self.pending_action_intents.clear();
+        self.consecutive_invalid_actions.clear();
+        self.interventions_used = 0;
+        self.death_override_used = 0;
+        self.logical_calls = 0;
+        self.request_attempts = 0;
+        self.input_tokens = 0;
+        self.output_tokens = 0;
+        self.ai_clock_remaining = f64::from(self.constants.ai_budget.round_deadline_seconds);
+        self.intervention_clock_remaining = f64::from(self.constants.intervention_clock.prompt_timeout_seconds);
+        self.recruit_candidates.clear();
+        self.recruit_salt = self.recruit_salt.wrapping_add(1).max(1);
+        // 新周目按当前金库余额与 constants.treasury.run_budget_ratio 刷新本局可用神力。
+        let budget = (f64::from(self.treasury.vault_balance) * self.constants.treasury.run_budget_ratio)
+            .floor().max(0.0) as i32;
+        self.treasury.run_available = budget.min(self.treasury.vault_balance);
+        self.treasury.run_spent = 0;
+    }
+
     /// 12.1 单文件存档快照：所有可变资产状态与三个续跑字段在同一份快照内。
     pub fn to_snapshot(&self) -> SaveSnapshot {
         let unlocked_exits: Vec<[String; 2]> = self.world.scenes.iter().flat_map(|s| {

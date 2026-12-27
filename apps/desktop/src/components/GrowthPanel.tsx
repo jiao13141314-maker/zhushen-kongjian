@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatBoundaries } from "../format";
 import type { ProgressionCommand, ProgressionOutcome, UiView } from "../types";
 
 interface Props {
@@ -246,7 +247,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                     <div className="muted small">属性：{formatMap(c.attributes)}</div>
                     <div className="muted small">技能：{formatMap(c.skills)}</div>
                     <div className="muted small">性格：{c.personality}</div>
-                    <div className="muted small">底线：{c.boundaries.join("；")}</div>
+                    <div className="muted small">底线：{formatBoundaries(c.boundaries)}</div>
                   </div>
                 ))}
               </div>

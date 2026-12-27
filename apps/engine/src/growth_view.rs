@@ -114,6 +114,7 @@ pub fn project_growth(state: &EngineState) -> GrowthView {
         &state.growth,
         &state.counters,
         state.treasury.vault_balance,
+        state.treasury.run_available,
         cfg,
     );
     let upgrade = next_def.map(|next| UpgradeView {

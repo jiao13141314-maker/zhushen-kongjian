@@ -1,3 +1,4 @@
+import { formatBoundaries, formatEquipment } from "../format";
 import type { CharacterView, UiView } from "../types";
 
 interface Props {
@@ -115,11 +116,7 @@ export function RosterPanel({ view, selectedId, onSelect }: Props) {
           </div>
           <div className="kv">
             <span>底线</span>
-            <b>
-              {Array.isArray(selected.boundaries)
-                ? selected.boundaries.join("；") || "—"
-                : renderValue(selected.boundaries)}
-            </b>
+            <b>{formatBoundaries(selected.boundaries)}</b>
           </div>
           <div className="subhead">关键属性 / 技能</div>
           <div className="chips">
@@ -135,9 +132,7 @@ export function RosterPanel({ view, selectedId, onSelect }: Props) {
             ))}
           </div>
           <div className="subhead">装备</div>
-          <div className="muted">
-            {selected.equipment?.length ? selected.equipment.join("、") : "—"}
-          </div>
+          <div className="muted">{formatEquipment(selected.equipment)}</div>
           <div className="subhead">关系</div>
           <pre className="json-box">{JSON.stringify(selected.relationships ?? {}, null, 2)}</pre>
           <div className="subhead">记忆体</div>

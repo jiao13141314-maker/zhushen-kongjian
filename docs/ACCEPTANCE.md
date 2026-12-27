@@ -454,3 +454,19 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 5. `scripts/build-windows.ps1` 修正签名私钥环境变量：仅提供 `TAURI_SIGNING_PRIVATE_KEY_PATH` 时自动读入并注入 `TAURI_SIGNING_PRIVATE_KEY`（`tauri build` 只认后者），README 同步更新。
 
 **未验证项（如实标注）**：Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 双击启动与 Windows 安装器 `installMode: passive` 实跑仍为 `not_verified`（Linux 沙箱无 Windows 工具链）；updater 的检查、下载、验签、安装、重启机制已在 Linux 真实 Tauri 应用中端到端实测通过。
+
+### 真实玩家模拟游玩与桌面窗口复测（2026-12-27，D-011）
+
+按用户「你去模拟游玩一下，顺便看看有没有什么问题」执行：桌面会话层完整路径 seed 5（启动 → 合法空投 `I05` / 改写 `S02:F03` / 非法空投 `I99` → 提前升级与招募拒绝 → 通关 → 升级 2 级 / 激活天赋 / 招募 / 刷新 / 继承 / 选择下一周目世界 → 从双槽存档恢复），并在 Xvfb 虚拟显示中启动真实 `maingodspace-desktop` 窗口，逐项点击「启动 / 永久成长 / 复盘 / 检查更新 / 提交升级指令」核对渲染与裁定反馈。
+
+| 项目 | 结果 |
+|---|---|
+| 第一周目玩家路径 | 3.47s 通关（round 4/12）；空投 30、改写 50 均 `Applied`，非法 `I99` 与提前成长指令均正常拒绝并写事件；`interventions_used=2`、公开日志隐私过滤为 0 命中 |
+| 多周目初始化（修复前） | `SelectWorld W01` 后 `round=4 / phase=world_end / run_available=20 / run_spent=80`，恢复仅 0.04s 直接返回终局快照，无法进入第二周目（上次登记缺口复现） |
+| 多周目初始化（修复后） | `SelectWorld W01` 后 `round=1 / phase=broadcast / world_ended=false / run_available=224 (=floor(320×0.7)) / run_spent=0 / interventions_used=0`，等级 2、天赋 `T_CHECK_PLUS1`、计数器 `worlds_cleared=1 / zero_death_times=1` 原样携带；恢复后真实运行 3.46s 通关，`worlds_cleared` 增至 2，证明 `ProgressCounterUpdated` 去重与周目初始化均生效 |
+| 升级判定一致性 | `can_upgrade_space` 加入 `run_available`，`GrowthView` 与 `UpgradeSpaceLevel` 共用同一判定，消除 UI 显示「条件已满足」而 Engine 拒绝的偏差 |
+| 真实桌面窗口渲染（修复前） | 角色详情「底线」显示 `trade_no_exit` 等对象为 `[object Object]`；「装备」同样为 `[object Object]`；启动瞬间出现「存档损坏：manifest.json 不存在」误导告警 |
+| 真实桌面窗口渲染（修复后） | 底线显示 `trade_no_exit（absolute）；shield_other（strong）`，装备显示 `卷尺（I01）、旧手机（I02）`；启动后不再出现存档损坏告警；成长抽屉升级点击、复盘抽屉、更新面板均正常 |
+| 全量回归 | `cargo test --workspace --offline` **90 passed / 0 failed**（新增 `p8_select_world_resets_run_state_and_carries_permanent_growth`）；`cargo clippy --workspace --all-targets --offline -- -D warnings` **0 warning**；`cd apps/desktop && npm run build` **46 modules**；`npx tauri build --bundles appimage` 成功产出签名 AppImage 与 `.sig` |
+
+**发现并登记的新问题（未改动，需决策）**：`apply_settlement_income()` 在全项目无调用点，结算从不发放 `constants.json` 中配置的 S/A/B/C 与存活/零死亡奖金，金库只出不进，导致 3 级升级成本 800 永远不可达。规格 10.4.1 未定义 S/A/B/C 客观评级算法，且现有 P6/P7/P8 确定性断言锁定结算后金库数值，须先明确评级口径与断言更新范围后再实施（见 `docs/DECISIONS.md` D-011）。

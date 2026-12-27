@@ -249,6 +249,7 @@ pub fn can_upgrade_space<'a>(
     growth: &PermanentGrowth,
     counters: &BTreeMap<String, u32>,
     vault_balance: i32,
+    run_available: i32,
     c: &'a ProgressionConfig,
 ) -> Result<&'a SpaceLevelDef, String> {
     let next_level = growth.space_level + 1;
@@ -262,6 +263,9 @@ pub fn can_upgrade_space<'a>(
     }
     if vault_balance < def.upgrade_cost {
         return Err(format!("金库余额不足：需要 {}，当前 {}", def.upgrade_cost, vault_balance));
+    }
+    if run_available < def.upgrade_cost {
+        return Err(format!("本局可用神力不足：需要 {}，当前 {}", def.upgrade_cost, run_available));
     }
     Ok(def)
 }

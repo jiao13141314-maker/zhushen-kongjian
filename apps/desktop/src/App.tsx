@@ -42,6 +42,7 @@ export function App() {
   const updater = useUpdater(native);
   const inFlight = useRef<Promise<void> | null>(null);
   const lastSignature = useRef("");
+  const hadView = useRef(false);
 
   // 600ms 轮询复用在途请求，且仅在 Engine 投影实际变化时触发 React 重渲染；
   // 交互提交后以 force=true 立即拉取最新裁定结果。
@@ -58,12 +59,20 @@ export function App() {
         const signature = JSON.stringify([v, o, p, err]);
         if (!force && signature === lastSignature.current) return;
         lastSignature.current = signature;
+        hadView.current = true;
         setView(v);
         setOutcomes(o);
         setProgressionOutcomes(p);
-        if (err) setNotice(`Engine 错误：${err}`);
+        if (err) {
+          setNotice(`Engine 错误：${err}`);
+        } else {
+          // 启动初期存档尚未落盘时的读取失败提示不得残留为「存档损坏」警告。
+          setNotice((prev) =>
+            prev.startsWith("读取 Engine 状态失败") || prev.startsWith("Engine 错误") ? "" : prev,
+          );
+        }
       } catch (e) {
-        setNotice(`读取 Engine 状态失败：${String(e)}`);
+        if (hadView.current) setNotice(`读取 Engine 状态失败：${String(e)}`);
       }
     })();
     inFlight.current = task;

@@ -601,3 +601,94 @@ fn p8_progression_never_writes_negative_treasury_on_insufficient_run_available()
     assert!(log_events.entries.iter().any(|e| e.event_type == "ProgressionCommandRejected"));
     let _ = fs::remove_dir_all(&save_dir);
 }
+
+/// 模拟游玩回归（D-011）：SelectWorld 必须真正初始化新周目，
+/// 刷新单局预算/干预额度/场景事实，同时携带永久成长与进度计数器，
+/// 且后续 resume 必须进入新周目而非直接返回终局快照。
+#[test]
+fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
+    let dir = data_dir();
+    let save_dir = std::env::temp_dir().join("mgs_p8_next_cycle");
+    let _ = fs::remove_dir_all(&save_dir);
+    let data = load_data_dir(&dir).unwrap();
+    let lock = data_version_lock(&dir, "W01").unwrap();
+    let request = RunRequest {
+        world_id: "W01".into(),
+        seed: 5,
+        data_dir: dir.clone(),
+        source: Box::new(default_w01_script()),
+        strict: false,
+        clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+    };
+    let report = run_world_with_options(request, RunOptions {
+        save_dir: Some(save_dir.clone()),
+        intervention: None,
+        resume: false,
+        player_intervention: None,
+        player_commands: None,
+        progression_commands: None,
+    }).unwrap();
+    assert!(report.final_state.world_ended.is_some());
+    assert!(apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::UpgradeSpaceLevel,
+    ).unwrap().accepted);
+    assert!(apply_progression_command_to_save(
+        &save_dir, &dir, "W01",
+        &ProgressionCommand::ActivateTalent { talent_id: "T_CHECK_PLUS1".into(), character_id: "R01".into() },
+    ).unwrap().accepted);
+    // 在终局态制造干预与未决残留，验证新周目确实清零。
+    let mut snap = load_snapshot(&save_dir, &data.rules, &lock).unwrap().snapshot;
+    snap.interventions = serde_json::json!({"used": 2, "death_override_used": 1});
+    save_snapshot(&save_dir, &snap, &data.rules, &lock).unwrap();
+
+    let selected = apply_progression_command_to_save(
+        &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into() },
+    ).unwrap();
+    assert!(selected.accepted);
+    let after = load_snapshot(&save_dir, &data.rules, &lock).unwrap().snapshot;
+    assert!(maingodspace_core::schema::validate_snapshot(&after, &data.rules).is_empty());
+    let state = EngineState::from_snapshot(
+        &after, data.constants.clone(), data.rules.clone(), data.worlds[0].clone(),
+    ).unwrap();
+    assert_eq!(state.round, 1);
+    assert_eq!(state.phase, maingodspace_core::model::Phase::Broadcast);
+    assert!(state.world_ended.is_none());
+    assert_eq!(state.interventions_used, 0);
+    assert_eq!(state.death_override_used, 0);
+    assert_eq!(state.treasury.run_spent, 0);
+    let expected_budget = (f64::from(state.treasury.vault_balance) * data.constants.treasury.run_budget_ratio)
+        .floor().max(0.0) as i32;
+    assert_eq!(state.treasury.run_available, expected_budget);
+    assert!(state.objectives_completed.is_empty());
+    assert!(state.resolve_cursor.is_empty());
+    assert!(state.pending_prompts.is_empty());
+    assert!(state.handled_decision_ids.is_empty());
+    assert!(state.scene_by_character.values().all(|s| s == &data.worlds[0].starting_scene_id));
+    assert_eq!(state.characters[0].equipment, data.characters[0].equipment);
+    // 永久携带：等级、天赋、计数器与成就均保留。
+    assert_eq!(state.growth.space_level, 2);
+    assert_eq!(state.growth.active_talents.get("T_CHECK_PLUS1").map(String::as_str), Some("R01"));
+    assert_eq!(state.counters.get("worlds_cleared").copied(), Some(1));
+    assert_eq!(state.counters.get("zero_death_times").copied(), Some(1));
+
+    // 从新周目快照续跑：必须真正推进回合，而非直接返回终局快照。
+    let request2 = RunRequest {
+        world_id: "W01".into(),
+        seed: 5,
+        data_dir: dir.clone(),
+        source: Box::new(default_w01_script()),
+        strict: false,
+        clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+    };
+    let report2 = run_world_with_options(request2, RunOptions {
+        save_dir: Some(save_dir.clone()),
+        intervention: None,
+        resume: true,
+        player_intervention: None,
+        player_commands: None,
+        progression_commands: None,
+    }).unwrap();
+    assert!(report2.final_state.world_ended.is_some());
+    assert_eq!(report2.final_state.counters.get("worlds_cleared").copied(), Some(2));
+    let _ = fs::remove_dir_all(&save_dir);
+}

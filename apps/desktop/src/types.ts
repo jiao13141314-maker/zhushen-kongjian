@@ -33,6 +33,21 @@ export interface InterventionPromptView {
   queue_size: number;
 }
 
+export interface BoundaryView {
+  boundary_id?: string;
+  forbidden_action?: string;
+  severity?: string;
+  trigger?: string;
+  exception?: string | null;
+}
+
+export interface EquipmentView {
+  id?: string;
+  name?: string;
+  modifier?: number;
+  applicable_actions?: string[];
+}
+
 export interface CharacterView {
   id: string;
   name: string;
@@ -42,10 +57,10 @@ export interface CharacterView {
   scene_id: string;
   attributes: Record<string, number>;
   skills: Record<string, number>;
-  equipment: string[];
+  equipment: EquipmentView[];
   motivation: string;
   personality: string;
-  boundaries: string[];
+  boundaries: BoundaryView[];
   memories: unknown[];
   relationships: Record<string, unknown>;
   cognition: unknown[];
