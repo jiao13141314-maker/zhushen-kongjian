@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$BundleUrl,
     [string]$Notes = "主神空间桌面端更新",
-    [string]$BundleDir = "target\release\bundle",
+    [string]$BundleDir = "apps\desktop\src-tauri\target\release\bundle",
     [string]$Out = "latest.json"
 )
 $ErrorActionPreference = "Stop"

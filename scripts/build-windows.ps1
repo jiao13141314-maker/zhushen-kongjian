@@ -43,7 +43,8 @@ if ($LASTEXITCODE -ne 0) { Write-Error "前端构建失败"; exit $LASTEXITCODE 
 if ($LASTEXITCODE -ne 0) { Write-Error "Tauri Windows 打包失败"; exit $LASTEXITCODE }
 
 # 5. 检查更新签名产物
-$sigFiles = @(Get-ChildItem -Path (Join-Path $root "target\release\bundle") -Filter "*.sig" -Recurse -ErrorAction SilentlyContinue)
+# Tauri 2 从 apps\desktop 执行构建时，产物落在 apps\desktop\src-tauri\target\release\bundle
+$sigFiles = @(Get-ChildItem -Path (Join-Path $root "apps\desktop\src-tauri\target\release\bundle") -Filter "*.sig" -Recurse -ErrorAction SilentlyContinue)
 if ($sigFiles.Count -eq 0) {
     Write-Error "未找到 .sig 更新签名产物：请确认 bundle.createUpdaterArtifacts 已开启且签名私钥有效。"
     exit 3
