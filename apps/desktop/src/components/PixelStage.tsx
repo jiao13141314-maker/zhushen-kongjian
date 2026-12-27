@@ -3,10 +3,11 @@ import type { CharacterView, UiView } from "../types";
 
 // 像素直播舞台：纯前端投影，只读取 UiView 中已有的事件与角色快照，不修改任何规则与数据。
 const STAGE_W = 320;
-const STAGE_H = 112;
-const GROUND_Y = 84; // 墙面与地面分界
-const FEET_Y = 100; // 像素小人脚底基线
-const SPRITE_H = 21;
+const STAGE_H = 128;
+const GROUND_Y = 88; // 墙面与地面分界
+const FEET_Y = 114; // 像素小人脚底基线
+const SPRITE_W = 22;
+const SPRITE_H = 30;
 
 type SceneKind = "hall" | "corridor" | "storage" | "lobby" | "ward" | "pharmacy";
 
@@ -28,50 +29,97 @@ function sceneKind(sceneId: string): SceneKind {
   return "storage";
 }
 
-// 16x21 像素小人：h 头发 / s 肤色 / e 眼睛 / c 外衣 / d 外衣暗部 / p 下装 / b 鞋
+// 22x30 像素小人（1px 外轮廓 + 三档明暗）：
+// o 轮廓 / h 头发 / H 头发亮 / s 肤 / S 肤暗 / e 眼 / w 眼白 / r 腮红
+// c 外衣 / C 外衣亮 / d 外衣暗 / P 下装 / B 鞋 / k 鞋亮
 const SPRITE_ROWS = [
-  ".....hhhhhh.....",
-  "....hhhhhhhh....",
-  "...hhhhhhhhhh...",
-  "...hhsssssshh...",
-  "...hssssssssh...",
-  "...hseesseesh...",
-  "...hssssssssh...",
-  "....ssssssss....",
-  ".....ssssss.....",
-  "...cccccccccc...",
-  "..cccccccccccc..",
-  "..ccdccccccdcc..",
-  "..sccccccccccs..",
-  "..sccccccccccs..",
-  "...cccccccccc...",
-  "...dddddddddd...",
-  "...pppppppppp...",
-  "...pppppppppp...",
-  "...ppp....ppp...",
-  "...ppp....ppp...",
-  "...bbbb...bbbb..",
+  "......oooooooooo......",
+  "....ooHHHHHHHHHHoo....",
+  "...oHHHHHHHHHHHHHHo...",
+  "..oHHHHHHHHHHHHHHHHo..",
+  "..oHHHHhhhhhhhhHHHHo..",
+  "..oHHhhhhhhhhhhhhHHo..",
+  "..ohhhhhhhhhhhhhhhho..",
+  "..ohhsssssssssssshho..",
+  "..ohhsssssssssssshho..",
+  "..ohhsswesssswesshho..",
+  "..ohhsrssssssssrshho..",
+  "..ohhsssssssssssshho..",
+  "....ohSSSSSSSSSSho....",
+  "........osssso........",
+  "...oCCccccccccccCCo...",
+  "..osccccccccccccccso..",
+  "..osccccccccccccccso..",
+  "..oSccccccccccccccSo..",
+  "..odccccccccccccccdo..",
+  "...oddddddddddddddo...",
+  "....oPPPPPooPPPPPo....",
+  "....oPPPPPooPPPPPo....",
+  "....oPPPPPooPPPPPo....",
+  "....oPPPPPooPPPPPo....",
+  ".....oPPPPooPPPPo.....",
+  ".....oPPPPooPPPPo.....",
+  ".....oPPPPooPPPPo.....",
+  "....oBBBBBooBBBBBo....",
+  "....oBkkkBooBkkkBo....",
+  "....oooooooooooooo....",
 ];
 
 interface Palette {
+  o: string;
   h: string;
+  H: string;
   s: string;
+  S: string;
   e: string;
+  w: string;
+  r: string;
   c: string;
+  C: string;
   d: string;
-  p: string;
-  b: string;
+  P: string;
+  B: string;
+  k: string;
 }
 
 const PALETTES: Palette[] = [
-  { h: "#3a2a1e", s: "#f0c49a", e: "#1b1410", c: "#c9723c", d: "#8f4f27", p: "#353b47", b: "#201812" }, // 沈九
-  { h: "#1e1a16", s: "#e8b98c", e: "#14100c", c: "#3f7fbf", d: "#2b5a8c", p: "#2c3340", b: "#161d26" }, // 大孟
-  { h: "#4a2b55", s: "#f2c9a6", e: "#1a1220", c: "#3f9c8f", d: "#2a6f66", p: "#3a3247", b: "#1d1726" }, // 阿岚
-  { h: "#2e2a4a", s: "#e6c1a1", e: "#14121c", c: "#9a5fb5", d: "#6d3f86", p: "#333044", b: "#191624" },
-  { h: "#3a3320", s: "#efc9a4", e: "#1a160e", c: "#b5564f", d: "#843b36", p: "#363a40", b: "#1c1a18" },
+  // 沈九：锈橙外套 + 深棕发
+  {
+    o: "#1a1310", h: "#3a2a1e", H: "#5c4430", s: "#f4caa2", S: "#d49f77",
+    e: "#1b1410", w: "#ffffff", r: "#e2877a", c: "#d07a3e", C: "#eda25c",
+    d: "#96521f", P: "#353b47", B: "#201812", k: "#3a2c20",
+  },
+  // 大孟：蓝色外套 + 黑发
+  {
+    o: "#10141a", h: "#1e1a16", H: "#3a322a", s: "#eec096", S: "#cf9a6e",
+    e: "#14100c", w: "#ffffff", r: "#d98d80", c: "#3f7fbf", C: "#5fa4e0",
+    d: "#2a5a8c", P: "#2c3340", B: "#141a22", k: "#2a3340",
+  },
+  // 阿岚：青绿外套 + 紫发
+  {
+    o: "#15121c", h: "#4a2b55", H: "#70448a", s: "#f4cda9", S: "#d6a37e",
+    e: "#1a1220", w: "#ffffff", r: "#e08fa5", c: "#3f9c8f", C: "#5fc2b3",
+    d: "#2a6f66", P: "#3a3247", B: "#1a1622", k: "#322b3d",
+  },
+  // 备用：紫衣
+  {
+    o: "#14121a", h: "#2e2a4a", H: "#464070", s: "#e8c3a3", S: "#c99b79",
+    e: "#14121c", w: "#ffffff", r: "#d78b9e", c: "#9a5fb5", C: "#bb82d6",
+    d: "#6d3f86", P: "#333044", B: "#191624", k: "#2e2a3e",
+  },
+  // 备用：赭红衣
+  {
+    o: "#1a1414", h: "#3a3320", H: "#5a4f30", s: "#f1cba5", S: "#d3a47d",
+    e: "#1a160e", w: "#ffffff", r: "#dd9282", c: "#b5564f", C: "#d97a72",
+    d: "#843b36", P: "#363a40", B: "#1c1a18", k: "#332d28",
+  },
 ];
 const CHAR_PALETTE: Record<string, number> = { R01: 0, R02: 1, R03: 2 };
-const DEAD_PALETTE: Palette = { h: "#3b3f45", s: "#9aa0a6", e: "#16191d", c: "#565b63", d: "#3f4349", p: "#3a3d42", b: "#22252a" };
+const DEAD_PALETTE: Palette = {
+  o: "#0e1013", h: "#3b3f45", H: "#4f545b", s: "#9aa0a6", S: "#82888e",
+  e: "#16191d", w: "#c9ced3", r: "#7d8388", c: "#565b63", C: "#646a73",
+  d: "#3f4349", P: "#3a3d42", B: "#22252a", k: "#2f3338",
+};
 
 function paletteFor(id: string, order: number): Palette {
   const fixed = CHAR_PALETTE[id];
@@ -86,24 +134,16 @@ function getSprite(palette: Palette, white = false): HTMLCanvasElement {
   const hit = spriteCache.get(key);
   if (hit) return hit;
   const cv = document.createElement("canvas");
-  cv.width = 16;
+  cv.width = SPRITE_W;
   cv.height = SPRITE_H;
   const g = cv.getContext("2d");
   if (g) {
     for (let r = 0; r < SPRITE_ROWS.length; r++) {
       const row = SPRITE_ROWS[r];
-      for (let c = 0; c < 16; c++) {
+      for (let c = 0; c < SPRITE_W; c++) {
         const ch = row[c] ?? ".";
-        let color = "";
-        if (ch === "h") color = palette.h;
-        else if (ch === "s") color = palette.s;
-        else if (ch === "e") color = palette.e;
-        else if (ch === "c") color = palette.c;
-        else if (ch === "d") color = palette.d;
-        else if (ch === "p") color = palette.p;
-        else if (ch === "b") color = palette.b;
-        else if (ch === "w") color = "#ffffff";
-        if (white && ch !== ".") color = "#ffffff";
+        if (ch === ".") continue;
+        const color = white ? "#ffffff" : palette[ch as keyof Palette];
         if (!color) continue;
         g.fillStyle = color;
         g.fillRect(c, r, 1, 1);
@@ -437,88 +477,136 @@ function layoutOf(view: UiView, beat: Beat | null): StageLayout {
   };
 }
 
-// ---------- 场景背景（程序化像素画） ----------
+// ---------- 场景背景（程序化像素画，带描边与高光） ----------
 
 function R(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
 
+// 像素方块：可选 1px 外轮廓与顶部 1px 高光
+function box(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fill: string,
+  outline?: string,
+  hi?: string,
+): void {
+  if (outline) {
+    R(ctx, x, y, w, h, outline);
+    R(ctx, x + 1, y + 1, w - 2, h - 2, fill);
+    if (hi && h > 2) R(ctx, x + 1, y + 1, w - 2, 1, hi);
+  } else {
+    R(ctx, x, y, w, h, fill);
+    if (hi && h > 1) R(ctx, x, y, w, 1, hi);
+  }
+}
+
 function drawHall(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#17232e");
-  R(ctx, 0, 0, STAGE_W, 5, "#0d151c");
-  for (let x = 0; x < STAGE_W; x += 32) R(ctx, x, 5, 1, GROUND_Y - 5, "#1e2d3a");
+  // 墙面
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#243646");
+  R(ctx, 0, 0, STAGE_W, 16, "#1c2c3a");
+  R(ctx, 0, 16, STAGE_W, 2, "#31485c");
+  for (let x = 0; x < STAGE_W; x += 32) {
+    R(ctx, x, 18, 1, GROUND_Y - 18, "#1f2f3e");
+    R(ctx, x + 1, 18, 1, GROUND_Y - 18, "#2b3f51");
+  }
+  R(ctx, 0, GROUND_Y - 4, STAGE_W, 4, "#182632");
+  // 顶部管道
+  R(ctx, 0, 8, STAGE_W, 5, "#0f181f");
+  R(ctx, 0, 9, STAGE_W, 3, "#22323f");
+  R(ctx, 0, 9, STAGE_W, 1, "#32485b");
+  for (let x = 24; x < STAGE_W; x += 64) R(ctx, x, 7, 4, 7, "#3a4f62");
+  // 顶灯
   const off = Math.floor(t / 150) % 11 === 0;
-  R(ctx, 146, 5, 28, 3, "#2a3a48");
-  R(ctx, 150, 8, 20, 3, off ? "#7a5a24" : "#ffc15a");
-  ctx.fillStyle = `rgba(255,190,90,${off ? 0.02 : 0.07})`;
-  ctx.fillRect(118, 10, 84, 44);
+  R(ctx, 146, 3, 28, 3, "#0e161d");
+  R(ctx, 150, 4, 20, 2, off ? "#6b5a36" : "#ffe2a0");
+  if (!off) {
+    R(ctx, 152, 6, 16, 3, "rgba(255,214,132,0.26)");
+    R(ctx, 146, 9, 28, 4, "rgba(255,214,132,0.14)");
+    R(ctx, 140, 13, 40, 5, "rgba(255,214,132,0.07)");
+  }
   // 售票窗口
-  R(ctx, 18, 34, 66, 30, "#3c4d5e");
-  R(ctx, 22, 38, 58, 22, "#0b131a");
-  R(ctx, 26, 42, 22, 2, "#2b3d4c");
-  R(ctx, 36, 50, 30, 2, "#22323f");
-  R(ctx, 16, 64, 70, 5, "#4a5d70");
+  box(ctx, 18, 30, 66, 36, "#3d5164", "#0c141b", "#5a7389");
+  R(ctx, 22, 35, 58, 22, "#0c151d");
+  R(ctx, 24, 37, 24, 2, "#1d2f3e");
+  R(ctx, 24, 41, 40, 2, "#152533");
+  R(ctx, 36, 51, 30, 2, "#223644");
+  R(ctx, 26, 35, 2, 22, "#16242f");
+  R(ctx, 72, 35, 2, 22, "#16242f");
+  box(ctx, 16, 64, 70, 6, "#4f6578", "#0f181f", "#7089a0");
   // 站点平面图
-  R(ctx, 104, 24, 52, 30, "#c9c2a6");
-  R(ctx, 106, 26, 48, 26, "#d8d2b8");
-  R(ctx, 110, 30, 26, 2, "#6c6a58");
-  R(ctx, 110, 35, 38, 2, "#8a8672");
-  R(ctx, 110, 40, 20, 2, "#8a8672");
-  R(ctx, 138, 32, 10, 10, "#b65a4a");
+  box(ctx, 104, 22, 54, 34, "#d9d2b6", "#4c4a3c", "#ebe4c8");
+  R(ctx, 108, 28, 24, 2, "#6c6a58");
+  R(ctx, 108, 33, 40, 2, "#9a9480");
+  R(ctx, 108, 38, 18, 2, "#9a9480");
+  R(ctx, 108, 43, 30, 2, "#9a9480");
+  R(ctx, 136, 30, 12, 10, "#b65a4a");
+  R(ctx, 137, 31, 10, 8, "#c97463");
+  R(ctx, 108, 26, 2, 2, "#a54a3f");
   // 半掩铁门
-  R(ctx, 238, 26, 52, 58, "#3a4a59");
-  R(ctx, 242, 30, 18, 54, "#0e161d");
-  R(ctx, 258, 30, 28, 54, "#253340");
-  R(ctx, 262, 44, 20, 2, "#33475a");
-  R(ctx, 262, 56, 20, 2, "#33475a");
-  R(ctx, 256, 36, 3, 12, "#5b7085");
-  // 管道
-  R(ctx, 0, 14, STAGE_W, 2, "#22323f");
-  R(ctx, 0, 18, STAGE_W, 1, "#1b2833");
+  box(ctx, 238, 24, 54, 64, "#3a4d5d", "#0b1118", "#536c83");
+  R(ctx, 242, 28, 18, 62, "#0b1117");
+  R(ctx, 260, 28, 28, 62, "#2b3c4a");
+  R(ctx, 260, 28, 28, 2, "#3f5468");
+  R(ctx, 264, 42, 20, 2, "#33475a");
+  R(ctx, 264, 56, 20, 2, "#33475a");
+  R(ctx, 264, 70, 20, 2, "#33475a");
+  R(ctx, 258, 34, 3, 12, "#8aa2b6");
+  R(ctx, 258, 34, 1, 12, "#b8cbd9");
   // 地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#0e161d");
-  for (let y = GROUND_Y + 8; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#18242f");
-  for (let x = 10; x < STAGE_W; x += 40) R(ctx, x, GROUND_Y, 1, STAGE_H - GROUND_Y, "#141e28");
-  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#223240");
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#1a2935");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#30475b");
+  for (let y = GROUND_Y + 10; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#14212b");
+  for (let x = 8; x < STAGE_W; x += 40) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#14212b");
+  for (let x = 28; x < STAGE_W; x += 40) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#223543");
 }
 
 function drawCorridor(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#121a22");
-  ctx.fillStyle = "#1b2833";
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(118, 26);
-  ctx.lineTo(118, 72);
-  ctx.lineTo(0, GROUND_Y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(STAGE_W, 0);
-  ctx.lineTo(202, 26);
-  ctx.lineTo(202, 72);
-  ctx.lineTo(STAGE_W, GROUND_Y);
-  ctx.closePath();
-  ctx.fill();
-  R(ctx, 118, 26, 84, 46, "#0e151c");
-  R(ctx, 118, 72, 84, 12, "#0b1116");
-  // 尽头铁门 + 禁止入内标牌
-  R(ctx, 134, 32, 52, 52, "#3b4a58");
-  R(ctx, 138, 36, 44, 48, "#26343f");
-  R(ctx, 142, 38, 36, 7, "#b5453a");
-  for (let i = 0; i < 5; i++) R(ctx, 145 + i * 7, 40, 4, 3, "#f3e7d0");
-  R(ctx, 146, 54, 28, 2, "#34475a");
-  R(ctx, 146, 62, 28, 2, "#34475a");
-  R(ctx, 186, 56, 3, 9, "#61788e");
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#16222d");
+  // 两侧透视墙
+  R(ctx, 0, 0, 118, GROUND_Y, "#2a3c4d");
+  for (let y = 14; y < GROUND_Y; y += 18) R(ctx, 0, y, 118, 2, "#223342");
+  for (let y = 12; y < GROUND_Y; y += 18) R(ctx, 0, y + 2, 118, 1, "#33495d");
+  box(ctx, 30, 30, 12, 16, "#3c5164", "#0f181f", "#59738a");
+  R(ctx, 34, 36, 4, 4, "#c25246");
+  R(ctx, 202, 0, 118, GROUND_Y, "#2a3c4d");
+  for (let y = 14; y < GROUND_Y; y += 18) R(ctx, 202, y, 118, 2, "#223342");
+  for (let y = 12; y < GROUND_Y; y += 18) R(ctx, 202, y + 2, 118, 1, "#33495d");
+  box(ctx, 276, 32, 14, 18, "#3c5164", "#0f181f", "#59738a");
+  R(ctx, 280, 38, 6, 2, "#e8d9a8");
+  R(ctx, 280, 42, 6, 2, "#8f8462");
+  // 尽头墙
+  R(ctx, 118, 0, 84, GROUND_Y, "#17242f");
+  R(ctx, 118, 0, 84, 20, "#111b24");
+  R(ctx, 118, 20, 84, 2, "#273a4b");
+  // 尽头铁门
+  box(ctx, 134, 32, 52, 56, "#3b4f60", "#0a1017", "#5a748c");
+  R(ctx, 138, 36, 44, 48, "#26384a");
+  // 禁止入内标牌
+  box(ctx, 141, 40, 38, 9, "#b5453a", "#3a1412");
+  for (let i = 0; i < 5; i++) R(ctx, 144 + i * 7, 43, 4, 3, "#f3e7d0");
+  R(ctx, 146, 56, 28, 2, "#3a5064");
+  R(ctx, 146, 64, 28, 2, "#3a5064");
+  R(ctx, 146, 72, 28, 2, "#3a5064");
+  R(ctx, 186, 60, 4, 10, "#8aa2b6");
+  R(ctx, 186, 60, 1, 10, "#c2d4e0");
   // 顶灯
   const off = Math.floor(t / 200) % 9 === 0;
-  R(ctx, 150, 8, 20, 2, off ? "#5c5440" : "#e8d9a8");
-  R(ctx, 150, 10, 20, 1, "#8c8363");
-  ctx.fillStyle = `rgba(232,217,168,${off ? 0.01 : 0.05})`;
-  ctx.fillRect(120, 12, 80, 30);
+  R(ctx, 150, 7, 20, 3, "#0c141b");
+  R(ctx, 152, 8, 16, 2, off ? "#6b5a36" : "#ffe8b0");
+  if (!off) {
+    R(ctx, 153, 10, 14, 3, "rgba(255,224,152,0.26)");
+    R(ctx, 147, 13, 26, 4, "rgba(255,224,152,0.14)");
+    R(ctx, 141, 17, 38, 5, "rgba(255,224,152,0.07)");
+  }
   // 透视地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#0d141a");
-  ctx.strokeStyle = "#1d2b36";
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#1a2833");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#33495c");
+  ctx.strokeStyle = "#2c4153";
   ctx.lineWidth = 1;
   for (let i = 0; i <= 6; i++) {
     ctx.beginPath();
@@ -526,149 +614,205 @@ function drawCorridor(ctx: CanvasRenderingContext2D, t: number): void {
     ctx.lineTo(118 + (i * 84) / 6, GROUND_Y + 2);
     ctx.stroke();
   }
-  R(ctx, 0, GROUND_Y - 2, STAGE_W, 3, "#223240");
+  for (let k = 1; k <= 3; k++) {
+    const y = GROUND_Y + 2 + k * k * 3;
+    if (y < STAGE_H) R(ctx, 118 - k * 12, y, 84 + k * 24, 1, "#2c4153");
+  }
 }
 
 function drawStorage(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#1a232b");
-  R(ctx, 0, 0, STAGE_W, 5, "#0f161c");
-  for (let x = 0; x < STAGE_W; x += 40) R(ctx, x, 5, 1, GROUND_Y - 5, "#23313c");
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#28394a");
+  R(ctx, 0, 0, STAGE_W, 16, "#1d2b39");
+  R(ctx, 0, 16, STAGE_W, 2, "#3b5268");
+  for (let x = 0; x < STAGE_W; x += 40) {
+    R(ctx, x, 18, 1, GROUND_Y - 18, "#223243");
+    R(ctx, x + 1, 18, 1, GROUND_Y - 18, "#314658");
+  }
+  R(ctx, 0, GROUND_Y - 4, STAGE_W, 4, "#192733");
   const shelf = (x0: number) => {
-    R(ctx, x0, 20, 100, 64, "#1f2a33");
+    box(ctx, x0, 22, 100, 64, "#2f4355", "#0d151c", "#4a647b");
     for (let row = 0; row < 3; row++) {
-      const y = 24 + row * 20;
-      R(ctx, x0 + 3, y + 15, 94, 2, "#3a4c5c");
+      const y = 26 + row * 20;
+      R(ctx, x0 + 3, y + 15, 94, 3, "#1a2733");
+      R(ctx, x0 + 3, y + 15, 94, 1, "#4b647b");
       for (let c = 0; c < 4; c++) {
         const bx = x0 + 6 + c * 23;
-        const cols = ["#6d5a3f", "#5d6b4f", "#74524a", "#55606e"];
-        R(ctx, bx, y + 2, 19, 13, cols[(row * 4 + c) % 4]);
-        R(ctx, bx, y + 2, 19, 1, "#8c8674");
-        R(ctx, bx + 3, y + 6, 13, 1, "#262626");
-        R(ctx, bx + 3, y + 9, 8, 1, "#262626");
+        const body = ["#7c6747", "#6c7b5b", "#855e55", "#606c7c"][(row * 4 + c) % 4];
+        const line = ["#4f4029", "#46523a", "#573a34", "#3e4854"][(row * 4 + c) % 4];
+        box(ctx, bx, y + 2, 19, 13, body, line, "#a5977a");
+        R(ctx, bx + 3, y + 6, 13, 1, "#2b2a26");
+        R(ctx, bx + 3, y + 9, 9, 1, "#2b2a26");
+        R(ctx, bx + 12, y + 3, 3, 2, "#d9c9a0");
       }
     }
   };
   shelf(12);
   shelf(208);
   // 墙上告示
-  R(ctx, 126, 20, 68, 26, "#2b3a45");
-  R(ctx, 130, 24, 60, 18, "#3c4a3a");
-  R(ctx, 134, 28, 30, 2, "#c9c2a6");
-  R(ctx, 134, 33, 44, 2, "#8f9a86");
-  // 木箱上的对讲机
-  R(ctx, 138, 62, 44, 22, "#4a3b2c");
-  R(ctx, 138, 62, 44, 2, "#6b5640");
-  R(ctx, 150, 48, 16, 14, "#26323c");
-  R(ctx, 154, 43, 2, 6, "#4a5d70");
+  box(ctx, 126, 20, 68, 28, "#3a4f42", "#0c141a", "#57705f");
+  R(ctx, 130, 24, 60, 20, "#c9c2a6");
+  R(ctx, 134, 28, 30, 2, "#6c6a58");
+  R(ctx, 134, 33, 46, 2, "#8f8a74");
+  R(ctx, 134, 38, 22, 2, "#8f8a74");
+  R(ctx, 150, 26, 6, 6, "#a54a3f");
+  // 木箱 + 对讲机
+  box(ctx, 138, 64, 44, 24, "#5c4835", "#1a130d", "#866647");
+  R(ctx, 150, 64, 2, 24, "#3e3021");
+  R(ctx, 170, 64, 2, 24, "#3e3021");
+  box(ctx, 150, 46, 18, 18, "#2c3a46", "#0a1014", "#4a6072");
+  R(ctx, 156, 40, 2, 7, "#748c9e");
   const blink = Math.floor(t / 400) % 2 === 0;
-  R(ctx, 153, 52, 10, 5, blink ? "#7ab08a" : "#2c4a3a");
-  R(ctx, 153, 59, 4, 1, "#5b7085");
+  R(ctx, 153, 50, 12, 5, blink ? "#7ab08a" : "#2c4a3a");
+  R(ctx, 153, 52, 8, 1, blink ? "#b8e0c4" : "#3e6450");
+  R(ctx, 153, 58, 4, 1, "#8aa0b0");
+  R(ctx, 162, 57, 3, 3, "#c25246");
   // 地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#10171d");
-  for (let y = GROUND_Y + 9; y < STAGE_H; y += 9) R(ctx, 0, y, STAGE_W, 1, "#19242d");
-  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#243440");
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#1d2c38");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#344c60");
+  for (let y = GROUND_Y + 10; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#17242e");
+  for (let x = 16; x < STAGE_W; x += 40) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#17242e");
+  for (let x = 36; x < STAGE_W; x += 40) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#273b4a");
 }
 
 function drawLobby(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#5f7671");
-  R(ctx, 0, 0, STAGE_W, 6, "#3d4c49");
-  R(ctx, 60, 14, 26, 18, "#6f8062");
-  R(ctx, 86, 20, 12, 10, "#69795d");
-  R(ctx, 250, 10, 30, 22, "#6f8062");
-  for (let x = 0; x < STAGE_W; x += 40) R(ctx, x, 6, 1, GROUND_Y - 6, "#536863");
-  // 门禁读数屏（待供电）
-  R(ctx, 124, 22, 72, 28, "#1c2830");
-  R(ctx, 128, 26, 64, 20, "#0c1a1e");
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#6f8a84");
+  R(ctx, 0, 0, STAGE_W, 16, "#3d4c49");
+  R(ctx, 0, 16, STAGE_W, 2, "#8aa59e");
+  for (let x = 0; x < STAGE_W; x += 40) {
+    R(ctx, x, 18, 1, GROUND_Y - 18, "#5b736e");
+    R(ctx, x + 1, 18, 1, GROUND_Y - 18, "#7d9992");
+  }
+  R(ctx, 0, GROUND_Y - 4, STAGE_W, 4, "#3e514c");
+  // 墙面植物
+  const plant = (x: number, y: number) => {
+    box(ctx, x, y, 26, 16, "#6f8062", "#35422e", "#91a67c");
+    box(ctx, x + 26, y + 6, 14, 10, "#69795d", "#35422e", "#8a9c73");
+  };
+  plant(52, 18);
+  plant(248, 14);
+  // 门禁读数屏
+  box(ctx, 124, 26, 72, 32, "#26363f", "#0c141a", "#4a616c");
+  R(ctx, 128, 30, 64, 24, "#0b171c");
   const on = Math.floor(t / 500) % 2 === 0;
-  R(ctx, 132, 30, 22, 2, on ? "#5fd3c2" : "#2f5f58");
-  R(ctx, 132, 35, 34, 2, "#3f8f85");
-  R(ctx, 132, 40, 14, 2, "#3f8f85");
-  R(ctx, 180, 30, 8, 4, "#c25246");
+  R(ctx, 132, 34, 22, 3, on ? "#5fd3c2" : "#2f5f58");
+  R(ctx, 132, 40, 38, 2, "#3f8f85");
+  R(ctx, 132, 46, 16, 2, "#3f8f85");
+  R(ctx, 178, 34, 10, 6, "#c25246");
+  R(ctx, 179, 35, 8, 2, "#e0786c");
   // 接待台
-  R(ctx, 14, 60, 70, 24, "#4e625d");
-  R(ctx, 14, 60, 70, 3, "#738b84");
-  R(ctx, 28, 52, 18, 8, "#2a3532");
+  box(ctx, 14, 62, 72, 26, "#4e625d", "#1d2b28", "#78938c");
+  box(ctx, 26, 54, 22, 8, "#2a3532", "#0d1513", "#4a5955");
+  R(ctx, 30, 56, 8, 2, "#7fbfb2");
   // 内侧通道
-  R(ctx, 244, 28, 48, 56, "#465a55");
-  R(ctx, 248, 32, 40, 52, "#16211f");
-  R(ctx, 252, 34, 4, 3, "#d5b25a");
-  R(ctx, 262, 56, 20, 2, "#2b3a37");
+  box(ctx, 244, 24, 50, 64, "#465a55", "#17221f", "#6a837c");
+  R(ctx, 248, 28, 42, 60, "#141f1d");
+  R(ctx, 248, 28, 42, 2, "#2c3f3b");
+  R(ctx, 252, 32, 5, 4, "#e2bd58");
+  R(ctx, 262, 58, 26, 2, "#30433f");
+  R(ctx, 262, 46, 26, 2, "#30433f");
   // 地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#3b4a46");
-  for (let y = GROUND_Y + 9; y < STAGE_H; y += 9) R(ctx, 0, y, STAGE_W, 1, "#33423e");
-  for (let x = 12; x < STAGE_W; x += 44) R(ctx, x, GROUND_Y, 1, STAGE_H - GROUND_Y, "#35443f");
-  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#546964");
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#465a56");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#6c857f");
+  for (let y = GROUND_Y + 10; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#3a4d49");
+  for (let x = 12; x < STAGE_W; x += 44) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#3a4d49");
+  for (let x = 34; x < STAGE_W; x += 44) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#576d68");
 }
 
 function drawWard(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#4f6561");
-  R(ctx, 0, 0, STAGE_W, 5, "#2e3d3a");
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#5c7873");
+  R(ctx, 0, 0, STAGE_W, 16, "#33443f");
+  R(ctx, 0, 16, STAGE_W, 2, "#7f9c95");
+  R(ctx, 0, GROUND_Y - 4, STAGE_W, 4, "#334541");
   // 隔帘
-  R(ctx, 0, 8, STAGE_W, 1, "#8aa39c");
-  for (let i = 0; i < 6; i++) R(ctx, 10 + i * 54, 9, 34, 26, i % 2 ? "#5f7f78" : "#57756e");
-  for (let i = 0; i < 6; i++) R(ctx, 10 + i * 54, 9, 1, 26, "#3f5a54");
+  R(ctx, 0, 20, STAGE_W, 2, "#b3c8c1");
+  for (let i = 0; i < 6; i++) {
+    const x = 8 + i * 52;
+    box(ctx, x, 22, 42, 32, i % 2 ? "#6f8f88" : "#62837c", "#3a524d", i % 2 ? "#8aa9a2" : "#7b9a93");
+    for (let k = 1; k < 4; k++) R(ctx, x + 3 + k * 9, 24, 1, 28, i % 2 ? "#587771" : "#4f6c66");
+    R(ctx, x + 1, 52, 40, 2, "#4a6560");
+  }
   // 病床
   const bed = (x: number) => {
-    R(ctx, x, 64, 78, 20, "#7c948d");
-    R(ctx, x, 64, 78, 2, "#a9bdb6");
-    R(ctx, x + 4, 58, 20, 8, "#dde6e1");
-    R(ctx, x + 26, 60, 50, 8, "#86b3a9");
-    R(ctx, x + 6, 84, 4, 10, "#3d4c49");
-    R(ctx, x + 68, 84, 4, 10, "#3d4c49");
+    box(ctx, x, 66, 78, 20, "#7f9891", "#1c2a27", "#aec3bc");
+    box(ctx, x + 4, 60, 20, 8, "#e2ebe6", "#2a3a36", "#f5faf6");
+    box(ctx, x + 26, 62, 48, 8, "#89b6ac", "#2a3a36", "#a7cdc4");
+    R(ctx, x + 8, 86, 4, 10, "#3d4c49");
+    R(ctx, x + 66, 86, 4, 10, "#3d4c49");
+    R(ctx, x + 12, 86, 52, 3, "rgba(0,0,0,0.18)");
   };
   bed(12);
   bed(230);
   // 护理记录
-  R(ctx, 150, 34, 22, 16, "#c9cfc0");
-  R(ctx, 153, 38, 16, 1, "#6c7468");
-  R(ctx, 153, 42, 10, 1, "#6c7468");
-  // 暗淡顶灯
+  box(ctx, 152, 38, 24, 18, "#e2e6d8", "#2c3a36", "#f2f5ea");
+  R(ctx, 155, 42, 16, 2, "#6c7468");
+  R(ctx, 155, 47, 10, 2, "#6c7468");
+  // 顶灯
   const off = Math.floor(t / 160) % 9 === 0;
-  R(ctx, 146, 5, 26, 3, off ? "#44524e" : "#b7c9c0");
-  ctx.fillStyle = `rgba(180,210,200,${off ? 0.02 : 0.06})`;
-  ctx.fillRect(110, 8, 100, 40);
+  R(ctx, 146, 4, 26, 3, "#22302d");
+  R(ctx, 149, 5, 20, 2, off ? "#5a6a64" : "#d9ece4");
+  if (!off) {
+    R(ctx, 151, 7, 16, 3, "rgba(214,240,230,0.26)");
+    R(ctx, 145, 10, 28, 4, "rgba(214,240,230,0.14)");
+    R(ctx, 139, 14, 40, 5, "rgba(214,240,230,0.07)");
+  }
   // 地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#2f3d3a");
-  for (let y = GROUND_Y + 9; y < STAGE_H; y += 9) R(ctx, 0, y, STAGE_W, 1, "#293633");
-  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#435853");
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#3c504c");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#5d7873");
+  for (let y = GROUND_Y + 10; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#314440");
+  for (let x = 18; x < STAGE_W; x += 48) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#314440");
+  for (let x = 42; x < STAGE_W; x += 48) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#4c635e");
 }
 
 function drawPharmacy(ctx: CanvasRenderingContext2D, t: number): void {
-  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#45595a");
-  R(ctx, 0, 0, STAGE_W, 5, "#26343a");
-  for (let x = 0; x < STAGE_W; x += 40) R(ctx, x, 5, 1, GROUND_Y - 5, "#3a4e4e");
+  R(ctx, 0, 0, STAGE_W, GROUND_Y, "#557072");
+  R(ctx, 0, 0, STAGE_W, 16, "#27363b");
+  R(ctx, 0, 16, STAGE_W, 2, "#789597");
+  for (let x = 0; x < STAGE_W; x += 40) {
+    R(ctx, x, 18, 1, GROUND_Y - 18, "#445c60");
+    R(ctx, x + 1, 18, 1, GROUND_Y - 18, "#647f82");
+  }
+  R(ctx, 0, GROUND_Y - 4, STAGE_W, 4, "#344b4f");
   const cabinet = (x: number) => {
-    R(ctx, x, 22, 92, 62, "#2c3e44");
-    R(ctx, x + 4, 26, 40, 54, "#1d3136");
-    R(ctx, x + 48, 26, 40, 54, "#1d3136");
+    box(ctx, x, 22, 92, 64, "#31464f", "#0f191d", "#54737c");
+    R(ctx, x + 4, 22, 84, 3, "#c25246");
+    R(ctx, x + 4, 22, 84, 1, "#e0786c");
+    box(ctx, x + 4, 27, 40, 54, "#1d3138", "#0b1317", "#2d4a52");
+    box(ctx, x + 48, 27, 40, 54, "#1d3138", "#0b1317", "#2d4a52");
     for (let r = 0; r < 3; r++) {
-      const y = 30 + r * 17;
-      R(ctx, x + 6, y + 12, 36, 1, "#31505a");
-      R(ctx, x + 50, y + 12, 36, 1, "#31505a");
-      R(ctx, x + 8, y, 12, 10, "#3f5f66");
-      R(ctx, x + 24, y + 2, 10, 8, "#557a80");
-      R(ctx, x + 52, y, 14, 10, "#3f5f66");
-      R(ctx, x + 70, y + 2, 10, 8, "#557a80");
+      const y = 32 + r * 17;
+      R(ctx, x + 6, y + 11, 36, 1, "#3d5c65");
+      R(ctx, x + 50, y + 11, 36, 1, "#3d5c65");
+      box(ctx, x + 8, y + 2, 12, 9, "#5c848d", "#152428", "#8fb5bd");
+      R(ctx, x + 11, y, 6, 2, "#c25246");
+      box(ctx, x + 25, y + 3, 10, 8, "#7ba8b1", "#152428", "#a8cdd4");
+      R(ctx, x + 28, y + 1, 4, 2, "#8fa9ae");
+      box(ctx, x + 53, y + 2, 12, 9, "#5c848d", "#152428", "#8fb5bd");
+      R(ctx, x + 56, y, 6, 2, "#c25246");
+      box(ctx, x + 70, y + 3, 10, 8, "#7ba8b1", "#152428", "#a8cdd4");
+      R(ctx, x + 73, y + 1, 4, 2, "#8fa9ae");
     }
-    R(ctx, x + 4, 22, 86, 3, "#c25246");
   };
   cabinet(14);
   cabinet(214);
   // 中央封存箱
-  R(ctx, 146, 64, 30, 20, "#6a5a44");
-  R(ctx, 146, 64, 30, 2, "#8a7658");
-  R(ctx, 154, 64, 4, 20, "#c25246");
-  R(ctx, 160, 58, 2, 6, "#8a7658");
+  box(ctx, 146, 66, 30, 24, "#6a5a44", "#1c140c", "#8f7450");
+  R(ctx, 154, 66, 4, 24, "#c25246");
+  R(ctx, 160, 60, 2, 6, "#a58a5e");
+  R(ctx, 148, 76, 26, 1, "#4a3d2c");
   // 日志芯片面板
-  R(ctx, 140, 22, 42, 26, "#223238");
-  R(ctx, 144, 26, 34, 18, "#0e1c20");
+  box(ctx, 138, 24, 44, 28, "#2a3a42", "#0c1418", "#4c6470");
+  R(ctx, 142, 28, 36, 20, "#0c1a1f");
   const on = Math.floor(t / 520) % 2 === 0;
-  R(ctx, 148, 30, 20, 2, on ? "#5fd3c2" : "#2f5f58");
-  R(ctx, 148, 35, 26, 2, "#2f8a80");
+  R(ctx, 146, 32, 20, 2, on ? "#5fd3c2" : "#2f5f58");
+  R(ctx, 146, 37, 26, 2, "#2f8a80");
+  R(ctx, 146, 42, 12, 2, "#2f8a80");
+  R(ctx, 170, 32, 4, 4, on ? "#e3b34c" : "#6a5a2c");
   // 地面
-  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#27353a");
-  for (let y = GROUND_Y + 9; y < STAGE_H; y += 9) R(ctx, 0, y, STAGE_W, 1, "#202d31");
-  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#3a4f54");
+  R(ctx, 0, GROUND_Y, STAGE_W, STAGE_H - GROUND_Y, "#32464b");
+  R(ctx, 0, GROUND_Y, STAGE_W, 2, "#506c70");
+  for (let y = GROUND_Y + 10; y < STAGE_H; y += 10) R(ctx, 0, y, STAGE_W, 1, "#293b3f");
+  for (let x = 14; x < STAGE_W; x += 42) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#293b3f");
+  for (let x = 36; x < STAGE_W; x += 42) R(ctx, x, GROUND_Y + 2, 1, STAGE_H - GROUND_Y - 2, "#405a5e");
 }
 
 function drawBackdrop(ctx: CanvasRenderingContext2D, kind: SceneKind, t: number): void {
@@ -773,11 +917,13 @@ function renderStage(
     }
 
     const cx = Math.round(c.x);
-    const px = Math.round(c.x - 8) + lunge;
+    const px = Math.round(c.x - SPRITE_W / 2) + lunge;
     const py = FEET_Y - SPRITE_H + bob;
 
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(cx - 6, FEET_Y - 1, 12, 2);
+    // 像素椭圆阴影（两层）
+    ctx.fillStyle = "rgba(0,0,0,0.38)";
+    ctx.fillRect(cx - 8, FEET_Y - 1, 16, 2);
+    ctx.fillRect(cx - 6, FEET_Y + 1, 12, 1);
 
     if (alive) {
       ctx.drawImage(spr, px, py);
@@ -785,7 +931,7 @@ function renderStage(
       ctx.globalAlpha = 0.8;
       ctx.drawImage(spr, px, py);
       ctx.globalAlpha = 1;
-      drawSkull(ctx, px + 10, py + 1);
+      drawSkull(ctx, px + 9, py + 2);
     }
     if (flash) {
       ctx.globalAlpha = Math.max(0, 0.85 * (1 - elapsed / 430));
@@ -793,22 +939,29 @@ function renderStage(
       ctx.globalAlpha = 1;
     }
 
-    // 血条
-    const bw = 18;
+    // 血条（像素描边 + 高光）
+    const bw = 24;
     const hx = cx - bw / 2;
-    const hy = FEET_Y - SPRITE_H - 5;
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(hx - 1, hy - 1, bw + 2, 4);
+    const hy = FEET_Y - SPRITE_H - 6;
+    const fillW = Math.max(0, Math.round((bw * c.hp) / c.maxHp));
+    ctx.fillStyle = "#0b1016";
+    ctx.fillRect(hx - 1, hy - 1, bw + 2, 5);
+    ctx.fillStyle = "#1c2733";
+    ctx.fillRect(hx, hy, bw, 3);
     ctx.fillStyle = !alive ? "#55606c" : c.hp / c.maxHp <= 0.34 ? "#e0554f" : "#48c76a";
-    ctx.fillRect(hx, hy, Math.max(0, Math.round((bw * c.hp) / c.maxHp)), 2);
+    ctx.fillRect(hx, hy, fillW, 3);
+    if (fillW > 0) {
+      ctx.fillStyle = "rgba(255,255,255,0.3)";
+      ctx.fillRect(hx, hy, fillW, 1);
+    }
   }
 
   if (beat && (beat.kind === "check" || beat.kind === "damage" || beat.kind === "die") && elapsed < 560) {
     const actorChar = lay.chars.find((c) => c.id === beat.actor);
     if (actorChar) {
       const dir = actorChar.x < STAGE_W / 2 ? 1 : -1;
-      const bx = actorChar.x + dir * 16;
-      const by = FEET_Y - 14;
+      const bx = actorChar.x + dir * 18;
+      const by = FEET_Y - 16;
       const ok = beat.kind === "check" ? Boolean(beat.check?.success) : beat.kind !== "damage" && beat.kind !== "die";
       const color =
         beat.kind === "damage" || beat.kind === "die" ? "#ff7a5c" : ok ? "#ffe08a" : "#9fb4c8";
@@ -973,11 +1126,12 @@ export function PixelStage({ view }: { view: UiView | null }) {
             }}
             title={bubbleBeat.text}
           >
-            <span className="px-bubble-text">
-              {bubbleBeat.kind === "act" && <span className="px-bubble-tag">行动</span>}
-              {bubbleBeat.kind === "whisper" && <span className="px-bubble-tag">私聊</span>}
-              {bubbleBeat.text}
+            <span className="px-bubble-name">
+              {bubbleChar.name}
+              {bubbleBeat.kind === "act" && " · 行动"}
+              {bubbleBeat.kind === "whisper" && " · 私聊"}
             </span>
+            <span className="px-bubble-text">{bubbleBeat.text}</span>
           </div>
         )}
 

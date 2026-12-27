@@ -246,17 +246,18 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 
 /* ---------- 像素直播舞台 ---------- */
 .pixel-stage {
-  background: #0b1016;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  background: #0a0f15;
+  border: 2px solid #26364a;
+  border-radius: 2px;
   overflow: hidden;
   margin-bottom: 10px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
 }
 .pixel-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 320 / 112;
-  background: #0b1016;
+  aspect-ratio: 320 / 128;
+  background: #0a0f15;
   overflow: hidden;
 }
 .pixel-canvas {
@@ -265,167 +266,205 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   height: 100%;
   image-rendering: pixelated;
 }
+
+/* 顶部 HUD：像素牌 */
 .px-hud, .px-live {
   position: absolute;
-  top: 6px;
+  top: 8px;
   z-index: 2;
   font-size: 11px;
+  font-weight: 700;
   line-height: 1.5;
+  letter-spacing: 0.3px;
   padding: 1px 7px;
-  border-radius: 3px;
-  background: rgba(8, 12, 18, 0.72);
-  color: #dbe7f2;
+  border: 2px solid #16222f;
+  border-radius: 2px;
+  background: rgba(8, 13, 19, 0.86);
+  color: #ffe9c4;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
   pointer-events: none;
   white-space: nowrap;
 }
 .px-hud { left: 8px; }
-.px-live { right: 8px; display: flex; align-items: center; gap: 5px; color: var(--muted); }
-.px-live.on { color: #ff8f7a; }
+.px-live { right: 8px; display: flex; align-items: center; gap: 5px; color: #93a6b8; }
+.px-live.on { color: #ffb39a; border-color: #4a2320; }
 .px-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
   background: #5b6675;
   display: inline-block;
 }
-.px-live.on .px-dot { background: #ff6b5a; animation: pxBlink 1s steps(2) infinite; }
-@keyframes pxBlink { 50% { opacity: 0.25; } }
+.px-live.on .px-dot { background: #ff5a45; animation: pxBlink 1s steps(2) infinite; }
+@keyframes pxBlink { 50% { opacity: 0.2; } }
 
+/* 脚下名牌：像素小牌 */
 .px-tag {
   position: absolute;
   transform: translateX(-50%);
   z-index: 2;
   font-size: 10px;
+  font-weight: 700;
   line-height: 1.5;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: rgba(6, 10, 14, 0.72);
-  color: #cfe3f2;
+  padding: 0 5px;
+  border: 1px solid #0a1016;
+  border-radius: 2px;
+  background: #f2e6c8;
+  color: #1b222b;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
   white-space: nowrap;
   pointer-events: none;
 }
-.px-tag.dead { color: #8e99a6; text-decoration: line-through; }
+.px-tag.dead { background: #3c4652; color: #98a4b0; text-decoration: line-through; }
 
+/* 气泡：粗描边 + 像素尖角 + 名字牌 */
 .px-bubble {
-  --bubble-bg: #f4efe2;
-  --bubble-line: #1d232b;
+  --bubble-bg: #f7f0dc;
+  --bubble-edge: #171c24;
+  --bubble-ink: #23262b;
+  --bubble-name-bg: #2c3442;
+  --bubble-name-ink: #ffe9c4;
   position: absolute;
   transform: translateX(-50%);
   z-index: 3;
-  max-width: 40%;
-  padding: 5px 8px;
-  border-radius: 6px;
+  width: max-content;
+  max-width: 44%;
+  padding: 9px 10px 6px;
+  border: 3px solid var(--bubble-edge);
+  border-radius: 2px;
   background: var(--bubble-bg);
-  border: 2px solid var(--bubble-line);
-  color: #23262b;
+  color: var(--bubble-ink);
   font-size: 12px;
-  line-height: 1.35;
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
   pointer-events: none;
-  animation: pxBubbleIn 140ms ease-out;
+  animation: pxBubbleIn 160ms steps(3) both;
+}
+.px-bubble-name {
+  position: absolute;
+  left: 5px;
+  top: -12px;
+  padding: 0 6px;
+  border: 2px solid var(--bubble-edge);
+  border-radius: 2px;
+  background: var(--bubble-name-bg);
+  color: var(--bubble-name-ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
 }
 .px-bubble-text {
   display: -webkit-box;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
-}
-.px-bubble::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -8px;
-  margin-left: -6px;
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 8px solid var(--bubble-line);
 }
 .px-bubble::before {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -4px;
-  margin-left: -4px;
+  bottom: -14px;
+  margin-left: -8px;
   width: 0;
   height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 6px solid var(--bubble-bg);
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 12px solid var(--bubble-edge);
+}
+.px-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  margin-left: -5px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 8px solid var(--bubble-bg);
   z-index: 1;
 }
-.px-bubble.act { --bubble-bg: #e6e0f5; --bubble-line: #3a2f5a; color: #2a2340; }
-.px-bubble.whisper { --bubble-bg: #2a2340; --bubble-line: #6a5596; color: #d9c9f2; font-style: italic; }
-.px-bubble-tag {
-  display: inline-block;
-  margin-right: 5px;
-  padding: 0 4px;
-  border-radius: 3px;
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.22);
-  vertical-align: 1px;
+.px-bubble.act {
+  --bubble-bg: #e9e2f8;
+  --bubble-edge: #241a3c;
+  --bubble-ink: #2a2142;
+  --bubble-name-bg: #4a3a78;
+  --bubble-name-ink: #f3ebff;
+}
+.px-bubble.whisper {
+  --bubble-bg: #2b2440;
+  --bubble-edge: #0b0813;
+  --bubble-ink: #e2d4ff;
+  --bubble-name-bg: #6a58a0;
+  --bubble-name-ink: #ffffff;
+  font-style: italic;
 }
 @keyframes pxBubbleIn {
   from { opacity: 0; margin-bottom: -4px; }
   to { opacity: 1; margin-bottom: 0; }
 }
 
+/* 检定骰子卡：双层像素边 */
 .px-dice {
   position: absolute;
   left: 50%;
-  top: 30px;
+  top: 34px;
   transform: translateX(-50%);
   z-index: 4;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 6px;
-  background: rgba(8, 12, 18, 0.9);
-  border: 1px solid #4a5b70;
+  border: 3px solid #080c11;
+  border-radius: 2px;
+  background: #1f2b39;
+  box-shadow: 0 0 0 2px #4d6b8a, 3px 3px 0 rgba(0, 0, 0, 0.55);
   color: #ffe6a8;
   font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
-  animation: pxPop 160ms ease-out;
+  animation: pxPop 180ms steps(3);
 }
-.px-dice.ok b { color: #6fe08a; }
-.px-dice.fail b { color: #ff7b6e; }
-.px-dice-label { color: var(--muted); font-size: 11px; margin-right: 2px; }
+.px-dice.ok b { color: #7df09a; }
+.px-dice.fail b { color: #ff8579; }
+.px-dice-label { color: #9fb2c4; font-size: 11px; margin-right: 2px; }
 .px-die {
   display: inline-block;
   min-width: 18px;
   text-align: center;
   padding: 0 3px;
-  border-radius: 3px;
-  background: #efe6cf;
-  color: #23262b;
-  font-weight: 700;
-  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+  border: 2px solid #16110a;
+  border-radius: 2px;
+  background: #f2e6c8;
+  color: #1d2129;
+  font-weight: 800;
+  box-shadow: inset -2px -2px 0 #c9b791;
 }
-.px-dice-math { color: #cfe0ee; font-size: 11px; margin: 0 2px; }
+.px-dice-math { color: #d7e6f2; font-size: 11px; margin: 0 2px; }
 
 .px-float {
   position: absolute;
   bottom: 42%;
   transform: translateX(-50%);
   z-index: 4;
-  font-weight: 700;
-  font-size: 14px;
-  text-shadow: 1px 1px 0 #000;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
   pointer-events: none;
-  animation: pxFloat 860ms ease-out forwards;
+  animation: pxFloat 860ms steps(8) forwards;
 }
 .px-float.damage { color: #ff6b5e; }
-.px-float.heal { color: #6fe08a; }
+.px-float.heal { color: #7df09a; }
 @keyframes pxFloat {
   0% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; transform: translate(-50%, -24px); }
 }
 
+/* 横幅：像素牌匾 */
 .px-banner {
   position: absolute;
   left: 50%;
@@ -434,18 +473,26 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   z-index: 5;
   max-width: 86%;
   padding: 7px 16px;
-  border-radius: 6px;
-  background: rgba(12, 16, 22, 0.9);
-  border: 2px solid var(--accent);
+  border: 3px solid #0a0f15;
+  border-radius: 2px;
+  background: #16202b;
   color: var(--accent);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   line-height: 1.5;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
-  animation: pxPop 220ms ease-out;
+  box-shadow: 0 0 0 2px var(--accent), 4px 4px 0 rgba(0, 0, 0, 0.55);
+  animation: pxPop 220ms steps(3);
 }
-.px-banner.intervene { border-color: #ffd76a; color: #ffd76a; }
+.px-banner.intervene {
+  border-color: #0a0f15;
+  color: #ffd76a;
+  box-shadow: 0 0 0 2px #ffd76a, 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+.px-banner.end {
+  color: #8fe3ff;
+  box-shadow: 0 0 0 2px #8fe3ff, 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
 @keyframes pxPop {
   from { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
   to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
@@ -454,20 +501,21 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .px-ticker {
   position: absolute;
   left: 8px;
-  top: 28px;
+  top: 32px;
   z-index: 2;
   max-width: 70%;
   padding: 1px 8px;
-  border-left: 2px solid var(--accent-2);
-  border-radius: 0 4px 4px 0;
-  background: rgba(8, 12, 18, 0.78);
-  color: #cfe0ee;
+  border: 2px solid #16222f;
+  border-left: 3px solid var(--accent-2);
+  border-radius: 2px;
+  background: rgba(8, 13, 19, 0.88);
+  color: #d5e4f0;
   font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-  animation: pxBubbleIn 140ms ease-out;
+  animation: pxBubbleIn 140ms steps(3);
 }
 
 .px-bar {
@@ -475,7 +523,7 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-top: 1px solid var(--border);
+  border-top: 2px solid #26364a;
   background: var(--panel);
   font-size: 11px;
 }
@@ -483,8 +531,9 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .px-btn {
   padding: 2px 9px;
   font-size: 11px;
+  font-weight: 600;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 2px;
 }
 .px-btn:hover:not(:disabled) { border-color: var(--accent-2); }
