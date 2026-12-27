@@ -90,11 +90,11 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.4.1
-scripts/generate-latest-json.ps1 -Version 0.4.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.1"
+scripts/build-windows.ps1 -Version 0.4.2
+scripts/generate-latest-json.ps1 -Version 0.4.2 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.2"
 ```
 
-把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。
+把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。
 
 ## 常见故障
 

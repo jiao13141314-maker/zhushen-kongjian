@@ -501,3 +501,18 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 全量回归 | `cargo test --workspace` **97 passed / 0 failed**；`apps/desktop/src-tauri` `cargo check` **0 error / 0 warning** |
 | 版本与安装包 | 版本升至 **0.4.1**（`tauri.conf.json` / `Cargo.toml` / `Cargo.lock` / `package.json` / `UpdatePanel` 默认显示 / `build-windows.ps1` 默认参数）；`build-windows.ps1 -Version 0.4.1` 产出 `MainGodSpace_0.4.1_x64-setup.exe` + `.sig`，`generate-latest-json.ps1` 退出码 0 |
 | 规则保护 | `data/*` 零改动，W01/W02 数据与默认脚本不变；确定性回放仍通过（同 seed 两次哈希一致） |
+
+### 安装版可玩性修复：内置 data 资源与默认存档目录（2026-12-27，D-016）
+
+按用户要求「关键是能不能正常游玩」实测 v0.4.1 安装版并修复。
+
+| 项目 | 结果 |
+|---|---|
+| 问题复现（0.4.1 安装版） | 窗口可启动，点「启动」只建空 `.mgs_save`，三栏空白：安装目录没有 `data/`，`load_data_dir` 失败 |
+| 修复 1 | `tauri.conf.json` 增加 `bundle.resources` 把 `data/` 打入 NSIS 安装包；静默安装后 `%LOCALAPPDATA%\MainGodSpace\data\constants.json` 等齐全 |
+| 修复 2 | 默认存档目录改为 `%APPDATA%/MainGodSpace/save`（前端留空走后端 `default_save_dir()`） |
+| 实测可玩 | 安装 0.4.2 → 点「启动」→ 世界「封锁的旧站」、3 名轮回者（沈九/大宝/阿岚）、世界直播流自动推进至第 4/12 回合 `world_end`、存档 38、金库 1330（S 级 +330）、档案 `slot_A.json / slot_B.json / manifest.json / events.jsonl / review.jsonl` 落盘 |
+| 局间交互 | 「永久成长」面板打开正常；提交升级指令获 Engine 裁定：空间 2 级、金库 1330→730、存档 38 |
+| 重启恢复 | 结束进程重开 → 勾选「从双槽存档恢复」→ 启动 → 回到 4/12 world_end、存档 38、金库 730 |
+| 构建与回归 | `cargo test --workspace --offline` 97 passed / 0 failed；桌面端 `cargo check` 0 error；`build-windows.ps1 -Version 0.4.2` 退出码 0，产出 `MainGodSpace_0.4.2_x64-setup.exe`（3,619,948 B）+ `.sig` |
+

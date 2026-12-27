@@ -172,6 +172,23 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：`cargo test --workspace` **97 passed / 0 failed**；`apps/desktop/src-tauri` `cargo check` **0 error**；`scripts/build-windows.ps1 -Version 0.4.1` 退出码 0 并产出 `MainGodSpace_0.4.1_x64-setup.exe` + `.sig`；`scripts/generate-latest-json.ps1 -Version 0.4.1` 退出码 0；本机静默安装 0.4.1 后启动存活。
 - **版本锁与规则保护**：`data/*`（`constants.json` / `rules.json` / `worlds` / `prompts` / `progression.json`）零改动；W01/W02 数据与默认脚本不变；确定性测试仍为「同 seed 两次日志哈希一致」的相对断言，事件日志哈希因 `ProgressCounterUpdated` 新增 payload 字段而变化，但可复现。
 
+## D-016 安装包内置 data 资源与默认存档目录（V0.4.2 可玩性修复）
+
+- **日期**：2026-12-27
+- **状态**：已实施并在 Windows 11 实机验证
+- **触发**：用户反馈「数值之后慢慢改没关系，关键是能不能正常游玩」。实测 v0.4.0 / v0.4.1 安装版启动窗口正常，但点「启动」后只创建空存档目录，三栏空白，无法进入世界。
+- **根因**：`apps/desktop/src-tauri/tauri.conf.json` 的 `bundle` 未配置 `resources`，安装目录（`%LOCALAPPDATA%\MainGodSpace`）只有 `maingodspace-desktop.exe` 与 `uninstall.exe`，没有 `data/`；`SessionState::data_dir()` 只在 `MGS_DATA_DIR`、`cwd/data`、exe 旁 `data` 查找，找不到数据目录，`load_data_dir` 失败，引擎开局线程直接报错退出（错误只写入 `last_error`，界面提示不明显，表现为三栏全空）。
+- **修复**：
+  1. `tauri.conf.json` 增加 `bundle.resources = { "../../../data/": "data/" }`，把仓库 `data/`（constants/rules/worlds/characters/items/skills/talents/prompts/progression/schema）作为安装资源打进 NSIS 安装包，安装后在 exe 旁生成 `data/`。
+  2. 桌面会话默认存档目录改为 `%APPDATA%/MainGodSpace/save`：`StartOptions.save_dir` 为空时后端调用 `default_save_dir()`；前端默认 `saveDir` 置空并给出 placeholder，不再依赖相对 cwd 的 `./.mgs_save`（避免从只读目录启动时创建存档失败）。
+- **实测证据（Windows 11，0.4.2 安装包 `MainGodSpace_0.4.2_x64-setup.exe` 3,619,948 B）**：
+  - 静默安装后 `%LOCALAPPDATA%\MainGodSpace\data\constants.json` 等全套数据存在。
+  - 启动 → 点「启动」→ 默认存档目录 `%APPDATA%\MainGodSpace\save` 生成 `slot_A.json / slot_B.json / manifest.json / events.jsonl / review.jsonl`；界面显示世界「封锁的旧站」、3 名轮回者（沈九/大宝/阿岚）、世界直播流，并自动推进至第 4/12 回合 `world_end`、存档 38、金库 1330（S 级结算 +330 已入账）。
+  - 点「永久成长」→「提交升级指令（由 Engine 裁定）」成功：空间 2 级、金库 1330 扣 600 后为 730、存档 38。
+  - 结束进程重启 → 勾选「从双槽存档恢复」→ 启动 → 恢复到同一终局状态（4/12 world_end、存档 38、金库 730）。
+- **改动文件**：`apps/desktop/src-tauri/tauri.conf.json`（resources + 版本 0.4.2）、`apps/desktop/src-tauri/src/session.rs`（`default_save_dir` 与 `start` 分支）、`apps/desktop/src/App.tsx`（默认存档目录留空 + placeholder）、版本号文件（`Cargo.toml` / `Cargo.lock` / `package.json` / `UpdatePanel.tsx` / `scripts/build-windows.ps1` 默认参数）、文档。
+- **版本锁与规则保护**：`data/*` 零改动；未改引擎规则与事件；v0.4.1 的结算口径（D-015）原样带入本版。
+
 
 ## 待登记项
 
