@@ -26,7 +26,7 @@ export function App() {
   const [started, setStarted] = useState(false);
   const [seed, setSeed] = useState("5");
   const [worldId, setWorldId] = useState("W01");
-  const [saveDir, setSaveDir] = useState("./.mgs_save");
+  const [saveDir, setSaveDir] = useState("");
   const [resume, setResume] = useState(false);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -239,7 +239,11 @@ export function App() {
             )}
             <label>
               存档目录
-              <input value={saveDir} onChange={(e) => setSaveDir(e.target.value)} />
+              <input
+                value={saveDir}
+                placeholder="留空 = 默认目录 %APPDATA%/MainGodSpace/save"
+                onChange={(e) => setSaveDir(e.target.value)}
+              />
             </label>
             <label className="check">
               <input

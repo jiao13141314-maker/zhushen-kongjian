@@ -41,6 +41,16 @@ pub struct SubmitOutcome {
     pub message: String,
 }
 
+/// 默认存档目录：%APPDATA%/MainGodSpace/save；取不到 APPDATA 时退回相对路径。
+fn default_save_dir() -> PathBuf {
+    match std::env::var("APPDATA") {
+        Ok(appdata) if !appdata.trim().is_empty() => {
+            PathBuf::from(appdata).join("MainGodSpace").join("save")
+        }
+        _ => PathBuf::from(".mgs_save"),
+    }
+}
+
 #[derive(Default)]
 pub struct SessionInner {
     pub running: bool,
@@ -79,7 +89,12 @@ impl SessionState {
     }
 
     pub fn start(&self, options: StartOptions) -> Result<(), String> {
-        let save_dir = PathBuf::from(&options.save_dir);
+        // 默认存档放到 %APPDATA%/MainGodSpace/save，避免相对 cwd 落到只读目录。
+        let save_dir = if options.save_dir.trim().is_empty() {
+            default_save_dir()
+        } else {
+            PathBuf::from(&options.save_dir)
+        };
         std::fs::create_dir_all(&save_dir)
             .map_err(|e| format!("创建存档目录失败：{}", e))?;
         let world_id = match options.world_id.clone() {
