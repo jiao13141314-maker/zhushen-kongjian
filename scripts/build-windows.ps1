@@ -39,7 +39,11 @@ if (-not (Test-Path "node_modules")) {
 if ($LASTEXITCODE -ne 0) { Write-Error "前端构建失败"; exit $LASTEXITCODE }
 
 # 4. Tauri 原生打包（tauri.conf.json 已开启 bundle.createUpdaterArtifacts）
-& npm run tauri build
+# Tauri 2 的 Windows 更新产物是 NSIS 安装包本身（MainGodSpace_<版本>_x64-setup.exe + 同名 .sig），不再有 .zip。
+# 只打 nsis：同一轮里同时打 msi 与 nsis 时，exe 里的 __TAURI_BUNDLE_TYPE 标记只够打一次补丁，后打的包会带错类型，自动更新会认错安装方式。
+# 用空的管道 stdin 运行：tauri 在交互终端里会弹 Password: 提示（无口令私钥直接回车即可），这里直接按无口令处理，避免脚本卡在提示上。
+# 直接调本地 tauri.cmd：经 npm run 传 --bundles 会被 npm 吃掉参数（实测只剩 build nsis）。
+$null | & (Join-Path $desktop "node_modules\.bin\tauri.cmd") build --bundles nsis
 if ($LASTEXITCODE -ne 0) { Write-Error "Tauri Windows 打包失败"; exit $LASTEXITCODE }
 
 # 5. 检查更新签名产物
@@ -51,5 +55,5 @@ if ($sigFiles.Count -eq 0) {
 }
 Write-Host "打包完成，生成 $($sigFiles.Count) 个 .sig 签名文件。"
 Write-Host "下一步：scripts/generate-latest-json.ps1 -Version $Version -BundleUrl <发行版下载 URL> 生成 latest.json，"
-Write-Host "        并把 latest.json 与 .zip/.sig 一起上传到 GitHub Releases。"
+Write-Host "        并把 latest.json 与 nsis\*_x64-setup.exe、*_x64-setup.exe.sig 一起上传到 GitHub Releases。"
 exit 0

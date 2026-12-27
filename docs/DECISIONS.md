@@ -142,6 +142,21 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **0 非法动作与绝对底线**：W02 默认 fixture 在 seed 5 下第 7 回合 `world_cleared`、0 `rejected_actions`、目标 `O01/O02` 均完成；R03 的 `R03-B01`（`forbidden_sign=true` 禁入 `enter_forbidden_area`）在 W02 中同样由 `validate_boundary` 强校验，并以单测覆盖。
 - **版本锁与规则保护**：`data/constants.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 未改；W01 数据与默认脚本未改，P1–P11 全部断网测试无损；D-011 登记的「结算收入未接入」仍待用户决策，本轮未擅自接入。
 
+## D-014 Windows 实机打包与发布链路修复（V0.4 首发）
+
+- **日期**：2026-12-27
+- **状态**：已实施；Windows 11 实机装齐 Rust 1.101（MSVC）+ VS Build Tools 2022 后，`build-windows.ps1` → NSIS 安装包 → 静默安装 → 启动 → `generate-latest-json.ps1` 全链路实测通过
+- **触发**：用户要求「打出可下载安装的 Windows 安装包」，并规定每次只推一个小版本、推送前先列改动清单。
+- **实机暴露并修复的缺陷**：
+  1. **全部 `.ps1` 无 UTF-8 BOM**：Windows 自带 5.1 按 ANSI 读带中文的脚本，`build-windows.ps1` 直接语法报错（`意外的标记")"`）。为 `scripts/*.ps1` 共 9 个文件补 UTF-8 BOM，逐个用解析器校验 0 错误；`.cmd` 包装无中文无需改。
+  2. **Tauri 2 的 Windows 更新产物不是 `.zip`**：实际产物为 `bundle\nsis\MainGodSpace_<版本>_x64-setup.exe` 与同名 `.sig`（签名 trusted comment 含 `file:` 与 `version:`）。`generate-latest-json.ps1` 原先只扫 `*.zip` 会报「未找到带有效 .sig 的更新包」；改为优先扫描 `*-setup.exe` + `.sig`（保留 `.zip` 兼容），实测生成 `windows-x86_64` 条目，URL 指向 `releases/download/v0.4.0/...setup.exe`，signature 为完整 `.sig` 文本。
+  3. **MSI 与 NSIS 同一轮打包时后一个包会带错 `__TAURI_BUNDLE_TYPE`**：首轮 `tauri build`（`targets: all`）先 patched 为 MSI，再给 NSIS 打包时警告 `__TAURI_BUNDLE_TYPE variable not found`，装出来的程序更新时会认错安装方式。`build-windows.ps1` 改为只打 `--bundles nsis`；实测干净重建后目标 exe 标记为 UNK，打包后安装目录内 exe 标记为 `__TAURI_BUNDLE_TYPE_VAR_NSS`，无警告。
+  4. **npm 传参吞 `--bundles`**：`npm run tauri -- build --bundles nsis` 实际执行成 `tauri build nsis`，cargo 报 `unexpected argument 'nsis'`。脚本改为直接调用 `apps/desktop/node_modules/.bin/tauri.cmd build --bundles nsis`。
+  5. **交互终端下 tauri 弹 `Password:` 卡住脚本**：tauri-cli 见 stdin 是终端就提示输入私钥口令（无口令需回车）。脚本以空的管道 stdin 运行 `tauri.cmd`，使其走「no password provided, assume empty」分支，非交互完成签名。
+- **工具缓存**：Tauri 的 NSIS 3.13 / `nsis_tauri_utils 0.6.1` / WiX 3.14.1 缓存在 `%LOCALAPPDATA%\tauri`；本机直连 GitHub Releases 下载仅 ~1 KB/s，改由镜像站取回并按源码常量校验 SHA1/SHA256 与 dll 哈希后解压入缓存（缓存不入库）。
+- **实测证据**：`build-windows.ps1` 退出码 0，`MainGodSpace_0.4.0_x64-setup.exe`（3.45 MiB）+ `.sig` 生成；`MainGodSpace_0.4.0_x64-setup.exe /S` 静默安装到 `%LOCALAPPDATA%\MainGodSpace`，文件齐全；启动后进程存活、窗口标题「主神空间」。`generate-latest-json.ps1` 退出码 0，`latest.json` 字段与 URL 核对无误。
+- **版本锁与规则保护**：本轮只动 `scripts/` 与文档，`data/*`、提示词、`constants.json` 与全部业务规则零改动；95 个断网测试与 W01/W02 日志哈希不受影响（未改 Rust 代码）。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

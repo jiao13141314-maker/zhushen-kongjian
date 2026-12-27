@@ -16,17 +16,23 @@ if (-not (Test-Path $searchDir)) {
 $BundleUrl = $BundleUrl.TrimEnd('/')
 $platforms = @{}
 
-foreach ($zip in @(Get-ChildItem -Path $searchDir -Filter "*.zip" -Recurse)) {
-    $sigPath = "$($zip.FullName).sig"
+# Tauri 2 的 Windows 更新产物是 NSIS 安装包本身：*_x64-setup.exe + 同名 .sig（不再生成 .zip）。
+# 仍兼容 v1 风格的 .zip + .sig；同一平台只收录一个，NSIS .exe 优先。
+$candidates = @()
+$candidates += @(Get-ChildItem -Path $searchDir -Filter "*-setup.exe" -Recurse | Where-Object { $_.Name -notmatch "\.sig$" })
+$candidates += @(Get-ChildItem -Path $searchDir -Filter "*.zip" -Recurse)
+
+foreach ($artifact in $candidates) {
+    $sigPath = "$($artifact.FullName).sig"
     if (-not (Test-Path $sigPath)) {
-        Write-Warning "跳过未签名产物：$($zip.FullName)（缺少 .sig）"
+        Write-Warning "跳过未签名产物：$($artifact.FullName)（缺少 .sig）"
         continue
     }
-    $name = $zip.Name
+    $name = $artifact.Name
     $arch = if ($name -match "aarch64|arm64") { "aarch64" } elseif ($name -match "x86_64|x64") { "x86_64" } else { "" }
     if ([string]::IsNullOrEmpty($arch)) { Write-Warning "无法识别架构：$name"; continue }
     $key = ""
-    if ($name -match "msi|nsis|windows") { $key = "windows-$arch" }
+    if ($name -match "msi|nsis|windows|setup\.exe$") { $key = "windows-$arch" }
     elseif ($name -match "dmg|macos|app") { $key = "macos-$arch" }
     elseif ($name -match "AppImage|deb|rpm|linux") { $key = "linux-$arch" }
     if ([string]::IsNullOrEmpty($key)) { Write-Warning "无法识别平台：$name"; continue }
@@ -55,5 +61,5 @@ $outPath = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $
 $json = $manifest | ConvertTo-Json -Depth 6
 [System.IO.File]::WriteAllText($outPath, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "已生成发布清单：$outPath"
-Write-Host "请核对 URL 后，将 latest.json 与 .zip + .sig 一并上传到 GitHub Releases。"
+Write-Host "请核对 URL 后，将 latest.json 与该安装包及其 .sig 一并上传到 GitHub Releases。"
 exit 0
