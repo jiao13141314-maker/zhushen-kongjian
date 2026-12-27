@@ -1,4 +1,4 @@
-# Engine 终端独立跑完一局（验收 2；规格 2.5 / 14.1.1）
+﻿# Engine 终端独立跑完一局（验收 2；规格 2.5 / 14.1.1）
 # 用法：scripts/run-engine.ps1 --provider fixture [--world W01] [--seed 42] [--out logs/run.jsonl] [--strict] [--save-dir <dir>] [--resume]
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)

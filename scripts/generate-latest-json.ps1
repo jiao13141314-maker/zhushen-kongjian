@@ -1,4 +1,4 @@
-# 从 Tauri 打包产物生成 updater 发布清单 latest.json（签名文件 .sig 不可省略）
+﻿# 从 Tauri 打包产物生成 updater 发布清单 latest.json（签名文件 .sig 不可省略）
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$BundleUrl,

@@ -1,4 +1,4 @@
-# 重录 fixture（规格 6.5）：按过期清单重录并覆盖 recordings，会产生 API 费用，需显式确认
+﻿# 重录 fixture（规格 6.5）：按过期清单重录并覆盖 recordings，会产生 API 费用，需显式确认
 param(
     [string]$Mode = "",
     [string]$Confirm = "",

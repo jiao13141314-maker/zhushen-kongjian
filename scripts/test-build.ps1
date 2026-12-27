@@ -1,4 +1,4 @@
-# P1 骨架：workspace 编译检查；Windows EXE 打包验证在 P7 的 Windows 环境执行
+﻿# P1 骨架：workspace 编译检查；Windows EXE 打包验证在 P7 的 Windows 环境执行
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 cargo check --workspace --offline
