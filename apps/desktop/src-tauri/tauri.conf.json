@@ -34,7 +34,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU1QjU1OTRFQTEyMUMyQTUKUldTbHdpR2hUbG0xVlVZS040dFlNMUlUSzJnWTFmNGdpUk1KbzhlT2tnVVZJZDFXeDZvMDdNcXkK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhCQ0NFMTA0OEJBNDk2MjcKUldRbmxxU0xCT0hNaTRlSDE5SEljdTlsK0RqQlBFZ0hRMTZxSHEza3NrZUhVL25XeDRzSUwxcnkK",
       "endpoints": [
         "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/latest/download/latest.json"
       ],
