@@ -229,6 +229,25 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **已知限制**：气泡/名牌仍用系统字体（未引入像素中文字体，避免包体骤增）；战斗仍以检定骰子 + 冲击特效呈现（数据无攻击扣血动作）。
 
 
+## D-019 战术格盘地图与战斗信息层（V0.5.0，2026-12-28）
+
+- **状态**：已实施；前端 type-check/build 与离线渲染通过。Windows 安装包未在本轮重打/签名。
+- **触发**：用户反馈「代码还有 UI，战斗的什么都是还要加强，最重要的就是战斗，本来想的是像素小人 + 气泡框对话 + 地图战斗的，但是做成了现在这样」，并要求广泛搜索类似参考。
+- **调研与取舍**：
+  - [Darkest Dungeon 的站位式回合战斗](https://www.rockpapershotgun.com/how-darkest-dungeon-found-new-horror-through-its-turn-based-combat#1)：站位、先后手本身就是可读的策略信息，所以把「先攻序」和站位牌面从文字流里提到地图上。
+  - [Into the Breach 的可见意图设计](https://www.seeles.ai/resources/blogs/zh/how-to-build-visible-enemy-intentions-for-an-original-game-inspired-by-into-the-breach-with-ai#1)：行动前用高亮格、连线、图标而不是只靠颜色表达「将发生什么」；本轮用手绘目标线、目标格和危害格，颜色之外同时提供文字与形状。
+  - [Slay the Spire 的敌方意图/状态/资源同屏研究](https://openresearch-repository.anu.edu.au/bitstreams/2dbb331f-bab7-4936-92e3-25312ba82d31/download#10)：战斗读数要分层但同屏；地图上方放最近检定条，下方放先攻序，不把数值混入对白。
+  - [SKYCity AI Tiny World](https://github.com/TianyaSKY/SKYCity) 等像素 AI 小镇：俯视像素场景 + 人物气泡 + 侧栏观察面板；沿用已上线的粗描边气泡，不重做文字系统。
+- **实现（只读前端投影，不改 Engine / data / 事件 / 存档）**：
+  1. 新增 `apps/desktop/src/components/TacticalBoard.tsx`：320×128 像素画布，22×9 格俯视战场。六个场景各有地板纹理、外墙、照明墙角、家具/货架/病床/配电箱等程序化道具；按 `data/worlds` 的 hazards 标出 `湿滑地面 / 落物风险 / 低温结霜` 危害格。
+  2. 顶部「世界地图」列出 3 个房间的链路、已探索/未探索状态、当前房间与在场角色色点；地图与角色位置只从 `UiView.scene_id / characters / events` 推算。
+  3. 复用 `PixelStage` 的 22×30 像素小人与血条并放到格盘上；最近一次公开 `CheckResolved` 以目标线连到当前场景 POI，检定条显示骰面、修正、总值/目标、成功失败；目标不可见时只显示当前场景的 POI，不造隐藏信息。
+  4. 最近一条公开 `CommunicationSent` 或 `ActionSubmitted` 用原气泡（发言/行动配色）贴到对应角色头顶；原 `PixelStage` 保留为「剧情回放」tab，可切回逐幕后播。
+  5. 先攻序按已公开规则 `2 × 体魄 + 观察` 推算并标注「规则推算」；不改变 Engine 的冲突排序或回合流程。阶段名统一为中文（`format.ts::phaseLabel`）。
+  6. 版本号升至 `0.5.0`（package / tauri.conf / desktop Cargo+Llock / build 脚本 / UpdatePanel fallback）；`App` 顶栏改为 `V0.5 · 战术地图`。
+- **明确未做**：没有新增敌人、攻击动作、伤害数值或新的战斗规则；W01/W02 的 `data/*` 原样保留，当前「战斗」仍是既有检定 + 可选的 DamageApplied/CharacterDied 事件。先攻序是表现层推算，不是 Engine 新裁定；没有把演示性地图当作实际存档状态。
+- **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。把三名角色 + 9 条 UiView mock 事件注入构建后的前端，在 Edge headless (Playwright) 截图核对：默认战场地图显示三房链路、当前 B 房间、三名像素小人、目标线/检定条、先攻序、库房门 POI 与湿滑地面危害格；切回「剧情回放」正常。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

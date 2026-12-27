@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { phaseLabel } from "../format";
 import type { EventEntry, UiView } from "../types";
 import { PixelStage } from "./PixelStage";
+import { TacticalBoard } from "./TacticalBoard";
 
 interface Props {
   view: UiView | null;
@@ -58,6 +60,7 @@ function describe(event: EventEntry): string {
 
 export function LiveStream({ view }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [stageMode, setStageMode] = useState<"tactical" | "cinematic">("tactical");
   const toggle = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -78,14 +81,35 @@ export function LiveStream({ view }: Props) {
         <h2>世界直播流</h2>
         {view && (
           <span className="badge">
-            第 {view.round}/{view.max_rounds} 回合 · {view.phase}
+            第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
           </span>
         )}
       </div>
 
       {view ? (
         <>
-          <PixelStage view={view} />
+          <div className="stage-switch" role="tablist" aria-label="直播视图">
+            <button
+              role="tab"
+              aria-selected={stageMode === "tactical"}
+              className={`stage-tab ${stageMode === "tactical" ? "active" : ""}`}
+              onClick={() => setStageMode("tactical")}
+            >
+              战场地图
+            </button>
+            <button
+              role="tab"
+              aria-selected={stageMode === "cinematic"}
+              className={`stage-tab ${stageMode === "cinematic" ? "active" : ""}`}
+              onClick={() => setStageMode("cinematic")}
+            >
+              剧情回放
+            </button>
+            <span className="stage-switch-note">
+              像素轮回者 · 气泡对话 · 格子战场 · 规则判定
+            </span>
+          </div>
+          {stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
           <section className="scene-card">
             <div className="scene-title">
               {view.world_name} · {view.scene_name}

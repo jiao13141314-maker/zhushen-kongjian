@@ -14,6 +14,21 @@ function text(value: unknown): string {
   return JSON.stringify(value);
 }
 
+const PHASE_LABELS: Record<string, string> = {
+  broadcast: "世界广播",
+  communication: "公开通讯",
+  private_reply: "私聊回应",
+  action: "行动提交",
+  resolve: "行动裁定",
+  awaiting_intervention: "等待主神",
+  round_end: "回合结束",
+  world_end: "世界结算",
+};
+
+export function phaseLabel(phase: string): string {
+  return PHASE_LABELS[phase] ?? phase;
+}
+
 export function formatBoundaries(value: unknown): string {
   if (!Array.isArray(value) || value.length === 0) return "—";
   return value.map((item) => {

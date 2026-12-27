@@ -20,7 +20,7 @@ const SCENE_KINDS: Record<string, SceneKind> = {
   S13: "pharmacy",
 };
 
-function sceneKind(sceneId: string): SceneKind {
+export function sceneKind(sceneId: string): SceneKind {
   const known = SCENE_KINDS[sceneId];
   if (known) return known;
   const last = sceneId.slice(-1);
@@ -65,7 +65,7 @@ const SPRITE_ROWS = [
   "....oooooooooooooo....",
 ];
 
-interface Palette {
+export interface Palette {
   o: string;
   h: string;
   H: string;
@@ -115,13 +115,13 @@ const PALETTES: Palette[] = [
   },
 ];
 const CHAR_PALETTE: Record<string, number> = { R01: 0, R02: 1, R03: 2 };
-const DEAD_PALETTE: Palette = {
+export const DEAD_PALETTE: Palette = {
   o: "#0e1013", h: "#3b3f45", H: "#4f545b", s: "#9aa0a6", S: "#82888e",
   e: "#16191d", w: "#c9ced3", r: "#7d8388", c: "#565b63", C: "#646a73",
   d: "#3f4349", P: "#3a3d42", B: "#22252a", k: "#2f3338",
 };
 
-function paletteFor(id: string, order: number): Palette {
+export function paletteFor(id: string, order: number): Palette {
   const fixed = CHAR_PALETTE[id];
   if (fixed !== undefined) return PALETTES[fixed];
   return PALETTES[3 + (Math.abs(order) % 2)];
@@ -129,7 +129,7 @@ function paletteFor(id: string, order: number): Palette {
 
 const spriteCache = new Map<string, HTMLCanvasElement>();
 
-function getSprite(palette: Palette, white = false): HTMLCanvasElement {
+export function getSprite(palette: Palette, white = false): HTMLCanvasElement {
   const key = white ? "white" : palette.c;
   const hit = spriteCache.get(key);
   if (hit) return hit;

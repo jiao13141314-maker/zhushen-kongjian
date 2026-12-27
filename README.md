@@ -4,6 +4,10 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 > 当前进度：**P8（永久成长与多周目）已完成，并接入两个可玩世界与模拟游玩回归剧本（D-012）**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **95 个断网测试**。可玩世界为 `W01 封锁的旧站` 与 `W02 断线的诊疗舱`（2 级解锁），模拟游玩剧本已入库为可复跑回归工具；Linux 下 Tauri 原生壳编译、AppImage 签名打包与 updater「检查→下载→验签→安装→重启」全链路已实测通过（D-010），真实桌面窗口的多周目与 UI 显示缺陷也已修复并复测（D-011）；Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 启动与 PowerShell 实跑仍为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009 / D-010 / D-011 / D-012）。
 
+> **v0.5.0（D-019）· 战术格盘地图**：中栏默认「战场地图」——三房世界链路、22×9 俯视格子、像素轮回者与血条、最近检定目标线/骰子条、POI 目标格、data hazards 危害格、先攻序 `2×体魄+观察`（规则推算）、发言/行动气泡。可切回「剧情回放」保留原逐幕玩法。它仍是 UiView 的只读投影，Engine、`data/*`、事件与存档零改动。
+
+![v0.5.0 战术地图预览（离线 UiView 样本截图）](docs/assets/v0.5-tactical-map.png)
+
 ## 目录结构
 
 ```text
@@ -90,8 +94,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.4.4
-scripts/generate-latest-json.ps1 -Version 0.4.4 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.4"
+scripts/build-windows.ps1 -Version 0.5.0
+scripts/generate-latest-json.ps1 -Version 0.5.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.5.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

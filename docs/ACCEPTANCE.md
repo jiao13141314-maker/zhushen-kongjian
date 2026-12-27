@@ -543,3 +543,16 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 实机验证（0.4.4） | 安装→恢复存档→库房舞台正常（两人 + 名牌 + 血条）；重播抓帧见大厅白气泡「先勘查大厅平面图」、淡紫行动气泡「我穿过铁门前往走廊」「我守住走廊」「我取走对讲机」、帧 25 起切到走廊 S02 且仅显示在场两人；HUD 第 1/12→2/12 回合、底栏 3/25→11/25 |
 | 构建与回归 | `cargo test --workspace --offline` 97 passed / 0 failed；前端 `tsc --noEmit && vite build` 47 modules；`build-windows.ps1 -Version 0.4.4` 退出码 0；安装包 3,628,900 B sha256 `896296b9…`；`latest-0.4.4.json` 签名与 `.sig` 一致 |
 
+### 战术格盘地图与战斗信息层（2026-12-28，D-019，v0.5.0）
+
+按用户反馈「像素小人 + 气泡框对话 + 地图战斗」补齐表现层，不改 Engine / data / 事件 / 存档。
+
+| 项目 | 结果 |
+|---|---|
+| 俯视格子战场 | `TacticalBoard.tsx` 320×128 画布、22×9 格；六个场景程序化地板、外墙、道具、灯光、危害格与 POI；像素小人复用原 22×30 sprite 与血条 |
+| 世界地图 | 顶部三房链路（旧站：大厅→走廊→库房；诊疗舱：前厅→病区→药库），显示当前/已探索/未探索与角色色点 |
+| 战斗读数 | 最近一次公开 `CheckResolved` → 目标引导线 + 骰子条（骰面/修正/总值/目标/成功失败）；先攻序 `2×体魄+观察` 标注「规则推算」；场景 hazards 标成警示格并写名称 |
+| 对话气泡 | 最近公开 `CommunicationSent` 或 `ActionSubmitted` 贴角色头顶（发言/行动配色）；原「剧情回放」tab 保留所有旧舞台与逐幕气泡 |
+| 界面文案 | 阶段名中文（`phaseLabel`），顶栏 `V0.5 · 战术地图`；版本号 0.5.0 |
+| 验证 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright/Edge 注入 3 角色 + 9 条 mock UiView 事件验证默认地图、目标线、检定条、先攻序与切回剧情回放 |
+| 范围边界 | 未改 `data/*`/引擎/事件/存档；没有新增敌人、攻击动作或伤害规则。当前战斗仍以既有检定事件为事实来源；Windows 安装包本轮未重打 |

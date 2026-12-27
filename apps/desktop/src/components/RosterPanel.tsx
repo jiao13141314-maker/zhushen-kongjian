@@ -1,4 +1,4 @@
-import { formatBoundaries, formatEquipment } from "../format";
+import { formatBoundaries, formatEquipment, phaseLabel } from "../format";
 import type { CharacterView, UiView } from "../types";
 
 interface Props {
@@ -48,7 +48,7 @@ export function RosterPanel({ view, selectedId, onSelect }: Props) {
               {view.world_id} · {view.scene_name}（{view.scene_id}）
             </div>
             <div className="muted">
-              第 {view.round} / {view.max_rounds} 回合 · 阶段：{view.phase}
+          第 {view.round} / {view.max_rounds} 回合 · 阶段：{phaseLabel(view.phase)}
             </div>
             <div className="muted">存档序列：{view.save_seq}</div>
             <div className="muted">世界列表：{view.world_name}（当前唯一世界）</div>

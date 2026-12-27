@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, isTauri } from "./api";
 import { parseFreeCommand } from "./commandParser";
+import { phaseLabel } from "./format";
 import { DeathOverrideModal } from "./components/DeathOverrideModal";
 import { GrowthPanel } from "./components/GrowthPanel";
 import { InterventionPanel } from "./components/InterventionPanel";
@@ -169,14 +170,14 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.4 · P8</span>
+          <span className="muted">V0.5 · 战术地图</span>
         </div>
         <div className="topbar-info">
           {view ? (
             <>
               <span>{view.world_name}</span>
               <span className="muted">
-                第 {view.round}/{view.max_rounds} 回合 · {view.phase}
+                第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
               </span>
               <span className="muted">存档 {view.save_seq}</span>
             </>
