@@ -67,6 +67,7 @@ pub fn prompt_death_if_needed(
         if let Some(c) = state.character_mut(character_id) {
             c.alive = false;
         }
+        state.deaths_this_world = state.deaths_this_world.saturating_add(1);
         events.push("CharacterDied", Some(character_id), None,
             serde_json::json!({"cause": "damage", "death_override_quota_exhausted": true, "intervention_quota_exhausted": total_exhausted}),
             "public", "program", round, correlation_id, save_seq);
@@ -170,6 +171,7 @@ pub fn apply_intervention_decision(
                 c.status.hp = 0;
                 c.alive = false;
             }
+            state.deaths_this_world = state.deaths_this_world.saturating_add(1);
             events.push("InterventionDecided", Some(&decision.character_id), None,
                 serde_json::json!({
                     "decision_id": decision.decision_id,
@@ -200,6 +202,7 @@ pub fn apply_intervention_timeout(
         c.status.hp = 0;
         c.alive = false;
     }
+    state.deaths_this_world = state.deaths_this_world.saturating_add(1);
     let timeout_seconds = state.constants.intervention_clock.prompt_timeout_seconds;
     events.push("InterventionTimedOut", Some(character_id), None,
         serde_json::json!({"decision_id": decision_id, "character_id": character_id, "timeout_seconds": timeout_seconds}),

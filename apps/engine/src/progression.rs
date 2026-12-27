@@ -18,6 +18,7 @@ use serde_json::Value;
 use maingodspace_core::schema::load_data_dir;
 
 use crate::events::EventBuilder;
+use crate::player_intervention::apply_settlement_income;
 use crate::persistence::{
     data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs,
 };
@@ -493,6 +494,76 @@ pub fn apply_progression_command(
     }
 }
 
+/// 世界结算收入明细（D-015）：评级与奖金全部由程序事实与 `constants.settlement` 求出，AI 文本不参与。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SettlementIncome {
+    /// S / A / B / C；玩家中止世界时为 "none"（不发放）。
+    pub grade: String,
+    pub base: i32,
+    pub all_alive_bonus: i32,
+    pub zero_death_bonus: i32,
+    pub amount: i32,
+    pub all_objectives: bool,
+    pub all_alive: bool,
+    pub zero_death: bool,
+    pub summary: String,
+}
+
+/// 结算口径（D-015）：
+/// - 玩家中止（player_aborted）：不结算任何神力收入；
+/// - 通关（world_cleared）：S = 全部目标 + 全员存活 + 零死亡；A = 全部目标 + 全员存活（本局有死亡记录）；
+///   B = 通关且「全部目标」或「全员存活」至少满足其一；C = 其余通关情形；
+/// - 未通关（world_failed / all_dead / round_limit_reached）：保底 `failed_or_all_dead_grade`（C），无奖金；
+/// - 奖金仅在通关时发放：全员存活 +`all_alive_bonus`、零死亡 +`zero_death_bonus`。
+/// 全员存活 = 结算时所有角色均存活；零死亡 = 全员存活且本局未出现任何 CharacterDied（`deaths_this_world == 0`）；
+/// 全部目标 = 世界声明的全部目标均已完成。
+pub fn compute_settlement(state: &EngineState) -> SettlementIncome {
+    let rules = &state.constants.settlement;
+    let reason = state.world_ended.as_ref().map(|r| r.reason.as_str()).unwrap_or("");
+    let all_alive = !state.characters.is_empty() && state.characters.iter().all(|c| c.alive);
+    let zero_death = all_alive && state.deaths_this_world == 0;
+    let all_objectives = !state.world.objectives.is_empty()
+        && state.world.objectives.iter()
+            .all(|o| state.objectives_completed.iter().any(|c| c == &o.objective_id));
+    if reason == "player_aborted" {
+        return SettlementIncome {
+            grade: "none".into(), base: 0, all_alive_bonus: 0, zero_death_bonus: 0, amount: 0,
+            all_objectives, all_alive, zero_death,
+            summary: "玩家中止世界：本次不结算神力收入".into(),
+        };
+    }
+    let cleared = reason == "world_cleared";
+    let grade = if cleared {
+        if all_objectives && all_alive && zero_death { "S" }
+        else if all_objectives && all_alive { "A" }
+        else if all_objectives || all_alive { "B" }
+        else { "C" }
+        .to_string()
+    } else {
+        rules.failed_or_all_dead_grade.clone()
+    };
+    let base = rules.grade_rewards.get(&grade).copied().unwrap_or(0);
+    let all_alive_bonus = if cleared && all_alive { rules.all_alive_bonus } else { 0 };
+    let zero_death_bonus = if cleared && zero_death { rules.zero_death_bonus } else { 0 };
+    let amount = base + all_alive_bonus + zero_death_bonus;
+    let mut summary = if cleared {
+        format!("世界结算：{} 级 +{}", grade, base)
+    } else {
+        format!("世界结算：未通关，保底 {} 级 +{}", grade, base)
+    };
+    if all_alive_bonus > 0 {
+        summary.push_str(&format!(" · 全员存活 +{}", all_alive_bonus));
+    }
+    if zero_death_bonus > 0 {
+        summary.push_str(&format!(" · 零死亡 +{}", zero_death_bonus));
+    }
+    summary.push_str(&format!(" = {} 神力", amount));
+    SettlementIncome {
+        grade, base, all_alive_bonus, zero_death_bonus, amount,
+        all_objectives, all_alive, zero_death, summary,
+    }
+}
+
 /// 世界结算时更新进度计数器、生成死亡记忆体并判定成就；随存档原子落盘，不重复更新。
 pub fn apply_world_end_progression(
     state: &mut EngineState,
@@ -566,20 +637,47 @@ pub fn apply_world_end_progression(
         state.growth.world_tier += 1;
     }
 
+    // D-015 结算收入：每个世界只发放一次（settlement_paid 幂等）。
+    let settlement = if state.world_ended.is_some() {
+        Some(compute_settlement(state))
+    } else {
+        None
+    };
+    let paid = match &settlement {
+        Some(s) => apply_settlement_income(state, s.amount),
+        None => false,
+    };
+
     sync_achievements(state, events, corr);
+    let mut payload = serde_json::json!({
+        "reason": "world_end",
+        "world_end_reason": reason,
+        "zero_death": zero_death,
+        "counters": state.counters,
+        "achievements": state.growth.unlocked_achievements,
+        "space_level": state.growth.space_level,
+        "world_tier": state.growth.world_tier
+    });
+    if let Some(s) = &settlement {
+        payload["summary"] = serde_json::json!(s.summary);
+        payload["settlement_income"] = serde_json::json!(s.amount);
+        payload["settlement"] = serde_json::json!({
+            "grade": s.grade,
+            "base": s.base,
+            "all_alive_bonus": s.all_alive_bonus,
+            "zero_death_bonus": s.zero_death_bonus,
+            "amount": s.amount,
+            "paid": paid,
+            "all_objectives": s.all_objectives,
+            "all_alive": s.all_alive,
+            "zero_death": s.zero_death
+        });
+    }
     events.push(
         "ProgressCounterUpdated",
         Some("system"),
         None,
-        serde_json::json!({
-            "reason": "world_end",
-            "world_end_reason": reason,
-            "zero_death": zero_death,
-            "counters": state.counters,
-            "achievements": state.growth.unlocked_achievements,
-            "space_level": state.growth.space_level,
-            "world_tier": state.growth.world_tier
-        }),
+        payload,
         "public",
         "program",
         round,

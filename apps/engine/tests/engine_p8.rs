@@ -90,8 +90,9 @@ fn p8_acceptance_16_inheritance_changes_stats() {
     assert_eq!(state.inheritance_records[0].after_value, 4);
     assert!(state.memory_bodies[0].consumed);
     assert_eq!(state.counters.get("inheritance_applied").copied(), Some(1));
-    assert_eq!(state.treasury.vault_balance, 900);
-    assert_eq!(state.treasury.run_available, 600);
+    // 未完成任何目标且有人死亡 → D-015 通关 C 级 +50（无奖金），随后继承扣 100：1050-100=950 / 750-100=650。
+    assert_eq!(state.treasury.vault_balance, 950);
+    assert_eq!(state.treasury.run_available, 650);
 
     // 每角色最多继承 1 次，且记忆体已消耗。
     let again = apply_progression_command(
@@ -526,6 +527,135 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
     assert!(events.entries.iter().any(|e| e.event_type == "ProgressionCommandRejected"));
     assert!(events.entries.iter().any(|e| e.event_type == "CycleStarted"));
     let _ = fs::remove_dir_all(&save_dir);
+}
+
+
+/// D-015 结算收入：S/A/B/C 评级、全员存活与零死亡奖金、失败保底、中止不发与幂等。
+#[test]
+fn p8_settlement_grades_bonuses_and_idempotency_follow_program_facts() {
+    let settle = |reason: &str, objectives: &[&str], dead: bool, deaths: u32| {
+        let (mut state, mut events) = fresh_state();
+        state.objectives_completed = objectives.iter().map(|s| s.to_string()).collect();
+        if dead {
+            state.characters[0].alive = false;
+        }
+        state.deaths_this_world = deaths;
+        end_world(&mut state, &mut events, reason);
+        (state, events)
+    };
+    let payload = |events: &EventBuilder| -> serde_json::Value {
+        events.entries.iter()
+            .find(|e| e.event_type == "ProgressCounterUpdated"
+                && e.payload.get("reason").and_then(|v| v.as_str()) == Some("world_end"))
+            .expect("世界结束应写 ProgressCounterUpdated")
+            .payload["settlement"].clone()
+    };
+
+    // S：通关 + 全部目标 + 全员存活 + 零死亡 = 200 + 50 + 80 = 330。
+    let (s, ev) = settle("world_cleared", &["O01", "O02"], false, 0);
+    let p = payload(&ev);
+    assert_eq!(p["grade"], "S");
+    assert_eq!((p["base"].as_i64(), p["all_alive_bonus"].as_i64(), p["zero_death_bonus"].as_i64()), (Some(200), Some(50), Some(80)));
+    assert_eq!(p["amount"], 330);
+    assert_eq!(p["paid"], true);
+    assert_eq!(s.treasury.vault_balance, 1330);
+    assert_eq!(s.treasury.run_available, 1030);
+    assert!(s.settlement_paid);
+
+    // A：通关 + 全部目标 + 全员存活，但本局出现过死亡记录（已救回）= 150 + 50 = 200。
+    let (a, ev) = settle("world_cleared", &["O01", "O02"], false, 1);
+    let p = payload(&ev);
+    assert_eq!(p["grade"], "A");
+    assert_eq!(p["amount"], 200);
+    assert_eq!(p["zero_death_bonus"], 0);
+    assert_eq!(a.treasury.vault_balance, 1200);
+
+    // B：通关 + 只完成主目标 + 全员存活 + 零死亡 = 100 + 50 + 80 = 230。
+    let (b1, ev) = settle("world_cleared", &["O01"], false, 0);
+    assert_eq!(payload(&ev)["grade"], "B");
+    assert_eq!(b1.treasury.vault_balance, 1230);
+
+    // B：通关 + 全部目标但有人死亡 = 100，无任何奖金。
+    let (b2, ev) = settle("world_cleared", &["O01", "O02"], true, 1);
+    assert_eq!(payload(&ev)["grade"], "B");
+    assert_eq!(b2.treasury.vault_balance, 1100);
+
+    // C：通关但只完成主目标且有人死亡 = 50。
+    let (c, ev) = settle("world_cleared", &["O01"], true, 1);
+    assert_eq!(payload(&ev)["grade"], "C");
+    assert_eq!(c.treasury.vault_balance, 1050);
+
+    // 未通关：即使全员存活且零死亡也只发保底 C（50），不发任何奖金。
+    let (failed, ev) = settle("world_failed", &["O01", "O02"], false, 0);
+    let p = payload(&ev);
+    assert_eq!(p["grade"], "C");
+    assert_eq!(p["amount"], 50);
+    assert_eq!(p["all_alive"], true);
+    assert_eq!(p["zero_death"], true);
+    assert_eq!(p["all_alive_bonus"], 0);
+    assert_eq!(p["zero_death_bonus"], 0);
+    assert_eq!(failed.treasury.vault_balance, 1050);
+
+    let (limit, ev) = settle("round_limit_reached", &["O01", "O02"], false, 0);
+    assert_eq!(payload(&ev)["amount"], 50);
+    assert_eq!(limit.treasury.vault_balance, 1050);
+
+    // 中止世界：不结算任何神力收入，但仍标记 settlement_paid 防重复发放。
+    let (aborted, ev) = settle("player_aborted", &["O01", "O02"], false, 0);
+    let p = payload(&ev);
+    assert_eq!(p["grade"], "none");
+    assert_eq!(p["amount"], 0);
+    assert_eq!(p["paid"], true);
+    assert_eq!(aborted.treasury.vault_balance, 1000);
+    assert_eq!(aborted.treasury.run_available, 700);
+    assert!(aborted.settlement_paid);
+    assert!(ev.entries.iter().any(|e| e.event_type == "ProgressCounterUpdated"
+        && e.payload["summary"].as_str().is_some_and(|x| x.contains("中止"))));
+
+    // 幂等：同一事件日志重复调用直接去重；换事件日志再调也只记事件、不再发钱。
+    let (mut state, mut events) = settle("world_cleared", &["O01", "O02"], false, 0);
+    apply_world_end_progression(&mut state, &mut events, "p8-settlement-again");
+    assert_eq!(state.treasury.vault_balance, 1330);
+    assert_eq!(state.treasury.run_available, 1030);
+    let mut fresh_events = EventBuilder::default();
+    apply_world_end_progression(&mut state, &mut fresh_events, "p8-settlement-again-2");
+    assert_eq!(state.treasury.vault_balance, 1330, "settlement_paid 必须拦住重复发放");
+    assert_eq!(state.treasury.run_available, 1030);
+    let again = fresh_events.entries.iter()
+        .find(|e| e.event_type == "ProgressCounterUpdated").unwrap();
+    assert_eq!(again.payload["settlement"]["paid"], false);
+}
+
+/// D-015 端到端：默认 W01 seed 5 通关（全部目标、全员存活、零死亡）应按 S 级发放 330 神力。
+#[test]
+fn p8_settlement_pays_on_real_world_clear_end_to_end() {
+    let report = maingodspace_engine::run_world(RunRequest {
+        world_id: "W01".into(),
+        seed: 5,
+        data_dir: data_dir(),
+        source: Box::new(default_w01_script()),
+        strict: false,
+        clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
+    }).unwrap();
+    let st = &report.final_state;
+    assert_eq!(st.world_ended.as_ref().map(|w| w.reason.as_str()), Some("world_cleared"));
+    assert_eq!(st.objectives_completed, vec!["O01".to_string(), "O02".to_string()]);
+    assert_eq!(st.deaths_this_world, 0);
+    assert!(st.settlement_paid);
+    let ev = report.events.entries.iter()
+        .find(|e| e.event_type == "ProgressCounterUpdated"
+            && e.payload.get("reason").and_then(|v| v.as_str()) == Some("world_end"))
+        .expect("通关必须写 ProgressCounterUpdated");
+    assert_eq!(ev.payload["settlement"]["grade"], "S");
+    assert_eq!(ev.payload["settlement_income"], 330);
+    assert_eq!(st.treasury.vault_balance, 1330);
+    assert_eq!(st.treasury.run_available, 1030);
+    // 结算事件只写一次且为公开事件，不含私聊正文。
+    let end_events = report.events.entries.iter()
+        .filter(|e| e.event_type == "ProgressCounterUpdated"
+            && e.payload.get("reason").and_then(|v| v.as_str()) == Some("world_end"))
+        .count();
+    assert_eq!(end_events, 1);
 }
 
 /// 模拟游玩回归：升级后本局可用神力低于招募成本时，必须走正常拒绝裁定并写

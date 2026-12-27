@@ -19,4 +19,5 @@ pub use player_intervention::{
     CommandOutcome, CommandStatus, InterventionEntryView, InterventionPromptView, PlayerCommand,
     PlayerCommandSink, PlayerInterventionHook, RerollContext, RewardKind, UiView,
 };
+pub use progression::{compute_settlement, SettlementIncome};
 pub use turn::{run_world, run_world_with_options, RunOptions, RunReport, RunRequest, StageDeadlineRecord};

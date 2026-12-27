@@ -339,9 +339,11 @@ fn p6_acceptance_51_resume_idempotent() {
     let st = &resumed.final_state;
     assert_eq!(st.characters.iter().find(|c| c.id == "R01").unwrap().status.hp, 1);
     assert_eq!(st.characters.iter().find(|c| c.id == "R02").unwrap().status.hp, 1);
-    assert_eq!(st.treasury.vault_balance, 800);
-    assert_eq!(st.treasury.run_available, 500);
+    // 终局按 D-015 结算保底 C 级 +50（未通关、无奖金）：800 + 50 = 850，本局可用 500 + 50 = 550。
+    assert_eq!(st.treasury.vault_balance, 850);
+    assert_eq!(st.treasury.run_available, 550);
     assert_eq!(st.treasury.run_spent, 200);
+    assert_eq!(st.settlement_paid, true);
     assert_eq!(st.interventions_used, 2);
     assert_eq!(st.death_override_used, 2);
     assert!(st.pending_prompts.is_empty());

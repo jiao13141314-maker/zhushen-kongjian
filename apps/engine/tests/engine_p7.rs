@@ -265,7 +265,8 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
     assert_eq!(timed_out.len(), 2);
     assert_eq!(timed_out[0].payload["timeout_seconds"], 60, "倒计时来自 constants.json");
     assert_eq!(report.final_state.death_override_used, 0);
-    assert_eq!(report.final_state.treasury.vault_balance, 1000);
+    // 两人均死亡 → all_dead 终局；D-015 结算保底 C 级 +50（无奖金）：1000 + 50 = 1050。
+    assert_eq!(report.final_state.treasury.vault_balance, 1050);
 
     // 验收 11 / 12 / 49：先干预 R01（HP=1、扣 100、异常现象），再拒绝 R02（正常死亡）。
     let save2 = temp_dir("death_save2");
@@ -302,8 +303,9 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
     let st = &report2.final_state;
     assert_eq!(st.character("R01").unwrap().status.hp, 1);
     assert!(!st.character("R02").unwrap().alive);
-    assert_eq!(st.treasury.vault_balance, 900);
-    assert_eq!(st.treasury.run_available, 600);
+    // 干预扣 100 后 900/600；终局未通关，D-015 保底 C 级 +50 = 950/650。
+    assert_eq!(st.treasury.vault_balance, 950);
+    assert_eq!(st.treasury.run_available, 650);
     assert_eq!(st.treasury.run_spent, 100);
     assert_eq!(st.interventions_used, 1);
     assert_eq!(st.death_override_used, 1);
@@ -435,8 +437,10 @@ fn p7_reroll_window_keeps_old_check_and_charges_once() {
     assert_eq!(used.len(), 1);
     assert_eq!(used[0].payload["cost"], 40);
     assert_eq!(report.final_state.interventions_used, 1);
-    assert_eq!(report.final_state.treasury.vault_balance, 960);
-    assert_eq!(report.final_state.treasury.run_available, 660);
+    // 重掷扣 40 后 960/660；重掷改变检定走向、本局未通关，D-015 保底 C 级 +50 = 1010/710。
+    assert_eq!(report.final_state.world_ended.as_ref().map(|w| w.reason.as_str()), Some("round_limit_reached"));
+    assert_eq!(report.final_state.treasury.vault_balance, 1010);
+    assert_eq!(report.final_state.treasury.run_available, 710);
     assert_eq!(report.final_state.treasury.run_spent, 40);
     assert_eq!(report.final_state.phase, Phase::WorldEnd);
     fs::remove_dir_all(&root).unwrap();

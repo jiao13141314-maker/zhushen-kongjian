@@ -53,6 +53,8 @@ pub struct EngineState {
     pub objectives_impossible: bool,
     pub player_aborted: bool,
     pub settlement_paid: bool,
+    /// 本局实际死亡次数（每写一条 CharacterDied 加 1；新周目清零）。
+    pub deaths_this_world: u32,
     pub world_ended: Option<WorldEndRecord>,
     pub logical_calls: u32,
     pub request_attempts: u32,
@@ -116,6 +118,7 @@ impl EngineState {
             objectives_impossible: false,
             player_aborted: false,
             settlement_paid: false,
+            deaths_this_world: 0,
             world_ended: None,
             logical_calls: 0,
             request_attempts: 0,
@@ -354,6 +357,7 @@ impl EngineState {
         } else if let Some(amount) = effect.strip_prefix("damage:") {
             if let Ok(dmg) = amount.parse::<i32>() {
                 let (round, save_seq) = (self.round, self.save_seq);
+                let mut died_now = false;
                 if let Some(c) = self.character_mut(actor) {
                     let (new_hp, died) = apply_damage(c.status.hp, dmg);
                     c.status.hp = new_hp;
@@ -362,10 +366,14 @@ impl EngineState {
                         "public", "program", round, correlation_id, save_seq);
                     if died {
                         c.alive = false;
+                        died_now = true;
                         events.push("CharacterDied", Some(actor), None,
                             serde_json::json!({"cause": "damage"}),
                             "public", "program", round, correlation_id, save_seq);
                     }
+                }
+                if died_now {
+                    self.deaths_this_world = self.deaths_this_world.saturating_add(1);
                 }
             } else {
                 errs.push(format!("效果 {} 伤害数值非法", effect));
@@ -438,6 +446,7 @@ impl EngineState {
         self.world_ended = None;
         self.player_aborted = false;
         self.settlement_paid = false;
+        self.deaths_this_world = 0;
         self.objectives_completed.clear();
         self.objectives_impossible = false;
         self.resolve_cursor.clear();
@@ -506,6 +515,7 @@ impl EngineState {
                 "objectives_impossible": self.objectives_impossible,
                 "player_aborted": self.player_aborted,
                 "settlement_paid": self.settlement_paid,
+                "deaths_this_world": self.deaths_this_world,
                 "world_ended": self.world_ended,
                 "consecutive_invalid_actions": self.consecutive_invalid_actions,
                 "scene_by_character": self.scene_by_character,
@@ -638,6 +648,7 @@ impl EngineState {
             objectives_impossible: get("objectives_impossible").as_bool().unwrap_or(false),
             player_aborted: get("player_aborted").as_bool().unwrap_or(false),
             settlement_paid: get("settlement_paid").as_bool().unwrap_or(false),
+            deaths_this_world: get("deaths_this_world").as_u64().unwrap_or(0) as u32,
             world_ended,
             logical_calls: get("logical_calls").as_u64().unwrap_or(0) as u32,
             request_attempts: get("request_attempts").as_u64().unwrap_or(0) as u32,
