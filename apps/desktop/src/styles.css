@@ -640,7 +640,7 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .tac-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 320 / 128;
+  aspect-ratio: 320 / 176;
   overflow: hidden;
   background: #070c12;
 }
@@ -770,21 +770,22 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .tac-init-chip.dead { opacity: 0.45; text-decoration: line-through; }
 .tac-init-rule { margin-left: auto; padding-left: 4px; color: #5c6e80; font-size: 9px; }
 
-/* ---------- 主神视角直播字幕 ---------- */
-.god-caption {
+/* ---------- 主神模拟器2式叙事直播字幕 ---------- */
+.god-story {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 9px 12px 8px;
-  border-top: 2px solid #26364a;
-  background: linear-gradient(180deg, #0b131c, #0e1823);
-  color: #eadfc8;
-  font-size: 12px;
-  line-height: 1.6;
+  gap: 9px;
+  margin-bottom: 10px;
+  padding: 11px 12px 12px;
+  border: 2px solid #26364a;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #0c151f, #0a121a);
+  color: #aebdcc;
+  line-height: 1.55;
 }
-.god-caption-tag {
+.god-story-tag {
   flex: 0 0 auto;
-  margin-top: 1px;
+  margin-top: 2px;
   padding: 0 5px;
   border: 1px solid #8d6c32;
   background: #1f170b;
@@ -793,11 +794,50 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
   font-weight: 700;
   letter-spacing: 1px;
 }
-.god-caption p {
-  display: -webkit-box;
+.god-story-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.god-story-lines p {
   margin: 0;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  word-break: break-word;
+  color: #889aad;
+  font-size: 12px;
+  line-height: 1.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.god-story-lines p.current {
+  color: #f0e4cf;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: normal;
+}
+.god-story-round {
+  margin-right: 5px;
+  color: #c69d50;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+}
+.raw-stream {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: #10161e;
+}
+.raw-stream > summary {
+  padding: 7px 10px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.raw-stream[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.raw-stream .stream {
+  padding: 8px;
 }

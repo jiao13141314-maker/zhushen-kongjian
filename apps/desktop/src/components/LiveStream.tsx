@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { phaseLabel } from "../format";
+import { buildStory } from "../narrative";
 import type { EventEntry, UiView } from "../types";
 import { PixelStage } from "./PixelStage";
 import { TacticalBoard } from "./TacticalBoard";
@@ -74,6 +75,7 @@ export function LiveStream({ view }: Props) {
   const stream = (view?.events ?? []).filter(
     (e) => e.visibility === "public" || e.visibility === "private",
   );
+  const story = useMemo(() => (view ? buildStory(view) : []), [view]);
 
   return (
     <main className="pane pane-center">
@@ -110,6 +112,21 @@ export function LiveStream({ view }: Props) {
             </span>
           </div>
           {stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
+          <section className="god-story" aria-label="现场直播字幕" aria-live="polite">
+            <span className="god-story-tag">现场</span>
+            <div className="god-story-lines">
+              {story.length === 0 ? (
+                <p className="muted">尚无公开行动，等待轮回者醒来。</p>
+              ) : (
+                story.map((line, i) => (
+                  <p key={line.key} className={i === story.length - 1 ? "current" : ""}>
+                    <span className="god-story-round">R{line.round}</span>
+                    {line.text}
+                  </p>
+                ))
+              )}
+            </div>
+          </section>
           <section className="scene-card">
             <div className="scene-title">
               {view.world_name} · {view.scene_name}
@@ -127,15 +144,15 @@ export function LiveStream({ view }: Props) {
             )}
           </section>
 
-          <div className="stream-note">
-            公开信息流 · 角色通讯私聊正文不可见 · 主神复盘全文请打开顶栏「复盘」
-          </div>
-
-          <section className="stream">
-            {stream.length === 0 ? (
-              <div className="empty">尚无事件，启动会话后在此观察世界。</div>
-            ) : (
-              stream.map((e) => {
+          <details className="raw-stream">
+            <summary>
+              原始事件记录（{stream.length} 条） · 角色通讯私聊正文不可见 · 主神复盘请打开顶栏「复盘」
+            </summary>
+            <section className="stream">
+              {stream.length === 0 ? (
+                <div className="empty">尚无事件，启动会话后在此观察世界。</div>
+              ) : (
+                stream.map((e) => {
                 const isPrivate = e.visibility === "private";
                 const isDanger = DANGER_TYPES.has(e.event_type);
                 const open = expanded.has(e.event_id);
@@ -170,9 +187,10 @@ export function LiveStream({ view }: Props) {
                     )}
                   </article>
                 );
-              })
-            )}
-          </section>
+                })
+              )}
+            </section>
+          </details>
         </>
       ) : (
         <div className="empty">尚未启动会话。</div>

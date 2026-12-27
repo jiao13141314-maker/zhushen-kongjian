@@ -266,6 +266,8 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 
 ## D-021 回到主神视角的世界直播（V0.6.1，2026-12-28）
 
+> **D-022 更新**：D-021 的单行 `.god-caption` 已升级成 5 行 `.god-story` 叙事，地图扩大到 320×176、22×12 格；观察者视角修正继续有效。
+
 - **触发**：用户澄清：「我的意思是参考下，看着改。不是说就要那样，因为我是主神，队员的血量显示在左边那一栏就好了。以前 taptap 有个主神模拟器2，你可以看看，最理想的直播其实是那个」。
 - **对照参考**：[主神模拟器2 TapTap 页面](https://www.taptap.cn/app/235785/all-info) 的定位是「作为主神/队长，主动运营，或者被动观察轮回者们求生」；[九游截图页](https://www.9game.cn/xiazai/3041100/) 的实机画面是**俯视场景点位 + 下方叙事字幕 + 侧边管理**。本项目的直播区应服务主神观察，不是操控一个「当前角色」。
 - **按反馈撤销 D-020 的角色 HUD**：
@@ -275,6 +277,17 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
   4. 顶部改为观察者状态：左上 `主神视角 · 当前场景`，右上 `世界直播 LIVE · 第 n/m 回合 · 中文阶段`。地图下方新增 `.god-caption` 现场字幕：最近一条公开 `CommunicationSent` / `ActionSubmitted`（前面带角色名），没有事件时退回 `visible_information`；不新增状态、不写库。
 - **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright/Edge 用 3 角色 + 9 条 mock UiView 渲染后，地图内无 `.sk-vitals`、无血条，aria/文本含「主神视角」「世界直播 LIVE」「现场」字幕，截图见 `docs/assets/v0.6.1-god-live.png`。
 - **边界**：仍不改 Engine / `data/*` / 事件 / 存档；没有真实敌人/攻击/伤害机制，没有增加角色能量资源或「当前角色」玩法。Windows 安装包仍未在本次重打。
+
+## D-022 主神模拟器2式沉浸直播（V0.7.0，2026-12-28）
+
+- **触发**：用户看图后问「你的这个和那个是不是差的太大了」。对照[主神模拟器2 TapTap](https://www.taptap.cn/app/235785/all-info)与[九游实机截图](https://www.9game.cn/xiazai/3041100/)：差距不只是标签，而是**画面占比与叙事密度**——对方让俯视地图占主要面积，用几行自然语言故事作为直播主体；我们此前仍是三栏仪表盘里塞一张小地图 + 一长列原始事件卡。
+- **本轮改动**：
+  1. **地图放大成剧场**：`TacticalBoard.tsx` 画布 `320×128 → 320×176`，网格 `22×9 → 22×12`，`OY=4`；场景门移到新高度的中段，角色站位移到第 9 行（仍读 `UiView.scene_id/characters`）。CSS `.tac-viewport` 同步改 `aspect-ratio: 320 / 176`。地图视觉面积从居中约 290px 高增至约 400px。
+  2. **新增叙事直播 `narrative.ts`**：`narrateEvent(view,e)` 把公开事件转成观众能读的句子（发言引号、行动意图、`4+5+6 +3=18` 检定、伤害/死亡、物品、移动/场景推进、干预、世界结束等）；`buildStory(view, 5)` 取最近 5 条，私聊仍是占位。`LiveStream` 用 `<section className="god-story" aria-live="polite">` 展示，最新一条高亮、旧条次色。
+  3. **原始事件默认收起**：原来的长串「程序判定…展开详情」卡片收进 `<details className="raw-stream">`，默认闭合；点开后仍可逐条展开 JSON。保留 `DANGER_TYPES`、`describe` 与原始数据访问，不删信息。
+  4. **保留**：D-021 的主神视角标识、世界直播 LIVE、地图/气泡/POI/目标线/骰子条/先攻序/剧情回放 tab；仍无角色 HUD、地图无血条，血量只读左栏名册。
+- **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Playwright/Edge 注入 3 角色 + 7 条公开事件 mock UiView：`.god-story` 文本为 5 条自然段（最新为「一声异响…」），`.raw-stream` 无 `open`（默认收起），截图 `docs/assets/v0.7-live-feed.png`。
+- **边界**：只改前端表现层。Engine / `data/*` / 事件 / 存档零改动；没有真实敌人、攻击或伤害机制；Windows 安装包未重打。
 
 ## 待登记项
 

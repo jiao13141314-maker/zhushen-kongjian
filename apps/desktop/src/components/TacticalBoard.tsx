@@ -6,12 +6,12 @@ import { DEAD_PALETTE, getSprite, paletteFor, sceneKind } from "./PixelStage";
 // 战术地图是 UiView 的只读投影：不产生事件、不改动存档。
 // 地形/POI 只是两个已有世界的表现层布局；规则仍由 Engine 与 data/* 决定。
 const W = 320;
-const H = 128;
+const H = 176;
 const TILE = 14;
 const COLS = 22;
-const ROWS = 9;
+const ROWS = 12;
 const OX = 6;
-const OY = 1;
+const OY = 4;
 
 type Slot = readonly [number, number];
 
@@ -93,7 +93,7 @@ function str(p: Record<string, unknown>, key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-function actionLabel(id: string): string {
+export function actionLabel(id: string): string {
   return ACTION_LABELS[id] ?? id ?? "检定";
 }
 
@@ -142,19 +142,19 @@ function visitedScenes(view: UiView): Set<string> {
   return set;
 }
 
-function roomsFor(view: UiView): RoomMeta[] {
+export function roomsFor(view: UiView): RoomMeta[] {
   return WORLD_ROOMS[view.world_id] ?? [{ id: view.scene_id, name: view.scene_name, short: view.scene_name }];
 }
 
 function spawnSlots(count: number): Slot[] {
   if (count <= 0) return [];
-  if (count === 1) return [[10, 6]];
+  if (count === 1) return [[10, 9]];
   if (count <= 4) {
     const fixed: Slot[] = [
-      [6, 6],
-      [10, 6],
-      [14, 6],
-      [18, 6],
+      [6, 9],
+      [10, 9],
+      [14, 9],
+      [18, 9],
     ];
     return fixed.slice(0, count);
   }
@@ -162,7 +162,7 @@ function spawnSlots(count: number): Slot[] {
   const right = 19;
   return Array.from({ length: count }, (_, i) => [
     Math.round(left + ((right - left) * i) / (count - 1)),
-    6,
+    9,
   ] as Slot);
 }
 
@@ -349,7 +349,7 @@ function drawTelegraph(
 
 function drawDoor(ctx: CanvasRenderingContext2D, side: "left" | "right", now: number): void {
   const x = side === "left" ? OX : OX + (COLS - 1) * TILE;
-  const y = OY + 3 * TILE;
+  const y = OY + 4 * TILE;
   const h = TILE * 2;
   ctx.fillStyle = "#04080d";
   ctx.fillRect(x, y, TILE, h);
@@ -518,11 +518,6 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
     : 0;
   const nameOf = (id: string | null) =>
     view.characters.find((c) => c.id === id)?.name ?? id ?? "未知";
-  const caption = signal
-    ? `${nameOf(signal.actorId)}${signal.kind === "act" ? " · 行动" : ""}：${signal.text}`
-    : view.visible_information.length > 0
-      ? `现场可见：${view.visible_information.join("；")}`
-      : view.scene_name;
 
   return (
     <section className="tac-board" aria-label="主神视角世界直播地图">
@@ -618,11 +613,6 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
         <div className="tac-legend">
           {alive}/{view.characters.length} 存活
         </div>
-      </div>
-
-      <div className="god-caption" aria-live="polite">
-        <span className="god-caption-tag">现场</span>
-        <p>{caption}</p>
       </div>
 
       <div className="tac-strip">

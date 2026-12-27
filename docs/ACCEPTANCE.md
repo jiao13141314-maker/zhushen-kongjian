@@ -581,3 +581,14 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 保留 | 房间地图、门、POI 目标格、检定引导线/骰子条、先攻序、对话气泡、剧情回放 |
 | 验证 | `tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed；Playwright mock UiView 断言地图无 `.sk-vitals`，文本含主神视角/世界直播 LIVE/现场字幕 |
 | 截图 | `docs/assets/v0.6.1-god-live.png`；边界同前，不改 Engine/data/事件/存档，安装包未重打 |
+
+### 主神模拟器2式沉浸直播（2026-12-28，D-022，v0.7.0）
+
+| 项目 | 结果 |
+|---|---|
+| 大画幅地图 | 画布 320×176、22×12 格，`aspect-ratio: 320 / 176`；场景门/角色站位随新地图高度调整，地图视觉高度约 290→400px |
+| 叙事直播 | 新 `narrative.ts`：公开 CommunicationSent / ActionSubmitted / CheckResolved / DamageApplied / CharacterDied / ItemGranted / WorldFactChanged / WorldAdvanced / InterventionUsed / WorldEnded 等转成自然段；取最近 5 条，最新高亮 |
+| 原始日志 | 原事件流收进默认闭合 `<details className="raw-stream">`，点开仍可逐条展开；不再占据直播主场 |
+| 保留 | D-021 的主神视角/LIVE 标识、无角色 HUD、无地图血条、血量仅左栏、地图/气泡/检定/先攻/剧情回放 |
+| 验证 | tsc / vite build（48 modules）/ cargo test 97 passed；Playwright mock 验证 `.god-story` 5 条、`.raw-stream` 默认闭合；截图 `docs/assets/v0.7-live-feed.png` |
+| 边界 | 不改 Engine / data / 事件 / 存档；没有真实敌人/攻击/伤害规则；安装包未重打 |
