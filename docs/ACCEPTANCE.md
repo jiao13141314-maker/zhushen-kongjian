@@ -469,7 +469,7 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 真实桌面窗口渲染（修复后） | 底线显示 `trade_no_exit（absolute）；shield_other（strong）`，装备显示 `卷尺（I01）、旧手机（I02）`；启动后不再出现存档损坏告警；成长抽屉升级点击、复盘抽屉、更新面板均正常 |
 | 全量回归 | `cargo test --workspace --offline` **90 passed / 0 failed**（新增 `p8_select_world_resets_run_state_and_carries_permanent_growth`）；`cargo clippy --workspace --all-targets --offline -- -D warnings` **0 warning**；`cd apps/desktop && npm run build` **46 modules**；`npx tauri build --bundles appimage` 成功产出签名 AppImage 与 `.sig` |
 
-**发现并登记的新问题（未改动，需决策）**：`apply_settlement_income()` 在全项目无调用点，结算从不发放 `constants.json` 中配置的 S/A/B/C 与存活/零死亡奖金，金库只出不进，导致 3 级升级成本 800 永远不可达。规格 10.4.1 未定义 S/A/B/C 客观评级算法，且现有 P6/P7/P8 确定性断言锁定结算后金库数值，须先明确评级口径与断言更新范围后再实施（见 `docs/DECISIONS.md` D-011）。
+**发现并登记的新问题（未改动，需决策）**：`apply_settlement_income()` 在全项目无调用点，结算从不发放 `constants.json` 中配置的 S/A/B/C 与存活/零死亡奖金，金库只出不进，导致 3 级升级成本 800 永远不可达。规格 10.4.1 未定义 S/A/B/C 客观评级算法，且现有 P6/P7/P8 确定性断言锁定结算后金库数值，须先明确评级口径与断言更新范围后再实施（见 `docs/DECISIONS.md` D-011）。该问题已由 **D-015**（2026-12-27）接入结算并关闭。
 
 ### 模拟游玩剧本入库与可玩世界 W02 全链路接入（2026-12-27，D-012）
 
@@ -485,4 +485,19 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 绝对底线一致性 | W02 中 R03 在 `forbidden_sign=true` 的 `S12` 执行 `enter_forbidden_area` 被 `R03-B01` 拦截，R01 允许；单测 `w02_absolute_boundary_blocks_r03_from_forbidden_area` 通过 |
 | 全量回归 | `cargo test --workspace --offline` **95 passed / 0 failed**（新增 `tests/engine_w02.rs` 5 项，含成长抽屉世界名目录投影）；`cargo clippy --workspace --all-targets --offline -- -D warnings` **0 warning**；`cd apps/desktop && npm run build` **46 modules**；`cd apps/desktop/src-tauri && cargo check --offline` **0 error / 0 warning** |
 
-**仍待决策项（D-011 延续）**：`apply_settlement_income()` 无调用点导致的结算收入未接入问题未改；本轮成长序列中升级 2 级后双账本余额不足，招募/刷新按规则拒绝并留痕，属已登记经济死锁的既定表现。Windows MSI/NSIS 打包与安装器实跑仍为 `not_verified`。
+**仍待决策项（D-011 延续）**：`apply_settlement_income()` 无调用点导致的结算收入未接入问题未改（已由 D-015 接入）；本轮成长序列中升级 2 级后双账本余额不足，招募/刷新按规则拒绝并留痕，属已登记经济死锁的既定表现。Windows MSI/NSIS 打包与安装器实跑仍为 `not_verified`。
+
+### 结算收入接入与 S/A/B/C 评级口径（2026-12-27，D-015）
+
+按用户指令「继续推进」落实 D-011 遗留的结算收入死锁：在 `apply_world_end_progression` 中接入 `compute_settlement` → `apply_settlement_income`，评级与奖金只依赖程序事实与 `constants.settlement`。
+
+| 项目 | 结果 |
+|---|---|
+| 评级口径 | 中止不发；未通关保底 `failed_or_all_dead_grade`（C=50、无奖金）；通关 S=全部目标+全员存活+零死亡（330）、A=全部目标+全员存活但有死亡记录（200）、B=全部目标或全员存活至少满足其一（230/150/100）、C=其余（50） |
+| 新状态字段 | `EngineState.deaths_this_world`：伤害致死、免死额度耗尽、拒答/超时致死均 +1；新周目清零；随快照 `progress.deaths_this_world` 持久化（旧存档缺省 0） |
+| 事件留痕 | `ProgressCounterUpdated`（`reason=world_end`）payload 新增 `summary` / `settlement_income` / `settlement{grade,base,all_alive_bonus,zero_death_bonus,amount,paid,all_objectives,all_alive,zero_death}`；不新增事件类型 |
+| 新增测试 | `p8_settlement_grades_bonuses_and_idempotency_follow_program_facts`（S/A/B/C/失败/回合耗尽/中止/重复调用矩阵）；`p8_settlement_pays_on_real_world_clear_end_to_end`（真实 W01 seed 5：`world_cleared`、`O01/O02` 全完成、`deaths_this_world=0`、S 级 +330、金库 1330 / 本局可用 1030、仅写 1 条 `world_end` 事件） |
+| 受影响的既有断言 | `p6_acceptance_51`（终局保底 C +50：850/550/200）；`p7_acceptance_11_12_26_49`（all_dead：1050；混合：950/650/100）；`p7_reroll_window`（重掷改变走向未通关：1010/710）；`p8_acceptance_16`（C +50 后继承扣 100：950/650） |
+| 全量回归 | `cargo test --workspace` **97 passed / 0 failed**；`apps/desktop/src-tauri` `cargo check` **0 error / 0 warning** |
+| 版本与安装包 | 版本升至 **0.4.1**（`tauri.conf.json` / `Cargo.toml` / `Cargo.lock` / `package.json` / `UpdatePanel` 默认显示 / `build-windows.ps1` 默认参数）；`build-windows.ps1 -Version 0.4.1` 产出 `MainGodSpace_0.4.1_x64-setup.exe` + `.sig`，`generate-latest-json.ps1` 退出码 0 |
+| 规则保护 | `data/*` 零改动，W01/W02 数据与默认脚本不变；确定性回放仍通过（同 seed 两次哈希一致） |

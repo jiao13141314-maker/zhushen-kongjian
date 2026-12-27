@@ -22,6 +22,14 @@ $candidates = @()
 $candidates += @(Get-ChildItem -Path $searchDir -Filter "*-setup.exe" -Recurse | Where-Object { $_.Name -notmatch "\.sig$" })
 $candidates += @(Get-ChildItem -Path $searchDir -Filter "*.zip" -Recurse)
 
+# 旧版本安装包与新版本同目录并存时，只收录文件名含本次 -Version 的产物，避免 latest.json 指向旧包。
+$versionMatched = @($candidates | Where-Object { $_.Name -like "*$Version*" })
+if ($versionMatched.Count -gt 0) {
+    $candidates = $versionMatched
+} else {
+    Write-Warning "未找到文件名包含版本 $Version 的更新包，回退为扫描目录内全部产物。"
+}
+
 foreach ($artifact in $candidates) {
     $sigPath = "$($artifact.FullName).sig"
     if (-not (Test-Path $sigPath)) {

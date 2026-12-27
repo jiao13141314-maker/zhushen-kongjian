@@ -1,6 +1,6 @@
 # 《主神空间》项目交接文档（HANDOFF.md）
 
-> 交接日期：2026-12-27｜版本：0.4.0｜基线提交：`6f460c7950b473b76f2727005720ccabde778c97`（141 个受控文件，与远端逐文件 SHA 零差异）
+> 交接日期：2026-12-27｜版本：0.4.1｜基线提交：`6f460c7950b473b76f2727005720ccabde778c97`（141 个受控文件，与远端逐文件 SHA 零差异）
 > 仓库：`https://github.com/jiao13141314-maker/zhushen-kongjian.git`
 > 原始规格：`主神空间_v1.4_最终开发规格.txt`（v1.4；开发纪律见 14.1.1，禁改清单见 14.10）
 
@@ -127,16 +127,16 @@ Windows 下另有 `scripts/test-all.cmd`、`scripts/test-core.cmd`、`scripts/ru
    ```powershell
    $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
    # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-   scripts/build-windows.ps1 -Version 0.4.0
+   scripts/build-windows.ps1 -Version 0.4.1
    ```
    脚本会依次执行 workspace 检查、私钥检查、前端构建与 `tauri build --bundles nsis`，并核对 `.sig` 产物。注意 `tauri build` 只认 `TAURI_SIGNING_PRIVATE_KEY`（密钥内容或文件路径），`TAURI_SIGNING_PRIVATE_KEY_PATH` 仅用于 `tauri signer sign`。
 4. 安装包位于 `apps\desktop\src-tauri\target\release\bundle\nsis\MainGodSpace_<版本>_x64-setup.exe`，双击即装；同名 `.sig` 是更新签名。Tauri 2 的 Windows 更新产物就是该 NSIS 安装包本身，不再生成 `.zip`。
    - D-012 交接时已修正脚本路径：原脚本误找仓库根 `target\release\bundle`，现统一指向 `apps\desktop\src-tauri\target\release\bundle`（与 Tauri 2 实际输出一致）。该路径修正已在 Windows 实机验证（见 D-014）。
-5. 生成发布清单并上传 Release `v0.4.0`：
+5. 生成发布清单并上传 Release `v0.4.1`：
    ```powershell
-   scripts/generate-latest-json.ps1 -Version 0.4.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.0"
+   scripts/generate-latest-json.ps1 -Version 0.4.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.1"
    ```
-   把 `latest.json` 与 `MainGodSpace_<版本>_x64-setup.exe` + 同名 `.sig` 一并上传到该 Release。更新端点已固定为 `https://github.com/jiao13141314-maker/zhushen-kongjian/releases/latest/download/latest.json`，`requireSignedVersion: true` 会校验签名 trusted comment 中的版本号，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version 0.4.0`。
+   把 `latest.json` 与 `MainGodSpace_<版本>_x64-setup.exe` + 同名 `.sig` 一并上传到该 Release。更新端点已固定为 `https://github.com/jiao13141314-maker/zhushen-kongjian/releases/latest/download/latest.json`，`requireSignedVersion: true` 会校验签名 trusted comment 中的版本号，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version 0.4.1`。
 
 ### 6.3 应用内更新链路（D-009 / D-010 已实测）
 
@@ -209,8 +209,8 @@ D-012 最终验收：`cargo test --workspace --offline` **95 passed / 0 failed**
 
 ## 9. 遗留问题与接手注意事项
 
-1. **结算收入经济死锁（未修复，需产品决策）**：`data/constants.json` 已配置 `settlement.grade_rewards`（S200/A150/B100/C50）、`all_alive_bonus=50`、`zero_death_bonus=80`，`apply_settlement_income()` 已实现但**全项目无调用点**。结果是金库只出不进：升级 2 级扣 600、干预扣 80 后仅剩 320，后续无论通关多少次都攒不到 3 级所需 800。未接入的原因是规格未定义 S/A/B/C 客观评级算法，且 P6/P7/P8 多处确定性断言锁定了结算后金库数值；接入前须先定评级口径并同步更新受影响的断言，在 `docs/DECISIONS.md` 登记。模拟游玩剧本中招募/刷新因双账本余额不足被拒绝并留痕，属该死锁的既定表现，非回归失败。
-2. **Windows 发行包缺失（`not_verified`）**：无 MSVC + WebView2 环境，未生成 NSIS/MSI，未实跑 EXE 安装、启动与 `installMode: passive` 静默安装；两个打包脚本的路径修正也尚未在 Windows 实跑。
+1. **结算收入已接入（D-015，v0.4.1）**：`apply_world_end_progression` 在每个世界结束时按 `compute_settlement` 结算一次（`settlement_paid` 幂等）。口径：中止不发；未通关保底 C=50 且无奖金；通关按目标/存活/零死亡评 S/A/B/C 并发全员存活（+50）与零死亡（+80）奖金，完美 S 单次 +330；`deaths_this_world` 记录本局死亡次数并随快照持久化。原 D-011 的「升级 2 级后攒不到 3 级 800」死锁已解除；相关 P6/P7/P8 终局金库断言已按新口径更新，97 个断网测试全绿。
+2. **Windows 发行包与 CI**：v0.4.0 已在本机 Windows 11 实机打包、静默安装、启动并发布 Release（D-014）；v0.4.1 安装包按同一链路构建。仓库仍无 `.github/workflows`，云端自动构建尚未建立。
 3. **签名密钥与 Release**：`tauri.conf.json` 的公钥已换成自有密钥（D-014）；发布时上传 `latest.json` 与 `MainGodSpace_<版本>_x64-setup.exe` + 同名 `.sig`，否则应用内更新不可用。
 4. **无 CI 工作流**：仓库不存在 `.github/workflows`，目前没有云端自动构建 Windows 安装包的流水线。
 5. **开发纪律**：按规格 14.1.1 每次只做一个阶段/决策项，完成、测试、上传并逐文件 SHA 核对后汇报，等待用户「继续」；直接读写 `/workspace` 沙箱本地路径，不另存副本。

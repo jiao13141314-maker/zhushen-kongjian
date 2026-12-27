@@ -127,7 +127,7 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **修复 2｜升级条件投影与 Engine 判定不一致**：`can_upgrade_space` 原先只校验金库余额，UI 可能显示「条件已满足」而 Engine 以「本局可用神力不足」拒绝。现统一加入 `run_available` 参数，`GrowthView` 与 `UpgradeSpaceLevel` 共用同一判定函数。
 - **修复 3｜底线与装备显示 `[object Object]`**：`types.ts` 把 `CharacterView.boundaries / equipment` 误声明为 `string[]`，实际 Rust 投影为结构化对象数组，导致 `RosterPanel` 与 `GrowthPanel` 用 `Array.join` 渲染出 `[object Object]`。现修正类型声明并新增 `apps/desktop/src/format.ts` 的 `formatBoundaries / formatEquipment`，展示 `trade_no_exit（absolute）`、`卷尺（I01）` 等可读文本。
 - **修复 4｜启动瞬间误导性「存档损坏」告警**：会话刚启动时 `ui_view()` 尚未读到首份存档，错误被写入 `notice` 且成功刷新后未清除。现仅在已有一次成功投影后才显示读取错误，成功刷新时自动清除陈旧 Engine 读取错误。
-- **需决策项｜结算收入未接入（经济死锁）**：`data/constants.json` 已配置 `settlement.grade_rewards`（S200/A150/B100/C50）、`all_alive_bonus=50`、`zero_death_bonus=80`，且 `apply_settlement_income()` 已实现，但全项目无调用点，世界结算从不发放神力收入。结果是金库只出不进：升级 2 级扣 600、干预扣 80 后金库仅剩 320，后续周目再怎么通关也攒不到 3 级所需的 800。规格 10.4.1 未给 S/A/B/C 的客观评级算法，且现有 P6/P7/P8 多处确定性测试断言了结算后固定金库数值，故本轮不擅自接入；建议按「通关按全员存活+零死亡判定 S/A/B，失败/全死保底 C 且无加成，中止不发」补入 `apply_world_end_progression`，并同步更新受影响的确定性断言后再实施。
+- **需决策项｜结算收入未接入（经济死锁）**（该口径已由 D-015 落地实施）：`data/constants.json` 已配置 `settlement.grade_rewards`（S200/A150/B100/C50）、`all_alive_bonus=50`、`zero_death_bonus=80`，且 `apply_settlement_income()` 已实现，但全项目无调用点，世界结算从不发放神力收入。结果是金库只出不进：升级 2 级扣 600、干预扣 80 后金库仅剩 320，后续周目再怎么通关也攒不到 3 级所需的 800。规格 10.4.1 未给 S/A/B/C 的客观评级算法，且现有 P6/P7/P8 多处确定性测试断言了结算后固定金库数值，故本轮不擅自接入；建议按「通关按全员存活+零死亡判定 S/A/B，失败/全死保底 C 且无加成，中止不发」补入 `apply_world_end_progression`，并同步更新受影响的确定性断言后再实施。
 - **版本锁与规则保护**：`data/constants.json`、`data/progression.json`、提示词与 `fixture_epoch` 均未改；P1–P7 规则与全部断网测试无损。
 
 ## D-012 模拟游玩剧本入库与可玩世界 W02 全链路接入（V0.4）
@@ -156,6 +156,22 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **工具缓存**：Tauri 的 NSIS 3.13 / `nsis_tauri_utils 0.6.1` / WiX 3.14.1 缓存在 `%LOCALAPPDATA%\tauri`；本机直连 GitHub Releases 下载仅 ~1 KB/s，改由镜像站取回并按源码常量校验 SHA1/SHA256 与 dll 哈希后解压入缓存（缓存不入库）。
 - **实测证据**：`build-windows.ps1` 退出码 0，`MainGodSpace_0.4.0_x64-setup.exe`（3.45 MiB）+ `.sig` 生成；`MainGodSpace_0.4.0_x64-setup.exe /S` 静默安装到 `%LOCALAPPDATA%\MainGodSpace`，文件齐全；启动后进程存活、窗口标题「主神空间」。`generate-latest-json.ps1` 退出码 0，`latest.json` 字段与 URL 核对无误。
 - **版本锁与规则保护**：本轮只动 `scripts/` 与文档，`data/*`、提示词、`constants.json` 与全部业务规则零改动；95 个断网测试与 W01/W02 日志哈希不受影响（未改 Rust 代码）。
+## D-015 结算收入接入与 S/A/B/C 评级口径（V0.4.1）
+
+- **日期**：2026-12-27
+- **状态**：已实施并回归通过（`cargo test --workspace` **97 passed / 0 failed**）
+- **触发**：用户确认 v0.4.0 已上传后指令「继续推进」；落实 D-011 登记的待决策项（结算收入未接入导致的经济死锁）。
+- **评级口径（只看程序事实，AI 文本不参与）**：
+  - 世界结束（`world_ended` 已锁存）时由 `apply_world_end_progression` 调用 `compute_settlement` 计算，并走既有 `apply_settlement_income` 入账；`settlement_paid` 保证每个世界只发一次，续跑不重复返还。
+  - 全员存活 = 结算时所有角色均 `alive`；零死亡 = 全员存活且本局未出现任何 `CharacterDied`（新增状态字段 `deaths_this_world`：伤害致死、免死额度耗尽、拒答致死、超时致死均计数；新周目清零；随快照 `progress.deaths_this_world` 持久化，旧存档缺省按 0 读入）；全部目标 = 世界声明的 `objectives` 全部在 `objectives_completed` 中。
+  - 评级：`player_aborted` → `none`（不结算）；`world_cleared` → **S**（全部目标 + 全员存活 + 零死亡）/ **A**（全部目标 + 全员存活，但本局有死亡记录）/ **B**（通关且「全部目标」或「全员存活」至少满足其一）/ **C**（其余通关情形）；未通关（`world_failed` / `all_dead` / `round_limit_reached`）→ 取 `constants.settlement.failed_or_all_dead_grade`（C）。
+  - 金额：`grade_rewards[grade] + (通关且全员存活 ? all_alive_bonus : 0) + (通关且零死亡 ? zero_death_bonus : 0)`。按现行 `constants.json`：S 330（200+50+80）；A 200（150+50）；B 230（仅主目标且零死亡：100+50+80）/ 150（仅主目标且全员存活但有死亡记录）/ 100（全部目标但有人死亡）；通关 C 50；未通关只发保底 C=50、不发任何奖金。
+  - 经济校验：完美通关 S 每次 +330；按 D-011 记录的「升级 2 级扣 600 + 干预扣 80 后金库 320」，再通关 2 次即 320+660=980 ≥ 3 级升级成本 800，经济死锁解除。
+- **留痕**：`ProgressCounterUpdated`（`reason=world_end`）payload 增加 `summary`（中文结算说明，直播流可直接显示）、`settlement_income` 与 `settlement{grade,base,all_alive_bonus,zero_death_bonus,amount,paid,all_objectives,all_alive,zero_death}`；不新增事件类型，`event.schema.json` 与 `ALLOWED_EVENT_TYPES` 不变。
+- **改动文件**：`apps/engine/src/progression.rs`（`SettlementIncome` + `compute_settlement` + 结算入账与事件字段）、`apps/engine/src/state.rs`（`deaths_this_world` 字段/快照/新周目清零/伤害致死计数）、`apps/engine/src/intervention.rs`（3 处致死计数）、`apps/engine/src/lib.rs`（导出 `compute_settlement` / `SettlementIncome`）、`apps/engine/tests/engine_p8.rs`（新增 2 项：评级/奖金/保底/中止/幂等矩阵 + 真实 W01 seed 5 S 级端到端）、`apps/engine/tests/engine_p6.rs` / `engine_p7.rs` / `engine_p8.rs`（受结算影响的终局金库断言按新口径更新）；版本 0.4.1（`tauri.conf.json` / `Cargo.toml` / `package.json` / 更新面板默认显示 / 打包脚本默认参数）；`README.md` 与 docs。
+- **验证**：`cargo test --workspace` **97 passed / 0 failed**；`apps/desktop/src-tauri` `cargo check` **0 error**；`scripts/build-windows.ps1 -Version 0.4.1` 退出码 0 并产出 `MainGodSpace_0.4.1_x64-setup.exe` + `.sig`；`scripts/generate-latest-json.ps1 -Version 0.4.1` 退出码 0；本机静默安装 0.4.1 后启动存活。
+- **版本锁与规则保护**：`data/*`（`constants.json` / `rules.json` / `worlds` / `prompts` / `progression.json`）零改动；W01/W02 数据与默认脚本不变；确定性测试仍为「同 seed 两次日志哈希一致」的相对断言，事件日志哈希因 `ProgressCounterUpdated` 新增 payload 字段而变化，但可复现。
+
 
 ## 待登记项
 
