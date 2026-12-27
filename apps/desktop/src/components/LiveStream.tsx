@@ -7,6 +7,7 @@ import { TacticalBoard } from "./TacticalBoard";
 
 interface Props {
   view: UiView | null;
+  focus?: boolean;
 }
 
 const DANGER_TYPES = new Set([
@@ -59,7 +60,7 @@ function describe(event: EventEntry): string {
   return event.event_type;
 }
 
-export function LiveStream({ view }: Props) {
+export function LiveStream({ view, focus = false }: Props) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [stageMode, setStageMode] = useState<"tactical" | "cinematic">("tactical");
   const toggle = (id: string) => {
@@ -78,7 +79,7 @@ export function LiveStream({ view }: Props) {
   const story = useMemo(() => (view ? buildStory(view) : []), [view]);
 
   return (
-    <main className="pane pane-center">
+    <main className={`pane pane-center ${focus ? "focus-live" : ""}`}>
       <div className="pane-head">
         <h2>世界直播流</h2>
         {view && (
@@ -111,7 +112,7 @@ export function LiveStream({ view }: Props) {
               主神视角 · 像素轮回者 · 气泡对话 · 规则判定
             </span>
           </div>
-          {stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
+          {focus || stageMode === "tactical" ? <TacticalBoard view={view} /> : <PixelStage view={view} />}
           <section className="god-story" aria-label="现场直播字幕" aria-live="polite">
             <span className="god-story-tag">现场</span>
             <div className="god-story-lines">

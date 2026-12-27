@@ -289,6 +289,17 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：`tsc --noEmit` 通过；`vite build` 48 modules；`cargo test --workspace --offline` 97 passed / 0 failed。Playwright/Edge 注入 3 角色 + 7 条公开事件 mock UiView：`.god-story` 文本为 5 条自然段（最新为「一声异响…」），`.raw-stream` 无 `open`（默认收起），截图 `docs/assets/v0.7-live-feed.png`。
 - **边界**：只改前端表现层。Engine / `data/*` / 事件 / 存档零改动；没有真实敌人、攻击或伤害机制；Windows 安装包未重打。
 
+## D-023 专注直播模式（V0.8.0，2026-12-28）
+
+- **触发**：自评后提出「先做专注直播模式：中间只留大幅世界地图 + 一段场景叙述，把左栏压成窄条、干预台收成按钮，其他统计信息默认折叠」，用户回复「那就去做吧」。
+- **实现**：
+  1. `App.tsx` 新增 `focusMode`（默认 true）。`columns.focus-mode`；顶栏在专注时只显示「主神干预」按钮，点它 `focusMode=false` 展开原三栏；常规三栏的顶栏显示「专注直播」按钮切回。
+  2. `RosterPanel` 新增 `compact`：专注模式左下只保留 116px 窄条，三个卡位显示圆形首字、姓名、生命数值与小血条；点击仍通过原 `onSelect` 做选中，不新增数据。正常模式原名册仍保留。
+  3. `LiveStream` 新增 `focus` 属性（class `focus-live`）。专注模式下通过 CSS 隐藏 pane-head、tab 栏、检定条、先攻条、scene-card 与 raw-stream；强制显示 TacticalBoard（不因上次的剧情回放 tab 落空）。内容宽度 clamp、`tac-board` 与 `god-story` max-width 1080px 居中。正常模式恢复原三栏与全部折叠项（场景卡、原始事件、剧情回放）。
+  4. 专注模式保留：地图上方的三房世界条、地图本身（含 POI/门/气泡/目标线）、下方 5 条 `.god-story` 叙事字幕；不渲染 `.pane-right`，干预入口就是顶栏「主神干预」。
+- **验证**：`tsc --noEmit`、`vite build` 48 modules、`cargo test --workspace --offline` 97 passed。Playwright/Edge mock：初载 `.columns.focus-mode/.focus-live/.focus-roster` 各 1，`.pane-right=0`，`.tac-strip` 不可见、`.raw-stream` 不可见，`.tac-board` 1080×643.78；点「主神干预」→ `.pane-right=1` / `.focus-live=0` / 出现「专注直播」；点回去 → 恢复 focus、右侧面板消失。截图 `docs/assets/v0.8-focus-live.png`。
+- **边界**：仍只改前端表现层；Engine / `data/*` / 事件 / 存档零改动；未重打 Windows 安装包。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

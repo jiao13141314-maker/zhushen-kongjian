@@ -46,7 +46,7 @@ export function UpdatePanel({
           <div>
             <h2>下载与安装更新</h2>
             <div className="muted small">
-              当前版本 {state.currentVersion || "0.7.0"} · 状态：{STATUS_LABELS[state.status]}
+              当前版本 {state.currentVersion || "0.8.0"} · 状态：{STATUS_LABELS[state.status]}
             </div>
           </div>
           <button className="secondary" onClick={onClose}>
@@ -76,7 +76,7 @@ export function UpdatePanel({
               <div className="growth-card">
                 <div className="kv">
                   <span>当前版本</span>
-                  <b>{state.currentVersion || "0.7.0"}</b>
+                  <b>{state.currentVersion || "0.8.0"}</b>
                 </div>
                 <div className="kv">
                   <span>目标版本</span>

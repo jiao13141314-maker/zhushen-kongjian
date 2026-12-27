@@ -592,3 +592,13 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 保留 | D-021 的主神视角/LIVE 标识、无角色 HUD、无地图血条、血量仅左栏、地图/气泡/检定/先攻/剧情回放 |
 | 验证 | tsc / vite build（48 modules）/ cargo test 97 passed；Playwright mock 验证 `.god-story` 5 条、`.raw-stream` 默认闭合；截图 `docs/assets/v0.7-live-feed.png` |
 | 边界 | 不改 Engine / data / 事件 / 存档；没有真实敌人/攻击/伤害规则；安装包未重打 |
+
+### 专注直播模式（2026-12-28，D-023，v0.8.0）
+
+| 项目 | 结果 |
+|---|---|
+| 默认专注 | `focusMode` 默认 true；左栏压成 116px 窄条（首字头像 / 姓名 / 生命数值 / 小血条）；右侧 InterventionPanel 不渲染，顶栏「主神干预」按钮展开 |
+| 中间直播 | 隐藏 pane-head、tab、检定条、先攻条、scene-card、原始事件；只留三房世界条 + 1080×643.78 的大地图 + 5 条 `.god-story` 叙事 |
+| 切回控制台 | 「主神干预」→ 三栏恢复、`.focus-live=0`、出现「专注直播」；再点回 focus |
+| 验证 | tsc / vite 48 modules / cargo 97 passed；Playwright mock 验证 focus 类、map 1080×643.78、strip/raw 隐藏、panel 切换；截图 `docs/assets/v0.8-focus-live.png` |
+| 边界 | 不改 Engine / data / 事件 / 存档；无真实敌人/攻击/伤害；安装包未重打 |

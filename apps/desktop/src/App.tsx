@@ -29,6 +29,7 @@ export function App() {
   const [worldId, setWorldId] = useState("W01");
   const [saveDir, setSaveDir] = useState("");
   const [resume, setResume] = useState(false);
+  const [focusMode, setFocusMode] = useState(true);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
@@ -170,7 +171,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.7 · 沉浸直播</span>
+          <span className="muted">V0.8 · 专注直播</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -186,6 +187,23 @@ export function App() {
           )}
         </div>
         <div className="topbar-actions">
+          {focusMode ? (
+            <button
+              className="secondary"
+              onClick={() => setFocusMode(false)}
+              title="展开主神干预台与完整三栏"
+            >
+              主神干预
+            </button>
+          ) : (
+            <button
+              className="secondary"
+              onClick={() => setFocusMode(true)}
+              title="收起侧栏，只保留大幅世界直播与叙事字幕"
+            >
+              专注直播
+            </button>
+          )}
           <button className="secondary" disabled={!started} onClick={() => setGrowthOpen(true)}>
             永久成长
           </button>
@@ -264,16 +282,23 @@ export function App() {
         </div>
       )}
 
-      <div className="columns">
-        <RosterPanel view={view} selectedId={selectedCharacter} onSelect={setSelectedCharacter} />
-        <LiveStream view={view} />
-        <InterventionPanel
+      <div className={`columns ${focusMode ? "focus-mode" : ""}`}>
+        <RosterPanel
           view={view}
-          outcomes={outcomes}
-          notice={notice}
-          onSubmit={(cmd) => void submitCommand(cmd)}
-          onFreeText={handleFreeText}
+          selectedId={selectedCharacter}
+          onSelect={setSelectedCharacter}
+          compact={focusMode}
         />
+        <LiveStream view={view} focus={focusMode} />
+        {!focusMode && (
+          <InterventionPanel
+            view={view}
+            outcomes={outcomes}
+            notice={notice}
+            onSubmit={(cmd) => void submitCommand(cmd)}
+            onFreeText={handleFreeText}
+          />
+        )}
       </div>
 
       {view?.prompt && (

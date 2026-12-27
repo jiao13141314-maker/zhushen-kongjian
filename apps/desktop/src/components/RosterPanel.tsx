@@ -5,6 +5,7 @@ interface Props {
   view: UiView | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  compact?: boolean;
 }
 
 const ATTR_LABELS: Record<string, string> = {
@@ -27,10 +28,54 @@ function renderValue(value: unknown): string {
   return JSON.stringify(value);
 }
 
-export function RosterPanel({ view, selectedId, onSelect }: Props) {
+export function RosterPanel({ view, selectedId, onSelect, compact = false }: Props) {
   const characters = view?.characters ?? [];
   const selected: CharacterView | undefined =
     characters.find((c) => c.id === selectedId) ?? characters[0];
+
+  if (compact) {
+    return (
+      <aside className="pane pane-left focus-roster" aria-label="轮回者名册">
+        <div className="focus-roster-head">
+          <span>轮回者</span>
+          <b>{characters.length}</b>
+        </div>
+        {characters.length === 0 ? (
+          <div className="focus-roster-empty">等待轮回者。</div>
+        ) : (
+          <ul className="focus-roster-list">
+            {characters.map((c) => {
+              const ratio = c.max_hp > 0 ? Math.max(0, Math.min(100, (c.hp / c.max_hp) * 100)) : 0;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className={`focus-roster-item ${selected?.id === c.id ? "active" : ""} ${
+                      c.alive ? "" : "dead"
+                    }`}
+                    onClick={() => onSelect(c.id)}
+                    title={`${c.name} · 生命 ${c.hp}/${c.max_hp}`}
+                  >
+                    <span className="focus-roster-avatar" aria-hidden="true">
+                      {c.name.slice(0, 1)}
+                    </span>
+                    <span className="focus-roster-name">{c.name}</span>
+                    <span className="focus-roster-hp">
+                      {c.alive ? "生命" : "倒下"} {c.hp}/{c.max_hp}
+                    </span>
+                    <span className="focus-roster-bar" aria-hidden="true">
+                      <i style={{ width: `${ratio}%` }} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {view && <div className="focus-roster-world">{view.world_name}</div>}
+      </aside>
+    );
+  }
 
   return (
     <aside className="pane pane-left">

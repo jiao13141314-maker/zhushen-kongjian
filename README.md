@@ -12,6 +12,10 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 ![v0.7.0 主神模拟器2式沉浸直播预览](docs/assets/v0.7-live-feed.png)
 
+> **v0.8.0（D-023）· 专注直播模式**：默认收起控制台——左上只有 116px 的轮回者窄条（头像/姓名/生命数值），中栏只留世界地图 + 5 条叙事字幕；页签、检定条、先攻条、场景卡与原始事件全部折叠。顶栏「主神干预」展开原三栏，点「专注直播」再收起。
+
+![v0.8.0 专注直播模式预览](docs/assets/v0.8-focus-live.png)
+
 ## 目录结构
 
 ```text
@@ -98,8 +102,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.7.0
-scripts/generate-latest-json.ps1 -Version 0.7.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.7.0"
+scripts/build-windows.ps1 -Version 0.8.0
+scripts/generate-latest-json.ps1 -Version 0.8.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.8.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。
