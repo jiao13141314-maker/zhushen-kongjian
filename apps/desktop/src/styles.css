@@ -243,3 +243,248 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .update-actions { display: flex; gap: 10px; margin: 14px 0; }
 .update-actions button { margin-top: 0; }
 .update-drawer a { color: var(--accent-2); }
+
+/* ---------- 像素直播舞台 ---------- */
+.pixel-stage {
+  background: #0b1016;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.pixel-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 320 / 112;
+  background: #0b1016;
+  overflow: hidden;
+}
+.pixel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.px-hud, .px-live {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: rgba(8, 12, 18, 0.72);
+  color: #dbe7f2;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.px-hud { left: 8px; }
+.px-live { right: 8px; display: flex; align-items: center; gap: 5px; color: var(--muted); }
+.px-live.on { color: #ff8f7a; }
+.px-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5b6675;
+  display: inline-block;
+}
+.px-live.on .px-dot { background: #ff6b5a; animation: pxBlink 1s steps(2) infinite; }
+@keyframes pxBlink { 50% { opacity: 0.25; } }
+
+.px-tag {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(6, 10, 14, 0.72);
+  color: #cfe3f2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.px-tag.dead { color: #8e99a6; text-decoration: line-through; }
+
+.px-bubble {
+  --bubble-bg: #f4efe2;
+  --bubble-line: #1d232b;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 40%;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--bubble-bg);
+  border: 2px solid var(--bubble-line);
+  color: #23262b;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: pxBubbleIn 140ms ease-out;
+}
+.px-bubble-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.px-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  margin-left: -6px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--bubble-line);
+}
+.px-bubble::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  margin-left: -4px;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid var(--bubble-bg);
+  z-index: 1;
+}
+.px-bubble.act { --bubble-bg: #e6e0f5; --bubble-line: #3a2f5a; color: #2a2340; }
+.px-bubble.whisper { --bubble-bg: #2a2340; --bubble-line: #6a5596; color: #d9c9f2; font-style: italic; }
+.px-bubble-tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.22);
+  vertical-align: 1px;
+}
+@keyframes pxBubbleIn {
+  from { opacity: 0; margin-bottom: -4px; }
+  to { opacity: 1; margin-bottom: 0; }
+}
+
+.px-dice {
+  position: absolute;
+  left: 50%;
+  top: 30px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(8, 12, 18, 0.9);
+  border: 1px solid #4a5b70;
+  color: #ffe6a8;
+  font-size: 12px;
+  white-space: nowrap;
+  animation: pxPop 160ms ease-out;
+}
+.px-dice.ok b { color: #6fe08a; }
+.px-dice.fail b { color: #ff7b6e; }
+.px-dice-label { color: var(--muted); font-size: 11px; margin-right: 2px; }
+.px-die {
+  display: inline-block;
+  min-width: 18px;
+  text-align: center;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #efe6cf;
+  color: #23262b;
+  font-weight: 700;
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+}
+.px-dice-math { color: #cfe0ee; font-size: 11px; margin: 0 2px; }
+
+.px-float {
+  position: absolute;
+  bottom: 42%;
+  transform: translateX(-50%);
+  z-index: 4;
+  font-weight: 700;
+  font-size: 14px;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+  animation: pxFloat 860ms ease-out forwards;
+}
+.px-float.damage { color: #ff6b5e; }
+.px-float.heal { color: #6fe08a; }
+@keyframes pxFloat {
+  0% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -24px); }
+}
+
+.px-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  max-width: 86%;
+  padding: 7px 16px;
+  border-radius: 6px;
+  background: rgba(12, 16, 22, 0.9);
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.5;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  animation: pxPop 220ms ease-out;
+}
+.px-banner.intervene { border-color: #ffd76a; color: #ffd76a; }
+@keyframes pxPop {
+  from { transform: translate(-50%, -50%) scale(0.9); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.px-ticker {
+  position: absolute;
+  left: 8px;
+  top: 28px;
+  z-index: 2;
+  max-width: 70%;
+  padding: 1px 8px;
+  border-left: 2px solid var(--accent-2);
+  border-radius: 0 4px 4px 0;
+  background: rgba(8, 12, 18, 0.78);
+  color: #cfe0ee;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: pxBubbleIn 140ms ease-out;
+}
+
+.px-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 11px;
+}
+.px-grow { flex: 1; }
+.px-btn {
+  padding: 2px 9px;
+  font-size: 11px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.px-btn:hover:not(:disabled) { border-color: var(--accent-2); }

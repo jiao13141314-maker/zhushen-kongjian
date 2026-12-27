@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { EventEntry, UiView } from "../types";
+import { PixelStage } from "./PixelStage";
 
 interface Props {
   view: UiView | null;
@@ -84,6 +85,7 @@ export function LiveStream({ view }: Props) {
 
       {view ? (
         <>
+          <PixelStage view={view} />
           <section className="scene-card">
             <div className="scene-title">
               {view.world_name} · {view.scene_name}
