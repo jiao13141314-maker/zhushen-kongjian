@@ -408,3 +408,26 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 
 - **Tauri 2 Windows 构建与 EXE 双击启动 / PowerShell 实跑**：仍为 `not_verified`（沿用 D-001 / D-005 的环境限制说明，P8 未改桌面壳构建链）。
 - **桌面端成长抽屉在 Windows Tauri 窗口中的实际渲染与点击**：`GrowthPanel.tsx` 已通过 `tsc --noEmit && vite build` 类型检查与构建，桌面会话层已通过隔离 crate 与 Engine 联动冒烟测试；但 Windows 原生壳构建与 EXE 启动仍未验证，故真实窗口渲染标 `not_verified`（沿用 D-001 / D-007）。
+
+### 应用内下载、安装与自动更新（2026-12-27，D-009）
+
+按用户「继续把把这些功能装上」补齐版本对齐、Tauri 2 updater 插件、前端更新面板与 Windows 打包/发布清单生成。
+
+| 项目 | 结果 |
+|---|---|
+| `tauri.conf.json` 版本与更新配置 | `version: 0.4.0` 与 `Cargo.toml` / `package.json` 一致；`bundle.createUpdaterArtifacts: true`；`plugins.updater` 含 `pubkey`、`endpoints`、`requireSignedVersion: true`、`windows.installMode: passive` |
+| `npx tauri info` 配置解析 | 成功识别 `tauri-plugin-updater 🦀: 2.14.1`、`@tauri-apps/plugin-updater ⱼₛ: 2.14.1` 与完整 App 配置 |
+| `cd apps/desktop/src-tauri && cargo fetch` | 依赖解析与下载成功（exit 0） |
+| `cd apps/desktop && npm run build` | `tsc --noEmit && vite build` 通过，45 modules（新增 `updater.ts` / `UpdatePanel.tsx`） |
+| 签名与公钥验签链路 | `tauri signer generate --ci` 生成密钥对 → `tauri signer sign --app-version 0.4.0` 产出 `.sig` → base64 解码后 `minisign -Vm` 验证通过，签名 trusted comment 含 `version:0.4.0` |
+| `cargo test --workspace --offline` / `cargo clippy --workspace --all-targets --offline -- -D warnings` | 与 P8 终态一致，未改 Engine/Core/AI 规则与数据版本锁 |
+| `cargo check --offline`（桌面 crate） | 仍失败于 `javascriptcoregtk-4.1` 缺失（Linux 沙箱，沿用 D-001），Windows 原生壳无法在此验证 |
+
+新增/变更文件：
+
+- `apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/src-tauri/Cargo.toml`、`apps/desktop/src-tauri/src/main.rs`：版本对齐、updater 插件注册与签名配置。
+- `apps/desktop/src-tauri/capabilities/default.json`：新增 `core:default` + `updater:default`。
+- `apps/desktop/package.json`、`apps/desktop/src/updater.ts`、`apps/desktop/src/components/UpdatePanel.tsx`、`apps/desktop/src/App.tsx`、`apps/desktop/src/styles.css`：前端检查/下载进度/安装/重启与手动下载兜底入口；安装前调用 `api.saveRemainingClock()` 保存倒计时。
+- `scripts/build-windows.ps1`、`scripts/generate-latest-json.ps1` / `.cmd`：真实 Tauri 打包（强制签名私钥环境变量、校验 `.sig`）与 `latest.json` 生成。
+
+**未验证项（如实标注）**：Windows MSVC + WebView2 下的 `tauri build`、EXE 双击启动、updater 下载安装与自动重启全流程仍为 `not_verified`；且配置中的公钥为本地验签用示例公钥，正式发布前必须由发布者用 `npm run tauri signer generate` 生成自有密钥对并替换 `plugins.updater.pubkey`，私钥仅通过环境变量提供、严禁入库。

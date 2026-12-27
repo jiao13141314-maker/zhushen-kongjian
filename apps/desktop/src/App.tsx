@@ -7,6 +7,8 @@ import { InterventionPanel } from "./components/InterventionPanel";
 import { LiveStream } from "./components/LiveStream";
 import { RosterPanel } from "./components/RosterPanel";
 import { ReviewDrawer, type ReviewFilter } from "./components/ReviewDrawer";
+import { UpdatePanel } from "./components/UpdatePanel";
+import { useUpdater } from "./updater";
 import type {
   CommandOutcome,
   InterventionChoice,
@@ -28,6 +30,7 @@ export function App() {
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [reviewScrollTop, setReviewScrollTop] = useState(0);
   const [freeConfirm, setFreeConfirm] = useState<{
@@ -36,6 +39,7 @@ export function App() {
     detail: string;
   } | null>(null);
   const native = isTauri();
+  const updater = useUpdater(native);
   const inFlight = useRef<Promise<void> | null>(null);
   const lastSignature = useRef("");
 
@@ -172,6 +176,20 @@ export function App() {
           <button className="secondary" onClick={() => setDrawerOpen(true)}>
             复盘
           </button>
+          <button
+            className="secondary"
+            disabled={!native}
+            onClick={() => {
+              setUpdateOpen(true);
+              void updater.checkForUpdate();
+            }}
+          >
+            {updater.state.status === "available" ||
+            updater.state.status === "downloading" ||
+            updater.state.status === "ready"
+              ? "有新版本"
+              : "检查更新"}
+          </button>
           {!started && (
             <button className="primary" disabled={!native} onClick={() => void startSession()}>
               启动会话
@@ -254,6 +272,15 @@ export function App() {
         open={growthOpen}
         onClose={() => setGrowthOpen(false)}
         onSubmit={(cmd) => void submitProgressionCommand(cmd)}
+      />
+
+      <UpdatePanel
+        state={updater.state}
+        open={updateOpen}
+        onClose={() => setUpdateOpen(false)}
+        onCheck={() => void updater.checkForUpdate()}
+        onDownload={() => void updater.downloadUpdate()}
+        onInstall={() => void updater.installUpdate()}
       />
 
       {freeConfirm && (

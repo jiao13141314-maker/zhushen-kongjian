@@ -2,12 +2,12 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，共 **88 个断网测试**。Windows Tauri 2 打包、EXE 启动与 PowerShell 实跑在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007）。
+> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **88 个断网测试**。Windows Tauri 2 打包、EXE 启动、PowerShell 实跑与 updater 安装全流程在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009）。
 
 ## 目录结构
 
 ```text
-apps/desktop/       Tauri 2 桌面壳 + React/TS 三栏 UI（P7：直连 Engine、只读复盘抽屉、免死弹窗、干预台；P8：永久成长抽屉与局间裁定通道）
+apps/desktop/       Tauri 2 桌面壳 + React/TS 三栏 UI（P7：直连 Engine、只读复盘抽屉、免死弹窗、干预台；P8：永久成长抽屉与局间裁定通道；D-009：应用内自动更新与验签安装）
 apps/engine/        回合引擎库 + CLI 入口（P3 五阶段循环与 fixture CLI；P4 接入 ai_source；P5 并发调度与隐私/底线强校验；P6 双槽持久化与断点续跑；P7 主神干预指令、重掷窗口与 UI 只读投影；P8 成长指令裁定、成长只读投影、局间裁定、结算计数器与跨周目携带）
 packages/core/      纯规则核心：检定、排序、骰子派生、价格、事件链审计与预算纯函数、schema 校验、永久成长与招募/继承纯函数
 packages/ai/        AI 网关（P4）：live/fixture、提示词、上下文裁剪、结构化输出、录制与 refixture
@@ -20,7 +20,7 @@ scripts/            PowerShell 脚本与同名 .cmd 包装
 ## 环境要求
 
 - Rust 1.99+（cargo / rustc）
-- Windows 桌面打包（P7 已实现，Windows 构建 `not_verified`）：MSVC、WebView2、Node.js、Tauri CLI
+- Windows 桌面打包（已接入 auto updater，Windows 构建 `not_verified`）：MSVC、WebView2、Node.js、Tauri CLI、minisign 签名密钥（仅经环境变量提供，不入库）
 - 自动化测试不需要网络，也不需要任何 API Key
 
 ## 运行测试
@@ -32,7 +32,7 @@ cargo test --workspace --offline
 # 断网静态检查（P8 终态：0 warning / 0 error）
 cargo clippy --workspace --all-targets --offline -- -D warnings
 
-# 桌面前端类型检查与构建（P8 三栏 UI + 永久成长抽屉；Windows 原生打包另需 MSVC + WebView2）
+# 桌面前端类型检查与构建（三栏 UI + 永久成长抽屉 + 应用内自动更新；Windows 原生打包另需 MSVC + WebView2）
 cd apps/desktop && npm install --allow-remote=all && npm run build
 
 # 仅 Core 纯规则与数据校验 / 仅 AI 网关与 fixture 回放
@@ -62,6 +62,30 @@ live 重录需显式确认且会产生费用：`scripts/refixture.ps1 --from-liv
 
 Windows 默认 `%APPDATA%/MainGodSpace/`，采用双槽 `slot_A / slot_B` + `manifest.json` + `events.jsonl`（公开）+ `review.jsonl`（主神复盘）；所有可变资产状态、续跑三字段与双时钟在同一份快照内。唯一临时文件 `flush/sync_all/rename` 原子写，新槽校验和验证通过后才更新 manifest；损坏时指出坏文件、错误类型与可恢复槽位，不静默重置。加载按 `schema_version → manifest → 槽 JSON/校验和 → save_seq → phase → 数据版本锁` 顺序校验，并截断 `save_seq` 大于存档的日志尾部。
 
+## 自动更新与发布（D-009）
+
+桌面端启动 2 秒后自动检查更新，顶栏「检查更新 / 有新版本」可随时手动检查；发现新版本时展示版本、发布日期、更新说明与下载进度，安装前先写回免死弹窗倒计时与存档时钟，再由 Tauri 验签安装并重启。检查失败只提示、不阻塞游戏，也可从面板跳转 GitHub Releases 手动下载安装包（双槽存档保留）。
+
+默认更新端点为 `https://github.com/jiao13141314-maker/zhushen-kongjian/releases/latest/download/latest.json`。**首次发布前必须换用自己的签名密钥**（随配置附带的公钥仅用于本地验签链路验证）：
+
+```powershell
+cd apps/desktop
+npm run tauri signer generate -- -w "$HOME\.tauri\maingodspace.key"
+# 把生成的 <key>.pub 全文（base64 封装内容，不是裸 RW... 字符串）写入
+# apps/desktop/src-tauri/tauri.conf.json 的 plugins.updater.pubkey
+```
+
+Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库或写进 `.env`**；Tauri 签名不可关闭，丢失私钥后无法再发布更新）：
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY_PATH = "$HOME\.tauri\maingodspace.key"
+# 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+scripts/build-windows.ps1 -Version 0.4.0
+scripts/generate-latest-json.ps1 -Version 0.4.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.0"
+```
+
+把 `latest.json` 与 `target/release/bundle` 下带 `.sig` 的 `.zip` 更新包一并上传到对应 GitHub Release。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。
+
 ## 常见故障
 
 | 现象 | 处理 |
@@ -70,6 +94,8 @@ Windows 默认 `%APPDATA%/MainGodSpace/`，采用双槽 `slot_A / slot_B` + `man
 | Windows 双击 `.ps1` 被拦 | 改用同名 `.cmd` 包装（已随附） |
 | 数据加载报 schema 错误 | 按错误清单修改 `data/` 对应 JSON；不猜字段自动迁移 |
 | Tauri Windows 打包失败 | 当前为 `not_verified`，需在 Windows 环境安装 MSVC + WebView2 后按 2.5 记录证据，不得据此切栈 |
+| 打包报缺少签名私钥 | updater 签名不可关闭；设置 `TAURI_SIGNING_PRIVATE_KEY_PATH` 或 `TAURI_SIGNING_PRIVATE_KEY`（`.env` 无效），私钥不入库 |
+| 客户端提示更新验签失败 | 核对 `plugins.updater.pubkey` 与发布所用私钥是否一对；`pubkey` 必须是 `signer generate` 产出的 `.pub` 全文（base64），不是裸 `RW...` 字符串；`latest.json` 的 `signature` 为 `.sig` 文件内容 |
 
 ## 开发纪律
 

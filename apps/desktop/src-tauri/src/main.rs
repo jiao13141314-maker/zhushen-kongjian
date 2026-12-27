@@ -76,6 +76,8 @@ fn save_remaining_clock(state: State<'_, SessionState>) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
+        // 应用内自动更新：签名校验由 tauri-plugin-updater 用 tauri.conf.json 的 pubkey 强制执行。
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(SessionState::default())
         .invoke_handler(tauri::generate_handler![
             start_session,

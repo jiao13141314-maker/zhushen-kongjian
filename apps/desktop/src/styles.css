@@ -227,3 +227,19 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 }
 .modal h2, .confirm-box h3 { margin: 0 0 10px; color: var(--accent); }
 .modal-actions, .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+
+.update-drawer { width: 620px; }
+.update-notes { margin-top: 6px; }
+.update-notes pre {
+  margin: 4px 0 0; white-space: pre-wrap; word-break: break-word;
+  font: inherit; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; padding: 8px 10px;
+}
+.update-progress {
+  height: 8px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; overflow: hidden; margin-top: 6px;
+}
+.update-progress-fill { height: 100%; background: var(--accent); transition: width 150ms ease; }
+.update-actions { display: flex; gap: 10px; margin: 14px 0; }
+.update-actions button { margin-top: 0; }
+.update-drawer a { color: var(--accent-2); }

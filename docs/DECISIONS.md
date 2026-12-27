@@ -94,6 +94,17 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **修复**：新增 `deduct_run_available(available, cost)`，以显式分支判断保证下限 0，不依赖有符号 `saturating_sub`；`UpgradeSpaceLevel` / `Recruit` / `RefreshCandidates` 三条扣费分支统一前置校验 `vault_balance >= cost && run_available >= cost`，不足时走 `reject()` 写 `ProgressionCommandRejected` 并返回 `ProgressionOutcome { accepted: false }`，与 `ApplyInheritance` 裁定纪律一致。新增回归测试 `p8_progression_never_writes_negative_treasury_on_insufficient_run_available` 覆盖内存与局间落盘两条路径。
 - **约束**：不改 `data/constants.json`、成长配置、价格、额度与 P1–P7 规则；所有既有验收无损。
 
+## D-009 应用内下载、安装与自动更新（V0.4 桌面交付补强）
+
+- **日期**：2026-12-27
+- **状态**：已实施（Windows 原生打包与 updater 实跑仍 `not_verified`，见 D-001）
+- **版本对齐**：`apps/desktop/src-tauri/tauri.conf.json` 的 `version` 由 `0.1.0` 对齐为 `0.4.0`，与 `Cargo.toml` / `package.json` 一致；开启 `bundle.createUpdaterArtifacts: true`，配置 `plugins.updater.endpoints` 指向 `jiao13141314-maker/zhushen-kongjian` 的 `releases/latest/download/latest.json`，Windows 安装模式 `passive`，并启用 `requireSignedVersion: true`（签名 trusted comment 中的版本号必须与发布清单一致，防止旧包配新版本号的降级攻击）。
+- **依赖与权限**：原生接入 `tauri-plugin-updater = "2.14.1"`，`main.rs` 注册 `tauri_plugin_updater::Builder::new().build()`；前端接入 `@tauri-apps/plugin-updater ^2.14.1` 与 `@tauri-apps/plugin-process ^2.4.0`；新增 `apps/desktop/src-tauri/capabilities/default.json` 授予 `core:default` 与 `updater:default`（含 `allow-check` / `allow-download` / `allow-install` / `allow-download-and-install`）。
+- **签名与私钥纪律**：Tauri 2 updater 的 minisign 签名不可关闭。`pubkey` 必须填 `tauri signer generate` 产出的 `.pub` 全文（base64 封装的 minisign 公钥），而非裸 minisign 公钥字符串；签名由 `tauri build` 自动完成，私钥只经 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PATH` 与 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 进程环境变量注入，禁止写入仓库或 `.env`。随配置附带的公钥仅用于完成本地签名验签链路验证；**正式发布前须自行生成密钥对并替换 `pubkey`，否则无法用自有私钥发布更新**。
+- **更新交互**：`apps/desktop/src/updater.ts` 的 `useUpdater(native)` 在桌面端启动 2 秒后延迟自动检查一次，顶栏增加「检查更新 / 有新版本」入口与 `UpdatePanel.tsx` 抽屉，展示当前版本、目标版本、发布日期、更新说明、下载进度（Started/Progress/Finished）与手动下载 Releases 兜底链接。用户确认后先调用 `api.saveRemainingClock()` 写回免死弹窗倒计时与存档时钟，再 `download` → `install`；Windows 由安装器自动重启，其他平台调用 `relaunch()`。检查失败只在更新面板提示，不阻塞 Engine 会话，也不让 UI 参与任何游戏规则裁定。
+- **构建与发布**：`scripts/build-windows.ps1` 从 P1 骨架改为真实流程（断网 workspace 检查 → 强制校验签名私钥环境变量 → 前端构建 → `npm run tauri build` → 校验 `.sig` 产物）；新增 `scripts/generate-latest-json.ps1` / `.cmd` 从带 `.sig` 的 `.zip` 产物生成 `version / notes / pub_date / platforms` 的 `latest.json`。
+- **版本锁与规则保护**：`data/constants.json`、`data/progression.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改；P1–P8 规则、存档版本锁与全部断网测试不受影响。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。
