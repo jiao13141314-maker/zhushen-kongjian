@@ -105,6 +105,19 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **构建与发布**：`scripts/build-windows.ps1` 从 P1 骨架改为真实流程（断网 workspace 检查 → 强制校验签名私钥环境变量 → 前端构建 → `npm run tauri build` → 校验 `.sig` 产物）；新增 `scripts/generate-latest-json.ps1` / `.cmd` 从带 `.sig` 的 `.zip` 产物生成 `version / notes / pub_date / platforms` 的 `latest.json`。
 - **版本锁与规则保护**：`data/constants.json`、`data/progression.json`、`data/prompts/system_v1.md`、`system_prompt_version`、`fixture_epoch` 均未改；P1–P8 规则、存档版本锁与全部断网测试不受影响。
 
+## D-010 桌面原生壳真实编译与自动更新端到端实测修复（V0.4 验证补强）
+
+- **日期**：2026-12-27
+- **状态**：已实施；Linux 原生壳编译、签名打包与 updater 全链路实测通过，Windows MSI/NSIS 实跑仍 `not_verified`
+- **触发**：用户要求「找办法去测试」。查明 Ubuntu 24.04 的 apt 源提供 `libwebkit2gtk-4.1-dev` 等 Tauri 2 Linux 前置库，安装后首次真正编译桌面壳与打包 updater 产物，暴露出此前因 `not_verified` 未发现的 5 个真实缺陷并逐一修复：
+  1. `apps/desktop/src-tauri/src/session.rs` 引用 `maingodspace_core::schema::load_data_dir`，但 `Cargo.toml` 漏了 `maingodspace-core` 依赖 → 补 `maingodspace-core = { path = "../../../packages/core" }`。
+  2. 缺少 `icons/icon.png` 导致 `tauri::generate_context!()` 编译期报错；AppImage 打包还要求 512×512 方形图标 → 生成桌面图标集并在 `tauri.conf.json` 的 `bundle.icon` 中显式包含 `icons/icon.png`。
+  3. `tauri build / bundle` 只读取 `TAURI_SIGNING_PRIVATE_KEY`（可为密钥内容或文件路径），`TAURI_SIGNING_PRIVATE_KEY_PATH` 仅用于 `signer sign` → 修正 `scripts/build-windows.ps1` 在仅提供 PATH 时读入并注入 `TAURI_SIGNING_PRIVATE_KEY`，同步修正 README 与故障表。
+  4. `updater.ts` 在非 Windows 平台调用 `relaunch()`，但原生侧未注册 `tauri-plugin-process` 且 `capabilities/default.json` 未授 `process:default`，实测报 `Command plugin:process|restart not allowed by ACL` → 补 `tauri-plugin-process = "2.4.0"` 依赖、`main.rs` 注册 `tauri_plugin_process::init()` 与 `process:default` 权限。
+- **端到端实测**：按照 Tauri 官方推荐的本地更新服务器方法（本地 HTTP `latest.json` + 0.3.0 旧版客户端 + 0.4.0 签名产物），在 Xvfb 虚拟显示中驱动真实 Tauri 应用完成 `check()` → `download()` → 公钥验签（含 `requireSignedVersion`）→ `install()` → `relaunch()`，重启后新程序输出标记字符串。另用真实 80.16 MiB 签名 AppImage 验证了完整下载与验签。
+- **沙箱文件系统说明**：本沙箱 overlayfs 下普通文件与目录的 `st_dev` 分别为 61 / 60（同一 `st_mnt_id`），导致 Tauri 的 `TempDirNotOnSameMountPoint` 保护误触发；在 `/dev/shm` tmpfs 下文件与目录 `st_dev` 一致，安装与重启环节通过。该现象属沙箱文件系统特性，非项目代码或 Tauri 通用缺陷。
+- **版本锁与规则**：`data/constants.json`、`data/progression.json`、提示词与 `fixture_epoch` 均未改；P1–P8 规则与全部断网测试无损。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

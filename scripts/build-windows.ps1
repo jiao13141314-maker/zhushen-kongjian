@@ -19,7 +19,12 @@ if (-not $hasInline -and -not $hasPath) {
     Write-Error "缺少 updater 签名私钥：请设置 TAURI_SIGNING_PRIVATE_KEY（密钥文件内容）或 TAURI_SIGNING_PRIVATE_KEY_PATH（密钥文件路径）；私钥禁止写入仓库或 .env。"
     exit 2
 }
-if ($hasInline -and -not [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD)) {
+if ($hasPath -and -not $hasInline) {
+    # tauri build / bundle 只读取 TAURI_SIGNING_PRIVATE_KEY（可为密钥内容或文件路径）；
+    # TAURI_SIGNING_PRIVATE_KEY_PATH 仅用于 signer sign，这里统一注入给构建进程。
+    $env:TAURI_SIGNING_PRIVATE_KEY = (Get-Content -Raw -Encoding UTF8 $env:TAURI_SIGNING_PRIVATE_KEY_PATH).Trim()
+}
+if (-not [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD)) {
     Write-Host "已检测到带密码的签名私钥（TAURI_SIGNING_PRIVATE_KEY_PASSWORD）。"
 }
 

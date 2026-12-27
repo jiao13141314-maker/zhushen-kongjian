@@ -2,7 +2,7 @@
 
 Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家扮演主神，AI 扮演自主轮回者；世界、场景、动作、检定、伤害、物品与结算全部由确定性程序规则控制。
 
-> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **88 个断网测试**。Windows Tauri 2 打包、EXE 启动、PowerShell 实跑与 updater 安装全流程在 Linux 沙箱中为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009）。
+> 当前进度：**P8（永久成长与多周目）已完成**。包含数据结构、schema、Core 纯规则、预算与事件链审计、Engine 五阶段回合循环与确定性 CLI、AI 网关 live/fixture 双模式、五段提示词、上下文裁剪、结构化输出有限纠错、fixture 分层匹配与脱敏录制、阶段内并发发出与原子预占、硬超时与迟到响应丢弃、token 硬顶、私聊额度隔离与 absolute 底线强校验、双槽原子写与断点续跑、三栏桌面 UI、只读复盘抽屉、免死弹窗队列、空投/改写事实/重掷/奖励/中止世界干预台与同进程直连 Engine，以及空间等级、永久天赋池、死亡记忆体、属性/技能继承、程序生成招募、成就与进度计数器、跨周目携带与桌面永久成长抽屉，并补齐应用内自动更新（版本检查、下载进度、验签安装与重启），共 **88 个断网测试**。Linux 下 Tauri 原生壳编译、AppImage 签名打包与 updater「检查→下载→验签→安装→重启」全链路已实测通过（D-010）；Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 启动与 PowerShell 实跑仍为 `not_verified`（见 `docs/DECISIONS.md` D-001 / D-005 / D-006 / D-007 / D-009 / D-010）。
 
 ## 目录结构
 
@@ -48,6 +48,10 @@ cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider
 # 双槽存档落盘（slot_A / slot_B + manifest + 公开/复盘日志）与断点续跑
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir .mgs-save --out logs/run.jsonl
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --save-dir .mgs-save --resume --out logs/resume.jsonl
+
+# Linux 原生壳编译与签名 AppImage 打包（需 libwebkit2gtk-4.1-dev 等前置库；D-010 已实测）
+cd apps/desktop/src-tauri && cargo check --offline
+cd apps/desktop && TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/maingodspace.key" npx tauri build --bundles appimage
 ```
 
 Windows 下可双击 `scripts/test-all.cmd`、`scripts/test-core.cmd`，或运行 `scripts/run-engine.ps1 --provider fixture`（`.cmd` 包装绕过默认 Restricted 执行策略；PowerShell 实跑在 Windows 环境下仍为 `not_verified`）。
@@ -78,7 +82,7 @@ npm run tauri signer generate -- -w "$HOME\.tauri\maingodspace.key"
 Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库或写进 `.env`**；Tauri 签名不可关闭，丢失私钥后无法再发布更新）：
 
 ```powershell
-$env:TAURI_SIGNING_PRIVATE_KEY_PATH = "$HOME\.tauri\maingodspace.key"
+$env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 scripts/build-windows.ps1 -Version 0.4.0
 scripts/generate-latest-json.ps1 -Version 0.4.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.4.0"
@@ -94,7 +98,7 @@ scripts/generate-latest-json.ps1 -Version 0.4.0 -BundleUrl "https://github.com/j
 | Windows 双击 `.ps1` 被拦 | 改用同名 `.cmd` 包装（已随附） |
 | 数据加载报 schema 错误 | 按错误清单修改 `data/` 对应 JSON；不猜字段自动迁移 |
 | Tauri Windows 打包失败 | 当前为 `not_verified`，需在 Windows 环境安装 MSVC + WebView2 后按 2.5 记录证据，不得据此切栈 |
-| 打包报缺少签名私钥 | updater 签名不可关闭；设置 `TAURI_SIGNING_PRIVATE_KEY_PATH` 或 `TAURI_SIGNING_PRIVATE_KEY`（`.env` 无效），私钥不入库 |
+| 打包报缺少签名私钥 | updater 签名不可关闭；`tauri build` 需设置 `TAURI_SIGNING_PRIVATE_KEY`（密钥内容或文件路径），`TAURI_SIGNING_PRIVATE_KEY_PATH` 仅用于 `signer sign`；`.env` 无效，私钥不入库 |
 | 客户端提示更新验签失败 | 核对 `plugins.updater.pubkey` 与发布所用私钥是否一对；`pubkey` 必须是 `signer generate` 产出的 `.pub` 全文（base64），不是裸 `RW...` 字符串；`latest.json` 的 `signature` 为 `.sig` 文件内容 |
 
 ## 开发纪律

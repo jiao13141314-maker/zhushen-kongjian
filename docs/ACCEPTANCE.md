@@ -431,3 +431,26 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 - `scripts/build-windows.ps1`、`scripts/generate-latest-json.ps1` / `.cmd`：真实 Tauri 打包（强制签名私钥环境变量、校验 `.sig`）与 `latest.json` 生成。
 
 **未验证项（如实标注）**：Windows MSVC + WebView2 下的 `tauri build`、EXE 双击启动、updater 下载安装与自动重启全流程仍为 `not_verified`；且配置中的公钥为本地验签用示例公钥，正式发布前必须由发布者用 `npm run tauri signer generate` 生成自有密钥对并替换 `plugins.updater.pubkey`，私钥仅通过环境变量提供、严禁入库。
+
+### 桌面原生壳真实编译与自动更新端到端实测（2026-12-27，D-010）
+
+按用户「找一下办法，去测试啊，去网上查一下有没有办法啊」执行：安装 Ubuntu 24.04 的 `libwebkit2gtk-4.1-dev` 等 Tauri 2 Linux 前置库，并参考官方 updater 文档与本地更新服务器做法，完成真实编译、签名打包与端到端更新实测。
+
+| 项目 | 结果 |
+|---|---|
+| `npx tauri info` | `[✔] Environment`，`webkit2gtk-4.1: 2.52.6`，识别 `tauri-plugin-updater 🦀: 2.14.1` / `@tauri-apps/plugin-updater ⱼₛ: 2.14.1` |
+| `cd apps/desktop/src-tauri && cargo check --offline` | **0 error / 0 warning**（修复 `maingodspace-core` 依赖与 `icons/icon.png` 缺失后通过） |
+| `npx tauri build --bundles appimage`（`TAURI_SIGNING_PRIVATE_KEY` 指向本地私钥） | 产出 `MainGodSpace_0.4.0_amd64.AppImage`（80.16 MiB）与 `.AppImage.sig`（444 B）；签名 trusted comment 含 `version:0.4.0` |
+| 真实 80 MiB 更新包下载与验签 | 0.3.0 客户端从本地服务器请求 `latest.json`，`check()` 返回 `0.4.0 / current 0.3.0`，`download()` 完整接收 84052472 字节并通过公钥验签（含 `requireSignedVersion`） |
+| 端到端安装与重启 | 在 `/dev/shm` tmpfs 中，`install()` 完成验签、备份与可执行文件替换，`relaunch()` 成功重启新程序并输出 `MAIN_GOD_SPACE_UPDATER_RELAUNCH_OK`；修复 `tauri-plugin-process` 依赖、插件注册与 `process:default` 权限后 ACL 通过 |
+| 全量回归 | `cargo test --workspace --offline` 89 passed / 0 failed；`cargo clippy --workspace --all-targets --offline -- -D warnings` 0 warning；`cd apps/desktop && npm run build` 45 modules 通过 |
+
+实测中修复的 5 个真实缺陷（均已在 D-010 登记）：
+
+1. `apps/desktop/src-tauri/Cargo.toml` 补 `maingodspace-core` 与 `tauri-plugin-process = "2.4.0"`。
+2. `apps/desktop/src-tauri/src/main.rs` 注册 `tauri_plugin_process::init()`。
+3. `apps/desktop/src-tauri/capabilities/default.json` 补 `process:default` 权限（否则 `relaunch()` 报 ACL 拒绝）。
+4. 生成桌面图标集并在 `tauri.conf.json` 的 `bundle.icon` 中包含 `icons/icon.png`（512×512 方形图标），满足 `generate_context!()` 与 AppImage 打包要求。
+5. `scripts/build-windows.ps1` 修正签名私钥环境变量：仅提供 `TAURI_SIGNING_PRIVATE_KEY_PATH` 时自动读入并注入 `TAURI_SIGNING_PRIVATE_KEY`（`tauri build` 只认后者），README 同步更新。
+
+**未验证项（如实标注）**：Windows MSVC + WebView2 下的 MSI/NSIS 打包、EXE 双击启动与 Windows 安装器 `installMode: passive` 实跑仍为 `not_verified`（Linux 沙箱无 Windows 工具链）；updater 的检查、下载、验签、安装、重启机制已在 Linux 真实 Tauri 应用中端到端实测通过。
