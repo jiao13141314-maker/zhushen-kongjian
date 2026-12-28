@@ -671,3 +671,9 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 存储/UI | progress.keeper_fired（新周目清空）；事件 schema+ALLOWED 41 类型；narrative 显示 KeeperBeatPlayed.narration；LiveStream 标签 |
 | 验证 | engine_keeper 2 项通过（候选/keeper_beat 解锁/无效拒绝兜底；临时 data 的 W01 第 1 回合真实 KP 调用 source=ai 且每 beat 仅一次）；cargo 109 passed；tsc/vite 50 modules |
 | 边界 | 本轮只完成 KP 引擎/契约/prompt/回归；具体剧本 beats 尚未填入 keeper.json（下一步接《无光的灯塔》）|
+
+### v0.13.1 旁白对角色 AI 可见（2026-12-28，D-028）
+
+- 修复前：`AiDecisionSource::build_request` 的公开上下文只抽 `CommunicationSent`，玩家 AI 看不到 `KeeperBeatPlayed`；人看的 TextLive 能看到。
+- 修复后：`visibility=public` 的 KP 旁白转成 `speaker=KP` 的 `PublicMessage`，进入每个角色 AI 的公开上下文（与公开通讯共用最近 2 回合/每条 200 字裁剪）；`KeeperBeatRejected(main_god_only)` 不进入。
+- 单测 `keeper_narration_reaches_role_ai_as_public_message_but_rejection_does_not` 通过；全套 **110 passed**。

@@ -1,7 +1,7 @@
 {
   "name": "maingodspace-desktop",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "《主神空间》P8 桌面三栏 UI、主神干预台、永久成长面板与应用内自动更新（Windows 构建 not_verified）",
   "scripts": {
     "dev": "vite",

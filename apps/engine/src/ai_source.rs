@@ -10,6 +10,7 @@ use maingodspace_ai::gateway::{AiGateway, AiRequest, GatewayConfig, IdentitySeed
 use maingodspace_ai::output::{validate_output, FailureCategory, OutputSpec, StructuredOutput};
 use maingodspace_ai::prompt::{build_prompt, canonical_prompt, protected_tokens, ActionSpec, PromptSpec};
 use maingodspace_ai::{CallType as AiCallType, CommunicationChannel};
+use maingodspace_core::model::EventEntry;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -94,6 +95,12 @@ impl AiDecisionSource {
         let mut public_messages: Vec<PublicMessage> = Vec::new();
         let mut notices: Vec<String> = Vec::new();
         for e in &ctx.public_events {
+            // D-028：KP 的公开旁白也是角色 AI 看得见的公开台词，进入与通讯相同的
+            // 公开上下文裁剪/预算；KeeperBeatRejected 是 main_god_only，不会在这里出现。
+            if let Some(message) = Self::keeper_public_message(e) {
+                public_messages.push(message);
+                continue;
+            }
             if e.event_type != "CommunicationSent" { continue; }
             let kind = e.payload.get("kind").and_then(Value::as_str).unwrap_or_default();
             if kind == "public" {
@@ -198,6 +205,16 @@ impl AiDecisionSource {
         };
         Ok((req, output_spec, bundle.system_prompt_version))
     }
+
+    /// 单条公开 KeeperBeatPlayed → 角色 AI 的公开消息；main_god_only 的拒绝事件绝不入内。
+    fn keeper_public_message(e: &EventEntry) -> Option<PublicMessage> {
+        if e.event_type != "KeeperBeatPlayed" || e.visibility != "public" { return None; }
+        e.payload.get("narration").and_then(Value::as_str).map(|narration| PublicMessage {
+            round: e.round_id,
+            speaker: "KP".into(),
+            body: narration.to_string(),
+        })
+    }
 }
 
 impl DecisionSource for AiDecisionSource {
@@ -294,5 +311,32 @@ fn to_script_payload(stage: CallType, role_id: &str, out: StructuredOutput) -> S
             }),
             None => ScriptPayload::Skip,
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::events::EventBuilder;
+    use serde_json::json;
+
+    #[test]
+    fn keeper_narration_reaches_role_ai_as_public_message_but_rejection_does_not() {
+        let mut events = EventBuilder::default();
+        events.push(
+            "KeeperBeatPlayed", Some("keeper"), Some("B1"),
+            json!({"beat_id": "B1", "narration": "风从断门的缝里灌进来。", "source": "ai"}),
+            "public", "ai_intent", 1, "r1-keeper", 0,
+        );
+        events.push(
+            "KeeperBeatRejected", Some("keeper"), Some("BAD"),
+            json!({"reason": "beat_not_available"}),
+            "main_god_only", "program", 1, "r1-keeper", 0,
+        );
+        let msg = AiDecisionSource::keeper_public_message(&events.entries[0]).unwrap();
+        assert_eq!(msg.speaker, "KP");
+        assert_eq!(msg.round, 1);
+        assert_eq!(msg.body, "风从断门的缝里灌进来。");
+        assert!(AiDecisionSource::keeper_public_message(&events.entries[1]).is_none());
     }
 }

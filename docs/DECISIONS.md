@@ -376,6 +376,8 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：新增 `engine_keeper` 2 项：①候选只出现已满足条件且未播出的 beat，选合法 beat 写 AI 旁白、解锁以 `keeper_beat:K1` 为条件的下一个 beat，无效 beat_id 被拒绝并用 fallback 旁白继续；②临时 data 副本里 W01 的第 1 回合真实回合流程有 KP 调用记录（`source=ai`），每条 beat 只播一次。全套 `cargo test --workspace --offline` 从 107 → **109 passed**；`tsc --noEmit`、`vite build` 50 modules。
 - **边界**：本轮只是 KP 引擎/契约/提示词与验证；**还没有把具体跑团剧本的 beat 填进 `data/keeper.json`**（下一步做 W03《无光的灯塔》时再接）。`data/worlds` 与旧存档 hash 未改；当前实机 v0.11 存档可继续。AI-KP 真 live 调用依赖已配置的 AI provider，桌面的默认 fixture source 在没有 `insert_keeper` 时走 fallback，不会访问网络。
 
+- **v0.13.1 修正（旁白对角色 AI 的可见性）**：此前 `KeeperBeatPlayed` 只进了人看的文字直播，`AiDecisionSource::build_request` 抽公众上下文时只处理 `CommunicationSent`，角色 AI 实际看不到 KP 旁白。现在把 `visibility=public` 的 `KeeperBeatPlayed.narration` 也转成 `speaker=KP` 的 `PublicMessage`，与公开通讯一起按 `recent_public_rounds` / `public_message_max_chars` 裁剪后进入每个角色的 prompt。`KeeperBeatRejected` 是 `main_god_only`，不在 `public_entries()` 中，不会漏给角色 AI。新增单测覆盖公开旁白转消息、拒绝事件不入内。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

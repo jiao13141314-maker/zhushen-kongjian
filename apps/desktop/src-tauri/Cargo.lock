@@ -1774,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "maingodspace-desktop"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "maingodspace-core",
  "maingodspace-engine",
@@ -3742,7 +3742,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "typed-path"
-version = "0.13.0"
+version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
