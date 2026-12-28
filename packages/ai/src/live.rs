@@ -86,8 +86,8 @@ impl Transport for CurlTransport {
         );
         let timeout = req.timeout_seconds.max(1).to_string();
         let connect_timeout = req.timeout_seconds.clamp(1, 5).to_string();
-        let result = Command::new("curl")
-            .arg("--silent")
+        let mut curl = Command::new("curl");
+        curl.arg("--silent")
             .arg("--show-error")
             .arg("--config").arg("-")
             .arg("--max-time").arg(&timeout)
@@ -97,8 +97,15 @@ impl Transport for CurlTransport {
             .arg("--write-out").arg("%{http_code}")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn();
+            .stderr(Stdio::piped());
+        // 桌面 GUI 进程每回合会调用 curl 发 AI 请求。Windows 下不设 CREATE_NO_WINDOW
+        // 时，每次调用都会弹出一个控制台窗口并随请求结束消失（反复闪框）。
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            curl.creation_flags(0x08000000);
+        }
+        let result = curl.spawn();
 
         let mut child = match result {
             Ok(c) => c,
