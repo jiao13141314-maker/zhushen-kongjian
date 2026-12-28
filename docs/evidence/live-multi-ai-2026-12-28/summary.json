@@ -1,0 +1,38 @@
+{
+  "event_counts": {
+    "AIRequestDispatched": 36,
+    "AchievementUnlocked": 2,
+    "ActionOrdered": 18,
+    "ActionRejected": 1,
+    "ActionSubmitted": 18,
+    "CheckResolved": 7,
+    "CommunicationSent": 18,
+    "ItemGranted": 1,
+    "KeeperBeatPlayed": 3,
+    "PersonalPointsAwarded": 2,
+    "ProgressCounterUpdated": 1,
+    "WorldAdvanced": 40,
+    "WorldEnded": 1,
+    "WorldFactChanged": 4
+  },
+  "input_tokens_state": 960,
+  "late_drops": 0,
+  "lineup": [
+    "R01",
+    "R02"
+  ],
+  "logical_calls": 36,
+  "output_tokens_state": 245,
+  "phase": "world_end",
+  "rejected_actions": 0,
+  "request_attempts": 36,
+  "round": 9,
+  "seed": 5,
+  "timed_out": 0,
+  "world_ended": {
+    "dropped_reasons": [],
+    "reason": "world_cleared",
+    "round": 9
+  },
+  "world_id": "W01"
+}

@@ -140,8 +140,9 @@ pub fn context_for(state: &EngineState) -> Option<KeeperContext> {
     })
 }
 
-/// 校验 KP 的输出并在合法时写一条 KeeperBeatPlayed。无效/超时只写拒绝留痕，
-/// 然后用第一条候选的 fallback_narration 继续剧本，不让世界卡死。
+/// 校验 KP 的输出并在合法时写一条 KeeperBeatPlayed。
+/// Ok(None) = 这个来源不启用 KP（例如普通 fixture 脚本），直接不写事件；
+/// 只有“明确返回了非法选择”或来源报错才写拒绝并 fallback，不让世界卡死。
 pub fn apply_choice(
     state: &mut EngineState,
     events: &mut EventBuilder,
@@ -158,10 +159,11 @@ pub fn apply_choice(
             from_ai = true;
             choice
         }
+        Ok(None) => return false,
         other => {
             let reason = match other {
                 Ok(Some(choice)) => format!("KP 选择了不在当前候选中的 beat：{}", choice.beat_id),
-                Ok(None) => "本轮没有决定".to_string(),
+                Ok(None) => unreachable!("分派前已处理 Ok(None)"),
                 Err(e) => e,
             };
             events.push(

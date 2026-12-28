@@ -683,3 +683,11 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 - 剧本：`data/worlds/` 所有 `*.json` 启动扫描（README 等非 JSON 忽略）；起始世界下拉从 `scenario_preview` 动态生成。测试：复制 data 后放 `ZZZ_new_story.json` → `load_data_dir` 得 W01/W02/W99，数据锁记录 `worlds/ZZZ_new_story.json`。
 - 手动存档：`<save_dir>/manual/` 独立双槽；顶栏「手动存档」可运行中写；起始页/顶栏「读取手动存档」；自动槽复选框改为「读取自动存档（双槽）」。测试：手动存档后删自动槽，手动位仍在，restore 后快照/日志一致。运行中禁止读取（等本局结束）；读取不改手动位。
 - 验证：cargo workspace **112 passed**；Tauri `cargo check` 通过；修复上版 Cargo.lock 误把 typed-path 0.13.0 替成 0.13.1 的依赖错误。
+
+### v0.14.1 多 AI 实机试跑（2026-12-28，D-031）
+
+- 三路真实 provider：R01 官方 deepseek-chat；R02 WorkBuddy deepseek-v4-pro（临时本机 SSE 适配）；KP 官方 deepseek-chat。用 `tools/playthrough` 的 live_multi 跑 W01 seed5，两角色 lineup `[R01,R02]`。
+- 最终：**第 9 回合 world_cleared，S 级，R01/R02 各 100 个人点**；36 AIRequestDispatched（R01 18/R02 18）、36 logical_calls、18 ActionSubmitted、18 CommunicationSent、3 KeeperBeatPlayed、0 timeout、0 late；1 次跨门动态前置条件按规则拒绝。
+- 修复（由真实模型暴露）：① 阶段专属输出示例（通讯字段不能 null，公开 target_id=null，行动阶段 communication=null）；② ActionSpec 带 description、visible_info 带世界/场景描述、公开目标及完成标记，hidden 目标仍隐藏；③ keeper `Ok(None)`=来源不启用 KP 不写拒；④ W01 keeper beats 3 条，由 KP 选并写旁白。
+- 成功证据：`docs/evidence/live-multi-ai-2026-12-28/summary.json`、`events.jsonl`（55KB）。此前两次试跑分别暴露 prompt 矛盾和缺少目标/动作说明；失败日志不留。
+- 注意：W01/W02 数据文件未改；没有新建 W03 跑团剧本。`keeper.json` 仅在来源返回 KP 选择时触发；普通 fixture source 返回 None 不触发。

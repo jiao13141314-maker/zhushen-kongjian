@@ -268,7 +268,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.14 · 剧本库与手动存档</span>
+          <span className="muted">V0.14.1 · 多 AI 实测</span>
         </div>
         <div className="topbar-info">
           {view ? (

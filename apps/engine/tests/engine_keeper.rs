@@ -53,6 +53,10 @@ fn keeper_only_sees_available_beats_and_invalid_choice_falls_back() {
     assert_eq!(ctx.candidates.len(), 1);
     assert_eq!(ctx.candidates[0].beat_id, "K1");
     let mut events = EventBuilder::default();
+    // fixture source 不启用 KP 时返回 None：不触发、不写拒绝、不消耗 beat。
+    assert!(!apply_choice(&mut state, &mut events, &ctx, Ok(None), "r1-keeper"));
+    assert!(state.keeper_fired.is_empty());
+    assert!(events.entries.is_empty());
     assert!(apply_choice(
         &mut state, &mut events, &ctx,
         Ok(Some(KeeperChoice {

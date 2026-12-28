@@ -43,9 +43,20 @@ impl AiDecisionSource {
     fn visible_info(state: &EngineState, role_id: &str) -> String {
         let scene = state.scene(role_id);
         let mut lines = vec![
-            format!("当前场景：{}（{}）", scene.name, scene.scene_id),
+            format!("世界：{}。{}", state.world.name, state.world.description),
+            format!("当前场景：{}（{}）：{}", scene.name, scene.scene_id, scene.description),
             format!("可见信息：{}", scene.visible_information.join("；")),
         ];
+        let public_goals: Vec<String> = state.world.objectives.iter()
+            .filter(|o| !o.hidden)
+            .map(|o| {
+                let done = state.objectives_completed.iter().any(|id| id == &o.objective_id);
+                format!("{}{}", o.description, if done { "（已完成）" } else { "" })
+            })
+            .collect();
+        if !public_goals.is_empty() {
+            lines.push(format!("公开目标：{}", public_goals.join("；")));
+        }
         for other in state.active_characters() {
             if other.id == role_id || !other.alive { continue; }
             if state.scene_by_character.get(&other.id) == Some(&scene.scene_id) {

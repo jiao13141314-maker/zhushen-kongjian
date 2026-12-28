@@ -37,6 +37,9 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 > **v0.14.0（D-029 / D-030）· 剧本库自动读取 + 手动存档**：`data/worlds/` 里的所有 `*.json` 在启动时全量扫描、校验并进入「起始世界」下拉（README 等非 JSON 忽略；新文件放进去重启即出现，不必改代码）。存档除自动双槽外新增 `<save_dir>/manual/` 手动存档位：顶栏可「手动存档」，起始页/世界结束后可「读取手动存档」；读取会把手动存档恢复为自动进度并继续，手动存档本身不被自动覆盖。当前新剧本仍需要动作/目标数据及脚本，默认脚本只对 W01/W02 有专门实现。
 
+
+> **v0.14.1（D-031）· 多 AI 实机试跑**：三个真实 provider 跑 W01——R01 官方 DeepSeek、R02 WorkBuddy 的 DeepSeek、KP 官方 DeepSeek；第 9 回合 S 级通关，R01/R02 各 100 点，36 次调用，3 条 KP 旁白全由 AI 选择。实跑暴露出 prompt 阶段示例矛盾、AI 看不到公开目标/动作说明；已修：通讯/行动输出示例分开，`ActionSpec` 带 `description`，`visible_info` 带世界/场景描述和公开目标。W01 新增 3 个 keeper beat。证据在 `docs/evidence/live-multi-ai-2026-12-28/`。工具：`tools/playthrough/src/bin/live_multi.rs`（live、不在断网测试内）。
+
 ## 目录结构
 
 ```text
@@ -126,8 +129,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.14.0
-scripts/generate-latest-json.ps1 -Version 0.14.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.14.0"
+scripts/build-windows.ps1 -Version 0.14.1
+scripts/generate-latest-json.ps1 -Version 0.14.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.14.1"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

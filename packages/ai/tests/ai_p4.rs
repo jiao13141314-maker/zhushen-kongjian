@@ -304,7 +304,7 @@ fn p4_acceptance_47_context_trim_budget_and_never_trim_protected() {
         private_lines: Vec::new(),
         notice_lines: vec![notice.clone()],
         legal_actions: vec![ActionSpec {
-            action_id: "wait".into(), name: "等待".into(), target_type: "none".into(),
+            action_id: "wait".into(), name: "等待".into(), description: "不做任何事，观察局势变化。".into(), target_type: "none".into(),
             check_attr: "观察".into(), priority: "low".into(),
         }],
         available_resources: "物品：无；技能：观察 2".into(),

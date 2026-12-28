@@ -395,6 +395,16 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **互斥**：当前 Engine 线程 `running` 时禁止读取手动存档，后端返回「请等本局结束后再读取」；UI 的顶栏读取按钮在运行中禁用（`world_end` 后可用）。主动存档可在运行中调用，从最后落盘检查点复制，不改变自动存档本身。
 - **验证**：新增 `engine_manual_save.rs`：W01 跑到结算后手动存，info 正确；删除自动槽/日志后手动位仍在；restore 后 auto 快照与手动快照一致、日志行数一致。Tauri 命令 `manual_save_info/manual_save` 已注册；`cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml` 通过（并修正上版 Cargo.lock 被版本替换误改的 typed-path 0.13.1→0.13.0 回归）；tsc/vite 后续验证。
 
+## D-031 多 AI 实机试跑与提示词修正（V0.14.1，2026-12-28）
+
+- **触发**：用户要求「跑一下你刚刚弄出来的剧本」：两个角色 AI 分别用官方 DeepSeek 和 WorkBuddy 的 DeepSeek，再加一个 KP，实机跑通。
+- **口径**：当时 `data/worlds/` 只有 W01/W02，并没有新写的 W03；本次实跑用 W01《封锁的旧站》。不是 fixture：R01=官方 `api.deepseek.com/v1` / `deepseek-chat`，R02=WorkBuddy `copilot.tencent.com/v2` / `deepseek-v4-pro`，KP=官方 deepseek-chat。WorkBuddy 只接受 SSE 流式，实跑时用一次性本机 SSE→非流式适配器（未入库、已停）；没有把任何 API key 写入仓库。
+- **第一次实跑发现的问题**：`task_schema_text` 一边说「字段必填」一边给所有阶段通用的 `communication: null 或 {...}` 示例，导致 live AI 把通讯地址填成公开+target 或把 null 当合法；首轮出现 58 次结构化拒绝，12 回合才开库房门。遂把任务模板改成阶段专属 JSON 示例，并明确「公开 target_id 必须 null，私聊 target_id 必须他人 ID；通讯阶段 communication 必须非 null，行动阶段 communication 必须 null」。
+- **第二次实跑发现的问题**：零拒绝、12→20 回合仍未通关，因为 AI 看不到公开目标和动作说明，只看到 action_id/名称和当前场景，反复 survey。`PromptSpec` 的 `ActionSpec` 增加 description；`AiDecisionSource::visible_info` 增加世界描述、当前场景描述、公开目标及已完成标记（hidden 目标不写）。同时在 action 阶段提示「不要重复已成功观察，优先能推进目标的动作」。
+- **KP 输入约束修正**：`keeper::apply_choice` 的 `Ok(None)` 改为「该来源不启用 KP」直接返回，不写 Rejected/不消耗 beat；只有明确非法选择或来源错误才 fallback。这样普通 fixture 的 W01 行为不受新增 beats 影响。`data/keeper.json` 为 W01 增加 3 个可选 beat：round_eq:1 的 W01_ARRIVAL、fact:S02:F03=unlocked 的 W01_DOOR_ECHO、round_gte:3 的 W01_RADIO_INTERFERENCE；均由 KP 自行选并写旁白。
+- **第三次实跑（成功）**：`tools/playthrough/src/bin/live_multi.rs` 直连真实 AI gateway + Engine；R01/R02/KP 分别 3 个 gateway。结果：**第 9 回合 world_cleared，S 级，两名角色各 100 点**；36 次 AIRequestDispatched（R01 18 / R02 18，逻辑调用 36），18 条 ActionSubmitted，18 条 CommunicationSent，3 条 KeeperBeatPlayed（全 source=ai），0 超时/0 迟到，1 次动态前置条件正常拒绝。证据：`docs/evidence/live-multi-ai-2026-12-28/summary.json` + `events.jsonl`。
+- **验证**：prompt/visible-info 修正后 `cargo test --workspace --offline` 重新跑（期待仍 **112 passed**）；`tools/playthrough` 的 `live_multi` 为独立 live 工具，不进断网测试。W01/W02 数据文件不改（数据锁不变）；`keeper.json` 不属于 data_version_lock。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

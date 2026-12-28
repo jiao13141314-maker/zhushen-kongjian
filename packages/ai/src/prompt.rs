@@ -62,6 +62,7 @@ pub struct PromptSection {
 pub struct ActionSpec {
     pub action_id: String,
     pub name: String,
+    pub description: String,
     pub target_type: String,
     pub check_attr: String,
     pub priority: String,
@@ -72,6 +73,7 @@ impl From<&ActionDef> for ActionSpec {
         Self {
             action_id: a.action_id.clone(),
             name: a.name.clone(),
+            description: a.description.clone(),
             target_type: a.target_type.clone(),
             check_attr: serde_json::to_value(a.effective_check_attr())
                 .ok()
@@ -147,17 +149,19 @@ pub fn compute_prompt_hash(sections: &[PromptSection]) -> String {
 fn task_schema_text(call_type: CallType, actions: &[ActionSpec], resources: &str) -> String {
     let task = match call_type {
         CallType::Communication => {
-            "本次提交【通讯意图】：最多主动发起 1 次公开或私聊通讯，\n\
-             communication 字段必填；action 字段填 null。不要宣布任何检定结果或数值。"
+            "本次提交【通讯意图】：必须提交 1 条公开或私聊通讯，communication 必须是非 null 的对象，\n\
+             不得写 null；action 字段必须为 null。公开通讯 channel=public 时 target_id 必须为 null（不得填 R02 等角色 ID）；\n\
+             私聊 channel=private 时 target_id 必须填另一名存活角色 ID。不要宣布任何检定结果或数值。"
         }
         CallType::PrivateReply => {
             "本次提交【私聊回应】：只针对本回合已收到的一条有效私聊回应，\n\
-             communication 字段必填且标明回给谁（target_id）；action 字段填 null。\n\
+             communication 必须是非 null 的对象，channel 必须为 private，target_id 填回给对方；action 字段填 null。\n\
              只输出一条回应；其余已读未回应的私聊不得生成第二条回应。"
         }
         CallType::Action => {
             "本次提交【行动意图】：action 字段必填，action_id 必须来自下方合法动作集；\n\
-             communication 字段填 null。不得替其他角色行动，不得宣布结果。"
+             communication 字段必须为 null。不得替其他角色行动，不得宣布结果。\n\
+             不要原地重复同一个已成功观察的 action；能推进目标时优先选能转场、取得关键物品或完成目标的动作。"
         }
     };
     let action_lines = if actions.is_empty() {
@@ -165,19 +169,22 @@ fn task_schema_text(call_type: CallType, actions: &[ActionSpec], resources: &str
     } else {
         actions
             .iter()
-            .map(|a| format!("- {}（{}）：target_type={}，check_attr={}，priority={}",
-                a.action_id, a.name, a.target_type, a.check_attr, a.priority))
+            .map(|a| format!("- {}（{}）：{}；target_type={}，check_attr={}，priority={}",
+                a.action_id, a.name, a.description, a.target_type, a.check_attr, a.priority))
             .collect::<Vec<_>>()
             .join("\n")
+    };
+    let output_example = match call_type {
+        CallType::Communication => "{\n  \"internal_reasoning_summary\": \"可选简短决策依据\",\n  \"communication\": {\"channel\": \"public|private\", \"target_id\": null, \"body\": \"正文\"},\n  \"action\": null,\n  \"emotion_or_attitude\": \"可选\",\n  \"confidence_or_uncertainty\": \"可选\"\n}",
+        CallType::PrivateReply => "{\n  \"internal_reasoning_summary\": \"可选简短决策依据\",\n  \"communication\": {\"channel\": \"private\", \"target_id\": \"对方角色ID\", \"body\": \"正文\"},\n  \"action\": null,\n  \"emotion_or_attitude\": \"可选\",\n  \"confidence_or_uncertainty\": \"可选\"\n}",
+        CallType::Action => "{\n  \"internal_reasoning_summary\": \"可选简短决策依据\",\n  \"communication\": null,\n  \"action\": {\"action_id\": \"合法ID\", \"target_id\": null, \"params\": {}, \"intent\": \"角色意图描述\"},\n  \"emotion_or_attitude\": \"可选\",\n  \"confidence_or_uncertainty\": \"可选\"\n}",
     };
     format!(
         "{}\n\n合法 action_id 列表：\n{}\n\n当前可用物品/技能/资源：\n{}\n\n\
          输出格式：只输出一个 JSON 对象，不要在 JSON 外加前后缀文字。\n\
-         {{\n  \"internal_reasoning_summary\": \"可选简短决策依据\",\n  \
-         \"communication\": null 或 {{\"channel\": \"public|private\", \"target_id\": null 或 \"角色ID\", \"body\": \"正文\"}},\n  \
-         \"action\": null 或 {{\"action_id\": \"合法ID\", \"target_id\": null 或 \"目标ID\", \"params\": {{}}, \"intent\": \"角色意图描述\"}},\n  \
-         \"emotion_or_attitude\": \"可选\",\n  \"confidence_or_uncertainty\": \"可选\"\n}}",
-        task, action_lines, resources
+         {}\n\
+         示例中 null 仅为占位，本阶段各字段的必填/必须为 null 以顶部说明为准。",
+        task, action_lines, resources, output_example
     )
 }
 
