@@ -22,6 +22,7 @@ export const api = {
       saveDir: saveDir && saveDir.trim() ? saveDir.trim() : null,
     }),
   manualSave: () => invoke<ManualSaveInfo>("manual_save"),
+  aiSelectNextWorld: () => invoke<string>("ai_select_next_world"),
   rosterPreview: () => invoke<RosterPreview[]>("roster_preview"),
   uiView: () => invoke<UiView>("ui_view"),
   submitCommand: (command: PlayerCommand) =>

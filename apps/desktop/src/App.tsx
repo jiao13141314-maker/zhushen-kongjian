@@ -158,6 +158,14 @@ export function App() {
         // SelectWorld 已把存档重置到下一周目；唤醒 Engine 继续跑新世界。
         await api.startSession({ seed: Number(seed) || 0, save_dir: saveDir.trim(), resume: true });
         setNotice("新的世界已开始。");
+      } else if (command.type === "auto_shop" && result.accepted) {
+        // D-033：购买完成后，让已配置 API 的玩家 AI 投票选本；失败时保留人工选本按钮。
+        try {
+          const message = await api.aiSelectNextWorld();
+          setNotice(message);
+        } catch (e) {
+          setNotice(`购物完成，但 AI 选本失败：${String(e)}。可人工选择未跑过的剧本。`);
+        }
       } else {
         setNotice(result.message);
       }

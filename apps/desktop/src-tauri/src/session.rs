@@ -27,7 +27,7 @@ use maingodspace_engine::progression::{
 };
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
-use maingodspace_engine::keeper::{KeeperChoice, KeeperContext};
+use maingodspace_engine::keeper::{KeeperCandidate, KeeperChoice, KeeperContext};
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 use serde::{Deserialize, Serialize};
 
@@ -265,6 +265,77 @@ impl SessionState {
         };
         let dir = dir.ok_or_else(|| "尚未启动会话，无法主动存档".to_string())?;
         manual_save::save(&dir, &Self::data_dir(), remaining)
+    }
+
+    /// D-033：购物之后由模型从“本小队尚未跑过”的剧本书名里投票选下一本，
+    /// 再交给 Engine 的 SelectWorld 重新加载剧本并自动 resume。AI 只能选候选内标题。
+    pub fn ai_select_next_world(&self) -> Result<String, String> {
+        let (save_dir, running) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone(), inner.running)
+        };
+        if running { return Err("当前会话仍在运行，请等本局结束后再选下一剧本".into()); }
+        let dir = save_dir.ok_or_else(|| "尚未启动会话".to_string())?;
+        let data_dir = Self::data_dir();
+        let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
+        let world_id = active_world_id(&dir)?;
+        let world = data.worlds.iter().find(|w| w.world_id == world_id).cloned()
+            .ok_or_else(|| format!("世界 {} 不存在", world_id))?;
+        let lock = data_version_lock(&data_dir, &world_id)?;
+        let loaded = load_snapshot(&dir, &data.rules, &lock).map_err(|f| f.to_string())?;
+        let state = EngineState::from_snapshot(&loaded.snapshot, data.constants.clone(), data.rules.clone(), world.clone())?;
+        if state.world_ended.is_none() { return Err("仅可在周目结束后选择下一剧本".into()); }
+        let candidates: Vec<&maingodspace_core::model::WorldData> = data.worlds.iter()
+            .filter(|w| state.team_wipe_pending || !state.scenarios_played.contains(&w.world_id))
+            .collect();
+        if candidates.is_empty() { return Err("本小队已经没有未跑过的剧本；全灭并换新队后才会重置".into()); }
+        // 读取与桌面真实 AI 同一份配置
+        let path = std::env::var("MGS_AI_CONFIG").ok().filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| default_save_dir().parent().unwrap_or(Path::new(".")).join("ai_config.json"));
+        let cfg: DesktopAiFile = serde_json::from_str(
+            &std::fs::read_to_string(&path).map_err(|e| format!("AI 配置 {}：{}", path.display(), e))?
+        ).map_err(|e| format!("AI 配置 {}：{}", path.display(), e))?;
+        let ctx = KeeperContext {
+            round: state.round,
+            world_id: world.world_id.clone(),
+            world_data_version: world.world_data_version.clone(),
+            rules_version: state.rules.rules_version.clone(),
+            summary: format!("购物已完成。请从下列尚未跑过的剧本里选下一本。只能选候选里的 beat_id；不要编造。候选：{}",
+                candidates.iter().map(|w| w.name.as_str()).collect::<Vec<_>>().join("、")),
+            candidates: candidates.iter().map(|w| KeeperCandidate {
+                beat_id: w.world_id.clone(),
+                title: w.name.clone(),
+                instruction: format!("{}：{}（{} 个场景、{} 个目标）", w.name, w.description,
+                    w.scenes.len(), w.objectives.len()),
+            }).collect(),
+        };
+        let ids: Vec<String> = ctx.candidates.iter().map(|c| c.beat_id.clone()).collect();
+        let mut votes: BTreeMap<String, u32> = BTreeMap::new();
+        let mut asked = 0usize;
+        for (role_id, spec) in &cfg.players {
+            if !state.lineup.contains(role_id) { continue; }
+            let mut source = build_gateway_source(&data_dir, spec, &cfg)?;
+            asked += 1;
+            if let Ok(Some(choice)) = source.decide_keeper(&ctx) {
+                if ids.iter().any(|id| id == &choice.beat_id) {
+                    *votes.entry(choice.beat_id).or_default() += 1;
+                }
+            }
+        }
+        if asked == 0 { return Err("当前出战名单没有任何已配置 API 的玩家 AI".into()); }
+        let chosen = votes.into_iter().max_by_key(|(_, n)| *n).map(|(id, _)| id)
+            .ok_or_else(|| "玩家 AI 没有给出合法候选".to_string())?;
+        let chosen_name = data.worlds.iter().find(|w| w.world_id == chosen)
+            .map(|w| w.name.clone()).unwrap_or_else(|| chosen.clone());
+        let outcome = apply_progression_command_to_save(&dir, &data_dir, &world_id,
+            &ProgressionCommand::SelectWorld { world_id: chosen, participant_ids: Some(state.lineup.clone()) })?;
+        if !outcome.accepted { return Err(outcome.message); }
+        self.start(StartOptions {
+            seed: state.seed, save_dir: dir.to_string_lossy().into_owned(), resume: true,
+            world_id: None, participant_ids: None, from_manual: false,
+        })?;
+        Ok(format!("AI 投票选出下一剧本「{}」，已开始。", chosen_name))
     }
 
     /// 新开局前的只读候选名册（来自 data.characters），供主神勾选出战名单。

@@ -48,6 +48,11 @@ fn manual_save(state: State<'_, SessionState>) -> Result<ManualSaveInfo, String>
     state.manual_save()
 }
 
+#[tauri::command]
+fn ai_select_next_world(state: State<'_, SessionState>) -> Result<String, String> {
+    state.ai_select_next_world()
+}
+
 /// 提交干预意图，由 Engine 在阶段边界统一裁定、扣费并落盘。
 #[tauri::command]
 fn submit_command(
@@ -112,6 +117,7 @@ fn main() {
             scenario_preview,
             manual_save_info,
             manual_save,
+            ai_select_next_world,
             submit_command,
             submit_death_choice,
             submit_progression_command,
