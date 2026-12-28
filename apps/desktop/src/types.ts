@@ -69,6 +69,7 @@ export interface CharacterView {
   scene_id: string;
   attributes: Record<string, number>;
   skills: Record<string, number>;
+  talents?: string[];
   equipment: EquipmentView[];
   motivation: string;
   personality: string;
@@ -310,6 +311,7 @@ export interface RosterPreview {
   max_hp: number;
   attributes: Record<string, number>;
   skills: Record<string, number>;
+  talents?: string[];
   motivation: string;
   personality: string;
   current_goal: string;

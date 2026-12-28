@@ -423,6 +423,7 @@ pub fn generate_recruit_candidates(
             cognition: Vec::new(),
             personal_points: 0,
             personal_talents: Vec::new(),
+            talents: Vec::new(),
             current_goal: motivation.into(),
             alive: true,
         };

@@ -14,7 +14,7 @@ use maingodspace_core::budget::{
 use maingodspace_core::check::{resolve_check, CheckContext};
 use maingodspace_core::conflict::{order_actions, ActionOrderInput};
 use maingodspace_core::dice::initiative;
-use maingodspace_core::model::{ActionDef, CheckType, Phase};
+use maingodspace_core::model::{ActionDef, CheckType, CharacterCard, Phase};
 use maingodspace_core::schema::load_data_dir;
 use serde_json::Value;
 
@@ -72,6 +72,8 @@ pub struct RunOptions {
     pub progression_commands: Option<Box<dyn ProgressionCommandSink>>,
     /// 新开局时的出战名单；None = data.characters 全员。续跑时以快照里的 lineup 为准。
     pub initial_lineup: Option<Vec<String>>,
+    /// 桌面随机候选池：新开局时用这份角色表代替 data.characters；None = 原始数据。
+    pub characters: Option<Vec<CharacterCard>>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -497,7 +499,8 @@ pub fn run_world_with_options(
         }
         (restored, restored_events)
     } else {
-        let mut fresh = EngineState::new(data.constants, data.rules, world.clone(), data.characters);
+        let characters = options.characters.take().unwrap_or(data.characters);
+        let mut fresh = EngineState::new(data.constants, data.rules, world.clone(), characters);
         fresh.seed = request.seed;
         // 首个剧本在开局时即记入“本小队已跑过”名单；每个存档各自保存。
         fresh.scenarios_played.push(world.world_id.clone());

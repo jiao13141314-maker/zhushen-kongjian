@@ -55,7 +55,7 @@ fn main() {
         strict,
         clock,
     };
-    let options = RunOptions {
+    let options = RunOptions { characters: None,
         save_dir: save_dir.clone(),
         intervention: None,
         resume,

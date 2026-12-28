@@ -31,7 +31,8 @@ export const api = {
   setPaused: (paused: boolean) => invoke<boolean>("set_paused", { paused }),
   reloadAutosave: () => invoke<void>("reload_autosave"),
   resetForNewGame: () => invoke<void>("reset_for_new_game"),
-  rosterPreview: () => invoke<RosterPreview[]>("roster_preview"),
+  rosterPreview: (seed?: number) =>
+    invoke<RosterPreview[]>("roster_preview", { seed: seed ?? null }),
   uiView: () => invoke<UiView>("ui_view"),
   submitCommand: (command: PlayerCommand) =>
     invoke<SubmitOutcome>("submit_command", { command }),

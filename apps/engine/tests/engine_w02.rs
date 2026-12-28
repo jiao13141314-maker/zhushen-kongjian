@@ -111,7 +111,7 @@ fn w02_select_world_relocks_data_version_and_resumes_clear() {
         source: Box::new(default_script_for_world("W01")),
         strict: false,
         clock: Arc::new(VirtualClock::new()),
-    }, RunOptions {
+    }, RunOptions { characters: None,
         save_dir: Some(save.clone()),
         intervention: None,
         resume: false,
@@ -153,7 +153,7 @@ fn w02_select_world_relocks_data_version_and_resumes_clear() {
         source: Box::new(default_script_for_world("W02")),
         strict: false,
         clock: Arc::new(VirtualClock::new()),
-    }, RunOptions {
+    }, RunOptions { characters: None,
         save_dir: Some(save.clone()),
         intervention: None,
         resume: true,

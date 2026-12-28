@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use maingodspace_ai::gateway::GatewayConfig;
 use maingodspace_ai::ProviderKind;
+use maingodspace_core::model::CharacterCard;
 use maingodspace_core::schema::load_data_dir;
 use maingodspace_engine::ai_source::AiDecisionSource;
 use maingodspace_engine::command::{
@@ -23,7 +24,7 @@ use maingodspace_engine::player_intervention::{
     PlayerInterventionHook, RerollContext, UiView,
 };
 use maingodspace_engine::progression::{
-    apply_progression_command_to_save, ProgressionCommand, ProgressionCommandSink, ProgressionOutcome,
+    apply_progression_command_to_save, load_progression_config, ProgressionCommand, ProgressionCommandSink, ProgressionOutcome,
 };
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
@@ -72,6 +73,130 @@ fn default_save_dir() -> PathBuf {
             PathBuf::from(appdata).join("MainGodSpace").join("save")
         }
         _ => PathBuf::from(".mgs_save"),
+    }
+}
+
+/// 候选池随永久成长等级变大：L1=5，L2=6，L3=7，L4=8，L5=10。
+fn roster_pool_size(progression: &maingodspace_core::progression::ProgressionConfig, level: u32) -> usize {
+    let slots = progression.space_levels.iter()
+        .find(|l| l.level == level).map(|l| l.character_slots).unwrap_or(3);
+    5usize + slots.saturating_sub(3) as usize
+}
+
+/// 每名候选的初始天赋数量：L1-2 一条，L3-4 两条，L5 三条。
+fn roster_talent_count(level: u32) -> usize {
+    if level >= 5 { 3 } else if level >= 3 { 2 } else { 1 }
+}
+
+fn roster_roll(seed: u64, index: usize, salt: u64) -> u64 {
+    let mut x = seed ^ (index as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15) ^ salt;
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D049BB133111EB);
+    x ^ (x >> 31)
+}
+
+const ROSTER_NAMES: [&str; 12] = [
+    "沈九", "大孟", "阿岚", "程霜", "韩昼", "陆离",
+    "温言", "白露", "闻舟", "季青", "谢遥", "洛川",
+];
+const STARTING_TALENTS: [&str; 6] = ["铁骨", "猎手瞳", "暴起", "回光", "临机", "战地缝合"];
+
+/// 开局随机候选：沿用三张底卡的背景/性格做模板，四维在 1..=5 随机偏移，
+/// 每人带 1 条（永久成长后更多）随机初始天赋。相同 seed+space_level 始终生成同一批。
+fn generate_starting_roster(templates: &[CharacterCard], seed: u64, pool: usize, talent_count: usize) -> Vec<CharacterCard> {
+    let mut out = Vec::new();
+    if templates.is_empty() { return out; }
+    for i in 0..pool {
+        let mut c = templates[i % templates.len()].clone();
+        c.id = format!("R{:02}", i + 1);
+        c.name = ROSTER_NAMES.get(i).copied().unwrap_or("候补轮回者").to_string();
+        let bump = |base: i32, salt: u64| -> i32 {
+            (base + (roster_roll(seed, i, salt) % 5) as i32 - 2).clamp(1, 5)
+        };
+        let body = bump(c.attributes.body, 11);
+        c.attributes.body = body;
+        c.attributes.observation = bump(c.attributes.observation, 12);
+        c.attributes.social = bump(c.attributes.social, 13);
+        c.attributes.will = bump(c.attributes.will, 14);
+        c.status.max_hp = 8 + body;
+        c.status.hp = c.status.max_hp;
+        c.status.conditions.clear();
+        c.personal_points = 0;
+        c.personal_talents.clear();
+        c.talents.clear();
+        let mut pool: Vec<&str> = STARTING_TALENTS.to_vec();
+        for t in 0..talent_count.min(pool.len()) {
+            let idx = (roster_roll(seed, i, 100 + t as u64) as usize) % pool.len();
+            c.talents.push(pool.remove(idx).to_string());
+        }
+        for (j, b) in c.boundaries.iter_mut().enumerate() {
+            b.boundary_id = format!("{}-B{:02}", c.id, j + 1);
+        }
+        out.push(c);
+    }
+    out
+}
+
+fn renumber_roster_card(c: &mut CharacterCard, index: usize) {
+    c.id = format!("R{:02}", index);
+    for (j, b) in c.boundaries.iter_mut().enumerate() {
+        b.boundary_id = format!("{}-B{:02}", c.id, j + 1);
+    }
+}
+
+/// 从当前自动存档读永久成长等级（无存档/损坏则按 1 级）。
+fn current_space_level(save_dir: &Path) -> u32 {
+    let read = || -> Option<u32> {
+        let manifest: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(save_dir.join("manifest.json")).ok()?
+        ).ok()?;
+        let slot = manifest.get("active_slot")?.as_str()?;
+        let snap: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(save_dir.join(format!("{slot}.json"))).ok()?
+        ).ok()?;
+        Some(snap.get("permanent_growth")?.get("space_level")?.as_u64()? as u32)
+    };
+    read().unwrap_or(1)
+}
+
+#[cfg(test)]
+mod roster_tests {
+    use super::*;
+
+    #[test]
+    fn starting_roster_is_random_but_deterministic_and_grows_with_level() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../data");
+        let data = load_data_dir(&dir).unwrap();
+        let progression = load_progression_config(&dir).unwrap();
+        assert_eq!(roster_pool_size(&progression, 1), 5);
+        assert!(roster_pool_size(&progression, 2) > 5);
+        assert_eq!(roster_talent_count(1), 1);
+        let a = generate_starting_roster(&data.characters, 5, 5, 1);
+        let b = generate_starting_roster(&data.characters, 5, 5, 1);
+        let c = generate_starting_roster(&data.characters, 6, 5, 1);
+        assert_eq!(a, b, "same seed must reproduce same roster");
+        assert_eq!(a.len(), 5);
+        assert!(a.iter().all(|card| card.talents.len() == 1));
+        assert!(a.iter().all(|card| card.attributes.body >= 1 && card.attributes.body <= 5));
+        assert!(a.iter().zip(&c).any(|(x, y)| x.attributes != y.attributes || x.talents != y.talents));
+        assert!(generate_starting_roster(&data.characters, 5, 6, 2).iter().all(|card| card.talents.len() == 2));
+    }
+
+    #[test]
+    fn selected_order_becomes_ai_slot_ids() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../data");
+        let data = load_data_dir(&dir).unwrap();
+        let mut roster = generate_starting_roster(&data.characters, 5, 5, 1);
+        let chosen = vec!["R04".to_string(), "R01".to_string()];
+        let mut selected: Vec<CharacterCard> = chosen.iter().filter_map(|id| roster.iter().find(|c| &c.id == id).cloned()).collect();
+        let mut rest: Vec<CharacterCard> = roster.drain(..).filter(|c| !chosen.contains(&c.id)).collect();
+        for (i, c) in selected.iter_mut().enumerate() { renumber_roster_card(c, i + 1); }
+        for (j, c) in rest.iter_mut().enumerate() { renumber_roster_card(c, selected.len() + j + 1); }
+        selected.extend(rest);
+        assert_eq!(selected[0].id, "R01");
+        assert_eq!(selected[1].id, "R02");
+        assert_eq!(selected[0].name, "程霜");
+        assert_eq!(selected[1].name, "沈九");
     }
 }
 
@@ -182,6 +307,33 @@ impl SessionState {
         }
         let shared = self.inner.clone();
         let data_dir = Self::data_dir();
+        let (roster_characters, initial_lineup) = if resume_now {
+            (None, options.participant_ids.clone())
+        } else {
+            let data = load_data_dir(&data_dir).map_err(|e| e.join("；"))?;
+            let progression = load_progression_config(&data_dir).map_err(|e| e.join("；"))?;
+            let level = current_space_level(&save_dir);
+            let mut candidates = generate_starting_roster(
+                &data.characters, options.seed,
+                roster_pool_size(&progression, level), roster_talent_count(level),
+            );
+            // 选人顺序即 AI1/AI2/AI3 席位：把选中的卡按顺序重编号为 R01..，AI 配置
+            // 里的 players（R01/R02/R03）今后对应的是席位，不再是写死的人物。
+            let mut chosen_ids = options.participant_ids.clone().unwrap_or_default();
+            if chosen_ids.is_empty() { chosen_ids = candidates.iter().take(3).map(|c| c.id.clone()).collect(); }
+            let selected: Vec<CharacterCard> = chosen_ids.iter().filter_map(|id| {
+                candidates.iter().find(|c| &c.id == id).cloned()
+            }).collect();
+            if selected.is_empty() { return Err("没有选中有效的候选轮回者".into()); }
+            let mut rest: Vec<CharacterCard> = candidates.drain(..)
+                .filter(|c| !chosen_ids.contains(&c.id)).collect();
+            let mut assigned = selected;
+            let chosen_count = assigned.len();
+            for (i, c) in assigned.iter_mut().enumerate() { renumber_roster_card(c, i + 1); }
+            for (j, c) in rest.iter_mut().enumerate() { renumber_roster_card(c, chosen_count + j + 1); }
+            assigned.extend(rest);
+            (Some(assigned), Some((1..=chosen_count).map(|i| format!("R{:02}", i)).collect::<Vec<_>>()))
+        };
         std::thread::spawn(move || {
             let intervention_source = DesktopSource { inner: shared.clone() };
             let commands = DesktopCommands { inner: shared.clone() };
@@ -213,7 +365,8 @@ impl SessionState {
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
                 progression_commands: Some(Box::new(progression)),
-                initial_lineup: options.participant_ids.clone(),
+                initial_lineup,
+                characters: roster_characters,
             };
             if let Err(errs) = run_world_with_options(request, run_options) {
                 if let Ok(mut inner) = shared.lock() {
@@ -488,15 +641,25 @@ impl SessionState {
 
     /// 新开局前的只读候选名册（来自 data.characters），供主神勾选出战名单。
     /// 不读取、不修改任何存档；已有的周目/存档恢复走 ui_view 的 lineup。
-    pub fn roster_preview(&self) -> Result<Vec<serde_json::Value>, String> {
+    pub fn roster_preview(&self, seed: Option<u64>) -> Result<Vec<serde_json::Value>, String> {
         let data = load_data_dir(&Self::data_dir()).map_err(|e| e.join("；"))?;
-        Ok(data.characters.iter().map(|c| serde_json::json!({
+        let progression = load_progression_config(&Self::data_dir()).map_err(|e| e.join("；"))?;
+        let (save_dir, _) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone().unwrap_or_else(default_save_dir), inner.running)
+        };
+        let level = current_space_level(&save_dir);
+        let pool = roster_pool_size(&progression, level);
+        let talent_count = roster_talent_count(level);
+        let candidates = generate_starting_roster(&data.characters, seed.unwrap_or(5), pool, talent_count);
+        Ok(candidates.iter().map(|c| serde_json::json!({
             "id": c.id,
             "name": c.name,
             "hp": c.status.hp,
             "max_hp": c.status.max_hp,
             "attributes": c.attributes,
             "skills": c.skills,
+            "talents": c.talents,
             "motivation": c.motivation,
             "personality": c.personality,
             "current_goal": c.current_goal,

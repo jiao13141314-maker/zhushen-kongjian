@@ -397,7 +397,7 @@ fn p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume() {
         strict: false,
         clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
     };
-    let report = run_world_with_options(request, RunOptions {
+    let report = run_world_with_options(request, RunOptions { characters: None,
         save_dir: Some(save_dir.clone()),
         intervention: None,
         resume: false,
@@ -428,7 +428,7 @@ fn p8_stage_boundary_sink_and_world_end_counter_not_duplicated_on_resume() {
         strict: false,
         clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
     };
-    let resumed = run_world_with_options(resume_request, RunOptions {
+    let resumed = run_world_with_options(resume_request, RunOptions { characters: None,
         save_dir: Some(save_dir.clone()),
         intervention: None,
         resume: true,
@@ -482,7 +482,7 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
             strict: false,
             clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save_dir.clone()),
             intervention: None,
             resume: false,
@@ -704,7 +704,7 @@ fn p8_progression_never_writes_negative_treasury_on_insufficient_run_available()
             strict: false,
             clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save_dir.clone()),
             intervention: None,
             resume: false,
@@ -758,7 +758,7 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
         strict: false,
         clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
     };
-    let report = run_world_with_options(request, RunOptions {
+    let report = run_world_with_options(request, RunOptions { characters: None,
         save_dir: Some(save_dir.clone()),
         intervention: None,
         resume: false,
@@ -821,7 +821,7 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
         strict: false,
         clock: Arc::new(maingodspace_engine::schedule::VirtualClock::new()),
     };
-    let report2 = run_world_with_options(request2, RunOptions {
+    let report2 = run_world_with_options(request2, RunOptions { characters: None,
         save_dir: Some(save_dir.clone()),
         intervention: None,
         resume: true,

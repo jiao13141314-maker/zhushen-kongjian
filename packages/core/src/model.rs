@@ -178,6 +178,9 @@ pub struct CharacterCard {
     /// 个人天赋（商店购买，最多 personal_talent_slots 个）。与永久天赋池是两套账。
     #[serde(default)]
     pub personal_talents: Vec<String>,
+    /// 开局随机生成的初始天赋（先做数据与展示基础，后续天赋系统接效果）。
+    #[serde(default)]
+    pub talents: Vec<String>,
     #[serde(default)]
     pub current_goal: String,
     pub alive: bool,

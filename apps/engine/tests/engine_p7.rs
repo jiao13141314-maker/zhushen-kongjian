@@ -243,7 +243,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             source: Box::new(fatal_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save.clone()),
             intervention: Some(Box::new(timeouts)),
             resume: false,
@@ -293,7 +293,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             source: Box::new(fatal_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save2.clone()),
             intervention: Some(Box::new(mixed)),
             resume: false,
@@ -435,7 +435,7 @@ fn p7_reroll_window_keeps_old_check_and_charges_once() {
             source: Box::new(default_w01_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save.clone()),
             intervention: None,
             resume: false,
@@ -552,7 +552,7 @@ fn p7_player_command_sink_executes_at_stage_boundary() {
             source: Box::new(default_w01_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save.clone()),
             intervention: None,
             resume: false,

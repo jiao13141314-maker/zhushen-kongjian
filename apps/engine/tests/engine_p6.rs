@@ -79,7 +79,7 @@ fn run_saved(data: PathBuf, save: PathBuf, seed: u64, resume: bool) -> maingodsp
             strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions { save_dir: Some(save), intervention: None, resume, player_intervention: None,
+        RunOptions { characters: None, save_dir: Some(save), intervention: None, resume, player_intervention: None,
             player_commands: Some(Box::new(StopAfter12 { calls: 0 })), progression_commands: None,
                 initial_lineup: None,},
     )
@@ -308,7 +308,7 @@ fn p6_acceptance_51_resume_idempotent() {
             source: Box::new(fatal_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save.clone()),
             intervention: Some(Box::new(first_source)),
             resume: false,
@@ -347,7 +347,7 @@ fn p6_acceptance_51_resume_idempotent() {
             source: Box::new(fatal_script()), strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions {
+        RunOptions { characters: None,
             save_dir: Some(save.clone()),
             intervention: Some(Box::new(second_source)),
             resume: true,

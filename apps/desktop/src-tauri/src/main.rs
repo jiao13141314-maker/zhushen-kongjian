@@ -26,8 +26,11 @@ fn ui_view(state: State<'_, SessionState>) -> Result<UiView, String> {
 }
 
 #[tauri::command]
-fn roster_preview(state: State<'_, SessionState>) -> Result<Vec<serde_json::Value>, String> {
-    state.roster_preview()
+fn roster_preview(
+    state: State<'_, SessionState>,
+    seed: Option<u64>,
+) -> Result<Vec<serde_json::Value>, String> {
+    state.roster_preview(seed)
 }
 
 #[tauri::command]

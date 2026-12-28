@@ -106,17 +106,22 @@ export function App() {
   useEffect(() => {
     if (!native) return;
     let alive = true;
-    void api.rosterPreview()
+    const seeded = Number(seed);
+    void api.rosterPreview(Number.isInteger(seeded) && seeded >= 0 ? seeded : 5)
       .then((list) => {
         if (!alive) return;
         setRosterPreview(list ?? []);
-        setInitialLineup((list ?? []).map((c) => c.id));
+        setInitialLineup((prev) => {
+          const ids = (list ?? []).map((c) => c.id);
+          const keep = prev.filter((id) => ids.includes(id));
+          return (keep.length > 0 ? keep : ids.slice(0, 3)).slice(0, 3);
+        });
       })
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [native]);
+  }, [native, seed, started]);
 
   // D-029：程序启动即扫描 data/worlds/*.json；添加到该文件夹的剧本全部进入下拉。
   useEffect(() => {
@@ -311,7 +316,7 @@ export function App() {
     if (!window.confirm("重头开始会清空当前自动存档并回到选人界面（手动存档保留），确定吗？")) return;
     try {
       await api.resetForNewGame();
-      setInitialLineup(rosterPreview.map((c) => c.id));
+      setInitialLineup(rosterPreview.slice(0, 3).map((c) => c.id));
       setSeed("5");
       setWorldId(scenarios[0]?.world_id ?? "");
       setResume(false);
@@ -348,7 +353,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.15.4 · 更新验证</span>
+          <span className="muted">V0.15.5 · 更新验证</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -522,22 +527,31 @@ export function App() {
           </div>
           {!resume && rosterPreview.length > 0 && (
             <div className="startup-lineup">
-              <span className="muted small">本局出战名单（主神指定，最多 {rosterPreview.length} 人）</span>
+              <span className="muted small">本局出战名单（最多 3 人，勾选顺序即 AI1 / AI2 / AI3）</span>
               {rosterPreview.map((c) => {
                 const on = initialLineup.includes(c.id);
+                const aiSlot = initialLineup.indexOf(c.id) + 1;
                 return (
                   <label key={c.id} className={`lineup-choice ${on ? "on" : ""}`}>
                     <input
                       type="checkbox"
                       checked={on}
-                      onChange={() =>
+                      onChange={() => {
+                        if (!on && initialLineup.length >= 3) {
+                          setNotice("最多只能选择 3 名轮回者作为 AI1 / AI2 / AI3。");
+                          return;
+                        }
                         setInitialLineup((prev) =>
                           prev.includes(c.id) ? prev.filter((id) => id !== c.id) : [...prev, c.id],
-                        )
-                      }
+                        );
+                      }}
                     />
-                    <span>{c.name}</span>
-                    <small>{c.personal_points ?? 0} 点</small>
+                    <span>{on ? `AI${aiSlot} · ${c.name}` : c.name}</span>
+                    <small>
+                      体{c.attributes["体魄"]} 观{c.attributes["观察"]} 交{c.attributes["交际"]} 意{c.attributes["意志"]}
+                    </small>
+                    <small>天赋：{c.talents?.length ? c.talents.join("、") : "无"}</small>
+                    <small>HP {c.max_hp}</small>
                   </label>
                 );
               })}
