@@ -73,6 +73,10 @@ impl AiDecisionSource {
             .collect();
         facts.sort();
         lines.extend(facts);
+        let clues = state.clues.get(role_id).cloned().unwrap_or_default();
+        if !clues.is_empty() {
+            lines.push(format!("已发现线索：{}", clues.join("、")));
+        }
         lines.join("\n")
     }
 

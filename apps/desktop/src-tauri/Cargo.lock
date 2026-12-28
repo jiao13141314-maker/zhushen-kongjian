@@ -1774,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "maingodspace-desktop"
-version = "0.15.0"
+version = "0.15.1"
 dependencies = [
  "maingodspace-ai",
  "maingodspace-core",
