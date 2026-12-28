@@ -677,3 +677,9 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 - 修复前：`AiDecisionSource::build_request` 的公开上下文只抽 `CommunicationSent`，玩家 AI 看不到 `KeeperBeatPlayed`；人看的 TextLive 能看到。
 - 修复后：`visibility=public` 的 KP 旁白转成 `speaker=KP` 的 `PublicMessage`，进入每个角色 AI 的公开上下文（与公开通讯共用最近 2 回合/每条 200 字裁剪）；`KeeperBeatRejected(main_god_only)` 不进入。
 - 单测 `keeper_narration_reaches_role_ai_as_public_message_but_rejection_does_not` 通过；全套 **110 passed**。
+
+### v0.14.0 剧本文件夹自动读取 + 主动存档（2026-12-28，D-029/D-030）
+
+- 剧本：`data/worlds/` 所有 `*.json` 启动扫描（README 等非 JSON 忽略）；起始世界下拉从 `scenario_preview` 动态生成。测试：复制 data 后放 `ZZZ_new_story.json` → `load_data_dir` 得 W01/W02/W99，数据锁记录 `worlds/ZZZ_new_story.json`。
+- 手动存档：`<save_dir>/manual/` 独立双槽；顶栏「手动存档」可运行中写；起始页/顶栏「读取手动存档」；自动槽复选框改为「读取自动存档（双槽）」。测试：手动存档后删自动槽，手动位仍在，restore 后快照/日志一致。运行中禁止读取（等本局结束）；读取不改手动位。
+- 验证：cargo workspace **112 passed**；Tauri `cargo check` 通过；修复上版 Cargo.lock 误把 typed-path 0.13.0 替成 0.13.1 的依赖错误。

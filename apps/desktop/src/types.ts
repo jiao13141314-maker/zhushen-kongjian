@@ -284,6 +284,22 @@ export interface StartOptions {
   resume: boolean;
   world_id?: string;
   participant_ids?: string[];
+  from_manual?: boolean;
+}
+
+export interface ScenarioOption {
+  world_id: string;
+  name: string;
+  description: string;
+  world_tier: number;
+}
+
+export interface ManualSaveInfo {
+  world_id: string;
+  world_name: string;
+  round: number;
+  save_seq: number;
+  phase: string;
 }
 
 export interface RosterPreview {

@@ -378,6 +378,23 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 
 - **v0.13.1 修正（旁白对角色 AI 的可见性）**：此前 `KeeperBeatPlayed` 只进了人看的文字直播，`AiDecisionSource::build_request` 抽公众上下文时只处理 `CommunicationSent`，角色 AI 实际看不到 KP 旁白。现在把 `visibility=public` 的 `KeeperBeatPlayed.narration` 也转成 `speaker=KP` 的 `PublicMessage`，与公开通讯一起按 `recent_public_rounds` / `public_message_max_chars` 裁剪后进入每个角色的 prompt。`KeeperBeatRejected` 是 `main_god_only`，不在 `public_entries()` 中，不会漏给角色 AI。新增单测覆盖公开旁白转消息、拒绝事件不入内。
 
+## D-029 剧本文件夹：data/worlds/ 启动时全量扫描（V0.14.0，2026-12-28）
+
+- **触发**：用户要求「专门搞一个文件夹存剧本，这个文件夹里的东西在开启这个程序之后都会读取过来，这个文件夹里的剧本到时候都可以选」。
+- **文件夹**：沿用并明确 `data/worlds/` 为剧本文件夹，新增 `data/worlds/README.md` 说明：一份 `*.json` = 一个剧本，`world_id` 在目录内唯一；非 JSON（README 等）忽略；按文件名稳定排序。以后把剧本文件放进去，重启程序/启动新会话即可进入候选。
+- **加载**：`packages/core/src/schema.rs` 新增 `world_files/world_source_path/world_source_rel`，`load_data_dir` 不再写死 `["worlds/W01.json","worlds/W02.json"]`，改为扫描目录里所有 `.json` 并逐份校验。空目录/坏 JSON/重复 world_id 报错，不会静默忽略坏剧本。`data_version_lock`/数据版本锁改按 `world_id` 找到的实际文件相对路径哈希；现有 W01/W02 路径和哈希不变，旧存档仍可读。
+- **UI 全量候选**：Tauri 新增 `scenario_preview`，`SessionState::scenario_preview` 每次从 `load_data_dir` 返回 world_id/name/description/world_tier；App 挂载时调用，起始世界 `<select>` 改为遍历返回值，不再硬编码 W01/W02。启动状态显示「从 data/worlds/ 自动读取到 N 个剧本」。
+- **边界**：动态候选解决“能读取、能选择”。新剧本还要有对应世界动作/目标数据以及默认脚本/AI 调用路径；`default_script_for_world` 目前仍只对 W02 有专门 script，其他世界回退 W01 脚本，不能假设任何新 JSON 一放进去就自动通关。剧本 beat 也仍是 `keeper.json` 另配（下一步接 W03 时处理）。
+- **验证**：新增 `engine_scenarios.rs`：复制 data 后写入 `ZZZ_new_story.json`（world_id W99）和非 JSON README，`load_data_dir` 读到 W01/W02/W99 三份，`data_version_lock("W99")` 记录 `worlds/ZZZ_new_story.json`；原 110 → **112 passed**。
+
+## D-030 主动存档 + 读取手动存档（V0.14.0，2026-12-28）
+
+- **触发**：用户要求「存档上除了自动存档以外，应该还有主动存档和读取存档」。
+- **数据**：新增 `apps/engine/src/manual_save.rs`。手动存档位于 `<save_dir>/manual/`，与自动双槽（slot_A/B、manifest、事件日志）完全独立；`save()` 从自动存档当前有效快照复制并原子写入手动位（可连同 `clocks.intervention_clock_remaining` 冻结倒计时），`info()` 只读摘要，`restore()` 把手动快照/日志写回自动目录供正常 resume；**读取不会删/改手动位**。
+- **UI**：顶栏「手动存档」「读取手动存档」；起始页「读取手动存档」按钮 + 手动存档摘要（世界/回合/存档号），自动槽复选框改名为「读取自动存档（双槽）」。App 启动/改存档目录/启动状态变化时刷新摘要；保存成功后提示并更新摘要。读取时传 `StartOptions.from_manual=true`，后端 `restore` 后按 resume 启动。
+- **互斥**：当前 Engine 线程 `running` 时禁止读取手动存档，后端返回「请等本局结束后再读取」；UI 的顶栏读取按钮在运行中禁用（`world_end` 后可用）。主动存档可在运行中调用，从最后落盘检查点复制，不改变自动存档本身。
+- **验证**：新增 `engine_manual_save.rs`：W01 跑到结算后手动存，info 正确；删除自动槽/日志后手动位仍在；restore 后 auto 快照与手动快照一致、日志行数一致。Tauri 命令 `manual_save_info/manual_save` 已注册；`cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml` 通过（并修正上版 Cargo.lock 被版本替换误改的 typed-path 0.13.1→0.13.0 回归）；tsc/vite 后续验证。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

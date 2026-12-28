@@ -34,6 +34,9 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 > **v0.13.1（D-028）· 受约束 AI-KP**：每回合广播前，只把已解锁且未播出的剧本 beat 交给 KP；KP 只能回 `beat_id + narration`，不能改 HP/物品/事实/位置。Engine 校验 beat_id 后才记 `keeper_fired`、发 `KeeperBeatPlayed`；非法输出拒绝并回退第一条候选的 fallback 旁白。支持 `round_gte:`、`clue:`、`fact:`、`enemy_defeated:`、`keeper_beat:` 等触发；fixture 可用 `insert_keeper` 指定选择，AiDecisionSource 也接入了同一 `KeeperChoice` 契约。`data/keeper.json` 先是空骨架，尚未绑定具体世界；下一步填《无光的灯塔》的 beats。v0.13.1 修正：公开的 KP 旁白会作为 `KP` 的公开消息进入每个角色 AI 的上下文（与公开通讯共用裁剪），主神私密的拒绝记录不会。
 
+
+> **v0.14.0（D-029 / D-030）· 剧本库自动读取 + 手动存档**：`data/worlds/` 里的所有 `*.json` 在启动时全量扫描、校验并进入「起始世界」下拉（README 等非 JSON 忽略；新文件放进去重启即出现，不必改代码）。存档除自动双槽外新增 `<save_dir>/manual/` 手动存档位：顶栏可「手动存档」，起始页/世界结束后可「读取手动存档」；读取会把手动存档恢复为自动进度并继续，手动存档本身不被自动覆盖。当前新剧本仍需要动作/目标数据及脚本，默认脚本只对 W01/W02 有专门实现。
+
 ## 目录结构
 
 ```text
@@ -123,8 +126,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.13.1
-scripts/generate-latest-json.ps1 -Version 0.13.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.13.1"
+scripts/build-windows.ps1 -Version 0.14.0
+scripts/generate-latest-json.ps1 -Version 0.14.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.14.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

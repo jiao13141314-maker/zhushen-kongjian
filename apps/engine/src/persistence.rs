@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use maingodspace_core::model::{EventEntry, Phase, Rules, SaveSnapshot};
-use maingodspace_core::schema::validate_snapshot;
+use maingodspace_core::schema::{validate_snapshot, world_source_path, world_source_rel};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -106,10 +106,12 @@ pub struct LoadedSave {
 
 /// 13 开局锁定的数据版本与文件哈希；任何 data/ JSON 变动都会被检出，绝不静默套用新版。
 pub fn data_version_lock(data_dir: &Path, world_id: &str) -> Result<Value, String> {
+    let world_rel = world_source_rel(data_dir, world_id)?;
+    let world_path = world_source_path(data_dir, world_id)?;
     let rels = [
         "constants.json".to_string(),
         "rules.json".to_string(),
-        format!("worlds/{}.json", world_id),
+        world_rel.clone(),
         "characters/R01.json".to_string(),
         "characters/R02.json".to_string(),
         "characters/R03.json".to_string(),
@@ -133,7 +135,7 @@ pub fn data_version_lock(data_dir: &Path, world_id: &str) -> Result<Value, Strin
         &fs::read_to_string(data_dir.join("rules.json")).map_err(|e| e.to_string())?,
     ).map_err(|e| e.to_string())?;
     let world: Value = serde_json::from_str(
-        &fs::read_to_string(data_dir.join(format!("worlds/{}.json", world_id))).map_err(|e| e.to_string())?,
+        &fs::read_to_string(&world_path).map_err(|e| e.to_string())?,
     ).map_err(|e| e.to_string())?;
     Ok(serde_json::json!({
         "world_data_version": world.get("world_data_version").and_then(Value::as_str).unwrap_or(""),

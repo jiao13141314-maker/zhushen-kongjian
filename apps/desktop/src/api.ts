@@ -2,10 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   CommandOutcome,
   InterventionChoice,
+  ManualSaveInfo,
   PlayerCommand,
   ProgressionCommand,
   ProgressionOutcome,
   RosterPreview,
+  ScenarioOption,
   StartOptions,
   SubmitOutcome,
   UiView,
@@ -14,6 +16,12 @@ import type {
 // 所有写操作只提交意图给 Engine；UI 不持有规则、不缓存推断值。
 export const api = {
   startSession: (options: StartOptions) => invoke<void>("start_session", { options }),
+  scenarioPreview: () => invoke<ScenarioOption[]>("scenario_preview"),
+  manualSaveInfo: (saveDir?: string) =>
+    invoke<ManualSaveInfo | null>("manual_save_info", {
+      saveDir: saveDir && saveDir.trim() ? saveDir.trim() : null,
+    }),
+  manualSave: () => invoke<ManualSaveInfo>("manual_save"),
   rosterPreview: () => invoke<RosterPreview[]>("roster_preview"),
   uiView: () => invoke<UiView>("ui_view"),
   submitCommand: (command: PlayerCommand) =>

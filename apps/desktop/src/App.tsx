@@ -13,10 +13,12 @@ import { useUpdater } from "./updater";
 import type {
   CommandOutcome,
   InterventionChoice,
+  ManualSaveInfo,
   PlayerCommand,
   ProgressionCommand,
   ProgressionOutcome,
   RosterPreview,
+  ScenarioOption,
   UiView,
 } from "./types";
 
@@ -33,6 +35,8 @@ export function App() {
   const [focusMode, setFocusMode] = useState(true);
   const [rosterPreview, setRosterPreview] = useState<RosterPreview[]>([]);
   const [initialLineup, setInitialLineup] = useState<string[]>([]);
+  const [scenarios, setScenarios] = useState<ScenarioOption[]>([]);
+  const [manualInfo, setManualInfo] = useState<ManualSaveInfo | null>(null);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
@@ -111,6 +115,32 @@ export function App() {
     };
   }, [native]);
 
+  // D-029：程序启动即扫描 data/worlds/*.json；添加到该文件夹的剧本全部进入下拉。
+  useEffect(() => {
+    if (!native) return;
+    let alive = true;
+    void api.scenarioPreview()
+      .then((list) => {
+        if (!alive) return;
+        setScenarios(list ?? []);
+        setWorldId((prev) =>
+          (list ?? []).some((s) => s.world_id === prev) ? prev : (list?.[0]?.world_id ?? ""),
+        );
+      })
+      .catch((e) => setNotice(`读取剧本文件夹失败：${String(e)}`));
+    return () => { alive = false; };
+  }, [native]);
+
+  // D-030：手动存档的只读摘要；读取路径与当前「自动存档目录」同一规则。
+  useEffect(() => {
+    if (!native) return;
+    let alive = true;
+    void api.manualSaveInfo(saveDir.trim() || undefined)
+      .then((info) => { if (alive) setManualInfo(info ?? null); })
+      .catch(() => { if (alive) setManualInfo(null); });
+    return () => { alive = false; };
+  }, [native, saveDir, started]);
+
   const submitCommand = async (command: PlayerCommand) => {
     try {
       const result = await api.submitCommand(command);
@@ -158,6 +188,10 @@ export function App() {
       setNotice("种子必须是非负整数。");
       return;
     }
+    if (!resume && !worldId) {
+      setNotice("剧本文件夹里没有可读剧本，请先放入 .json 剧本文件。");
+      return;
+    }
     if (!resume && rosterPreview.length > 0 && initialLineup.length === 0) {
       setNotice("出战名单至少要选择一名轮回者。");
       return;
@@ -177,6 +211,40 @@ export function App() {
       setNotice(`启动失败：${String(e)}`);
     }
   };
+
+  const saveManual = async () => {
+    try {
+      const info = await api.manualSave();
+      setManualInfo(info);
+      setNotice(`已主动存档：${info.world_name} · 第 ${info.round} 回合。读取自动存档不会覆盖它。`);
+    } catch (e) {
+      setNotice(`主动存档失败：${String(e)}`);
+    }
+  };
+
+  // D-030：用独立手动存档恢复为当前自动槽并继续。运行中禁止读取（避免两个 Engine 同时写）。
+  const loadManual = async () => {
+    const parsed = Number(seed);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      setNotice("种子必须是非负整数。");
+      return;
+    }
+    try {
+      await api.startSession({
+        seed: parsed,
+        save_dir: saveDir.trim(),
+        resume: false,
+        from_manual: true,
+      });
+      setStarted(true);
+      setNotice("已读取手动存档，会话从该存档继续。");
+      await refresh(true);
+    } catch (e) {
+      setNotice(`读取手动存档失败：${String(e)}`);
+    }
+  };
+
+  const canReadManual = !!manualInfo && (!started || view?.phase === "world_end");
 
   const handleFreeText = (text: string) => {
     const parsed = parseFreeCommand(text);
@@ -200,7 +268,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.13.1 · 剧本导演</span>
+          <span className="muted">V0.14 · 剧本库与手动存档</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -235,6 +303,24 @@ export function App() {
           )}
           <button className="secondary" disabled={!started} onClick={() => setGrowthOpen(true)}>
             永久成长
+          </button>
+          <button
+            className="secondary"
+            disabled={!started || !native}
+            onClick={() => void saveManual()}
+            title="将当前进度存到独立的手动存档位（不覆盖自动存档）"
+          >
+            手动存档
+          </button>
+          <button
+            className="secondary"
+            disabled={!native || !canReadManual}
+            onClick={() => void loadManual()}
+            title={manualInfo
+              ? `手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
+              : "还没有主动存档"}
+          >
+            读取手动存档
           </button>
           <button className="secondary" onClick={() => setDrawerOpen(true)}>
             复盘
@@ -280,8 +366,10 @@ export function App() {
               <label>
                 起始世界
                 <select value={worldId} onChange={(e) => setWorldId(e.target.value)}>
-                  <option value="W01">W01 · 封锁的旧站</option>
-                  <option value="W02">W02 · 断线的诊疗舱</option>
+                  {scenarios.length === 0 && <option value="">（剧本文件夹里没有可读剧本）</option>}
+                  {scenarios.map((s) => (
+                    <option key={s.world_id} value={s.world_id}>{s.world_id} · {s.name}</option>
+                  ))}
                 </select>
               </label>
             )}
@@ -299,11 +387,29 @@ export function App() {
                 checked={resume}
                 onChange={(e) => setResume(e.target.checked)}
               />
-              从双槽存档恢复
+              读取自动存档（双槽）
             </label>
             <button className="primary" onClick={() => void startSession()}>
               启动
             </button>
+            <button
+              className="secondary"
+              disabled={!manualInfo}
+              onClick={() => void loadManual()}
+              title={manualInfo
+                ? `手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
+                : "还没有主动存档"}
+            >
+              读取手动存档
+            </button>
+          </div>
+          <div className="muted small">
+            {scenarios.length > 0
+              ? `从 data/worlds/ 自动读取到 ${scenarios.length} 个剧本：${scenarios.map((s) => `${s.world_id} · ${s.name}`).join("、")}`
+              : "剧本文件夹 data/worlds/ 目前没有可读剧本"}
+            {manualInfo
+              ? `　｜　手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合 · 存档 ${manualInfo.save_seq}`
+              : "　｜　还没有主动存档"}
           </div>
           {!resume && rosterPreview.length > 0 && (
             <div className="startup-lineup">

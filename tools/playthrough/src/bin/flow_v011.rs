@@ -57,6 +57,7 @@ fn main() {
         resume: false,
         world_id: Some("W01".into()),
         participant_ids: Some(vec!["R01".into(), "R02".into()]),
+        from_manual: false,
     }).unwrap();
     assert!(wait_done(&state, 30), "W01 did not finish");
     assert!(state.last_error().is_none(), "W01 error: {:?}", state.last_error());
@@ -125,6 +126,7 @@ fn main() {
         resume: true,
         world_id: None,
         participant_ids: None,
+        from_manual: false,
     }).unwrap();
     assert!(wait_done(&state, 30), "W02 did not finish");
     assert!(state.last_error().is_none(), "W02 error: {:?}", state.last_error());

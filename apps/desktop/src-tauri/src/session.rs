@@ -11,6 +11,7 @@ use maingodspace_core::schema::load_data_dir;
 use maingodspace_engine::command::default_script_for_world;
 use maingodspace_engine::events::EventBuilder;
 use maingodspace_engine::intervention::{InterventionChoice, InterventionDecision, InterventionResponse, InterventionSource};
+use maingodspace_engine::manual_save::{self, ManualSaveInfo};
 use maingodspace_engine::persistence::{active_world_id, data_version_lock, load_logs_truncated, load_snapshot, save_snapshot};
 use maingodspace_engine::player_intervention::{
     project_ui, CommandOutcome, PlayerCommand, PlayerCommandSink,
@@ -36,6 +37,17 @@ pub struct StartOptions {
     /// 新开局时主神选择的出战名单；None / 续跑时使用快照里的 lineup 或全员。
     #[serde(default)]
     pub participant_ids: Option<Vec<String>>,
+    /// D-030：先从 `<save_dir>/manual/` 恢复手动存档到自动槽，再按 resume 启动。
+    #[serde(default)]
+    pub from_manual: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScenarioOption {
+    pub world_id: String,
+    pub name: String,
+    pub description: String,
+    pub world_tier: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -100,11 +112,21 @@ impl SessionState {
         };
         std::fs::create_dir_all(&save_dir)
             .map_err(|e| format!("创建存档目录失败：{}", e))?;
-        let world_id = match options.world_id.clone() {
+        let resume_now = options.resume || options.from_manual;
+        if options.from_manual {
+            let running = self.inner.lock().map_err(|e| e.to_string())?.running;
+            if running {
+                return Err("当前会话仍在运行，不能读取手动存档；请等本局结束后再读取".into());
+            }
+            manual_save::restore(&save_dir, &Self::data_dir())?;
+        }
+        let world_id = if options.from_manual {
+            active_world_id(&save_dir)?
+        } else { match options.world_id.clone() {
             Some(id) => id,
-            None if options.resume => active_world_id(&save_dir)?,
+            None if resume_now => active_world_id(&save_dir)?,
             None => "W01".into(),
-        };
+        }};
         {
             let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
             if inner.running {
@@ -139,7 +161,7 @@ impl SessionState {
             let run_options = RunOptions {
                 save_dir: Some(save_dir),
                 intervention: Some(Box::new(source)),
-                resume: options.resume,
+                resume: resume_now,
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
                 progression_commands: Some(Box::new(progression)),
@@ -183,6 +205,46 @@ impl SessionState {
         }
         save_snapshot(&dir, &snap, &data.rules, &lock).map_err(|e| e)?;
         Ok(())
+    }
+
+    /// D-029：每次启动程序都重新扫描 data/worlds/*.json，全部进入「起始世界」下拉。
+    pub fn scenario_preview(&self) -> Result<Vec<ScenarioOption>, String> {
+        let data = load_data_dir(&Self::data_dir()).map_err(|e| e.join("；"))?;
+        Ok(data.worlds.into_iter().map(|w| ScenarioOption {
+            world_id: w.world_id,
+            name: w.name,
+            description: w.description,
+            world_tier: w.world_tier,
+        }).collect())
+    }
+
+    fn resolve_save_dir(&self, requested: Option<String>) -> Result<PathBuf, String> {
+        if let Some(path) = requested.filter(|p| !p.trim().is_empty()) {
+            return Ok(PathBuf::from(path));
+        }
+        if let Some(dir) = self.inner.lock().map_err(|e| e.to_string())?.save_dir.clone() {
+            return Ok(dir);
+        }
+        Ok(default_save_dir())
+    }
+
+    /// D-030：启动前（或运行中）读取手动存档的只读摘要，不修改任何文件。
+    pub fn manual_save_info(&self, save_dir: Option<String>) -> Result<Option<ManualSaveInfo>, String> {
+        let dir = self.resolve_save_dir(save_dir)?;
+        manual_save::info(&dir, &Self::data_dir())
+    }
+
+    /// D-030：主动存档——冻结当前自动存档有效快照到 `<save_dir>/manual/`。
+    pub fn manual_save(&self) -> Result<ManualSaveInfo, String> {
+        let (dir, remaining) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            let remaining = inner.prompt_deadline.map(|(started, base)| {
+                (base - started.elapsed().as_secs_f64()).max(0.0)
+            });
+            (inner.save_dir.clone(), remaining)
+        };
+        let dir = dir.ok_or_else(|| "尚未启动会话，无法主动存档".to_string())?;
+        manual_save::save(&dir, &Self::data_dir(), remaining)
     }
 
     /// 新开局前的只读候选名册（来自 data.characters），供主神勾选出战名单。

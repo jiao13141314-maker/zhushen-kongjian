@@ -7,10 +7,11 @@
 mod session;
 
 use maingodspace_engine::intervention::InterventionChoice;
+use maingodspace_engine::manual_save::ManualSaveInfo;
 use maingodspace_engine::player_intervention::{PlayerCommand, UiView};
 use maingodspace_engine::progression::{ProgressionCommand, ProgressionOutcome};
 use maingodspace_engine::CommandOutcome;
-use session::{SessionState, StartOptions, SubmitOutcome};
+use session::{ScenarioOption, SessionState, StartOptions, SubmitOutcome};
 use tauri::{Manager, State};
 
 #[tauri::command]
@@ -27,6 +28,24 @@ fn ui_view(state: State<'_, SessionState>) -> Result<UiView, String> {
 #[tauri::command]
 fn roster_preview(state: State<'_, SessionState>) -> Result<Vec<serde_json::Value>, String> {
     state.roster_preview()
+}
+
+#[tauri::command]
+fn scenario_preview(state: State<'_, SessionState>) -> Result<Vec<ScenarioOption>, String> {
+    state.scenario_preview()
+}
+
+#[tauri::command]
+fn manual_save_info(
+    state: State<'_, SessionState>,
+    save_dir: Option<String>,
+) -> Result<Option<ManualSaveInfo>, String> {
+    state.manual_save_info(save_dir)
+}
+
+#[tauri::command]
+fn manual_save(state: State<'_, SessionState>) -> Result<ManualSaveInfo, String> {
+    state.manual_save()
 }
 
 /// 提交干预意图，由 Engine 在阶段边界统一裁定、扣费并落盘。
@@ -90,6 +109,9 @@ fn main() {
             start_session,
             ui_view,
             roster_preview,
+            scenario_preview,
+            manual_save_info,
+            manual_save,
             submit_command,
             submit_death_choice,
             submit_progression_command,

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -413,6 +413,50 @@ pub struct LoadedData {
     pub worlds: Vec<WorldData>,
 }
 
+/// D-029：`data/worlds/` 是剧本文件夹——启动时读取其中全部 `*.json`，不再写死 W01/W02。
+/// 按文件名（Unicode 码点）排序，保证同一个文件夹的内容每次加载顺序一致。
+pub fn world_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let worlds_dir = dir.join("worlds");
+    let read = fs::read_dir(&worlds_dir)
+        .map_err(|e| format!("读取剧本文件夹 {} 失败：{}", worlds_dir.display(), e))?;
+    let mut files = Vec::new();
+    for entry in read {
+        let entry = entry.map_err(|e| format!("读取剧本文件夹项失败：{}", e))?;
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let is_json = path.extension().and_then(|s| s.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+        if is_json {
+            files.push(path);
+        }
+    }
+    files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    if files.is_empty() {
+        return Err(format!("剧本文件夹 {} 里没有 .json 剧本", worlds_dir.display()));
+    }
+    Ok(files)
+}
+
+/// 找到 `world_id` 对应的剧本源文件；数据版本锁记录的就是这份文件的内容哈希。
+pub fn world_source_path(dir: &Path, world_id: &str) -> Result<PathBuf, String> {
+    for path in world_files(dir)? {
+        let Ok(raw) = fs::read_to_string(&path) else { continue; };
+        let Ok(value) = serde_json::from_str::<Value>(&raw) else { continue; };
+        if value.get("world_id").and_then(Value::as_str) == Some(world_id) {
+            return Ok(path);
+        }
+    }
+    Err(format!("找不到世界 {} 的剧本文件（请在 {} 放一份 world_id 匹配的 .json）", world_id, dir.join("worlds").display()))
+}
+
+pub fn world_source_rel(dir: &Path, world_id: &str) -> Result<String, String> {
+    let path = world_source_path(dir, world_id)?;
+    let rel = path.strip_prefix(dir).map_err(|e| e.to_string())?;
+    Ok(rel.to_string_lossy().replace('\\', "/"))
+}
+
 /// 读取并校验 data/ 目录下所有核心 JSON；任何校验错误整体拒绝。
 pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
     let mut errs = Vec::new();
@@ -464,22 +508,37 @@ pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
             Err(e) => errs.push(e),
         }
     }
-    // 固定顺序加载已登记世界，保证 W01 仍为 worlds[0] 且不受目录枚举顺序影响（D-012）。
-    for rel in ["worlds/W01.json", "worlds/W02.json"] {
-        match read_json(rel) {
-            Ok(raw) => {
-                check_mutable_field_whitelist(&raw, rel, &mut errs);
-                match serde_json::from_value::<WorldData>(raw) {
-                    Ok(w) => {
-                        if let Some(r) = rules_ref {
-                            errs.extend(validate_world(&w, r));
-                        }
-                        worlds.push(w);
-                    }
-                    Err(e) => errs.push(format!("{}: {}", rel, e)),
+    // D-029：扫描剧本文件夹里的所有 *.json。加入新剧本后重启程序即进入可选列表；
+    // 按文件名稳定排序（当前 W01.json、W02.json 仍保持 worlds[0]/worlds[1]）。
+    let world_paths = match world_files(dir) {
+        Ok(paths) => paths,
+        Err(e) => { errs.push(e); Vec::new() }
+    };
+    let mut seen_world_ids = BTreeSet::new();
+    for path in world_paths {
+        let rel = path.strip_prefix(dir).map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_else(|_| path.to_string_lossy().to_string());
+        let text = match fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => { errs.push(format!("读取 {} 失败: {}", rel, e)); continue; }
+        };
+        let raw: Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(e) => { errs.push(format!("解析 {} 失败: {}", rel, e)); continue; }
+        };
+        check_mutable_field_whitelist(&raw, &rel, &mut errs);
+        match serde_json::from_value::<WorldData>(raw) {
+            Ok(w) => {
+                if !seen_world_ids.insert(w.world_id.clone()) {
+                    errs.push(format!("{}: world_id {} 在剧本文件夹中重复", rel, w.world_id));
+                    continue;
                 }
+                if let Some(r) = rules_ref {
+                    errs.extend(validate_world(&w, r));
+                }
+                worlds.push(w);
             }
-            Err(e) => errs.push(e),
+            Err(e) => errs.push(format!("{}: {}", rel, e)),
         }
     }
     if !errs.is_empty() {
