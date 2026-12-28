@@ -293,16 +293,30 @@ pub fn check_preconditions(state: &EngineState, action: &ActionDef, actor: &str)
         } else if let Some(fact_type) = cond.strip_prefix("target:") {
             state.fact_value(&scene_id, fact_type).is_some()
         } else if let Some(spec) = cond.strip_prefix("fact:") {
-            let (fact_type, expected) = spec.split_once('=').unwrap_or((spec, ""));
+            let (fact_ref, expected) = spec.split_once('=').unwrap_or((spec, ""));
             let expected_value: Value = match expected {
                 "true" => Value::Bool(true),
                 "false" => Value::Bool(false),
                 _ => expected.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::String(expected.to_string())),
             };
-            state.fact_value(&scene_id, fact_type) == Some(&expected_value)
+            // 与 objective_condition_holds 一致：支持 fact:<fact_id>（按当前场景）
+            // 或 fact:<scene_id>:<fact_id>；裸名字仍按旧 fact_type 兼容。
+            if let Some((fact_scene, fact_id)) = fact_ref.split_once(':') {
+                fact_scene == scene_id && state.world.scenes.iter()
+                    .find(|s| s.scene_id == scene_id)
+                    .and_then(|s| s.facts.iter().find(|f| f.fact_id == fact_id))
+                    .and_then(|f| state.facts.get(&format!("{}:{}", scene_id, f.fact_id)))
+                    == Some(&expected_value)
+            } else {
+                state.fact_value(&scene_id, fact_ref) == Some(&expected_value)
+            }
         } else if let Some(item_id) = cond.strip_prefix("item:") {
             state.world.rewards.get("items").and_then(|v| v.as_array())
                 .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(item_id)))
+        } else if let Some(clue_id) = cond.strip_prefix("clue:") {
+            state.clues.values().any(|v| v.iter().any(|c| c == clue_id))
+        } else if let Some(enemy_id) = cond.strip_prefix("enemy_defeated:") {
+            crate::combat::enemy_current_hp(state, enemy_id) <= 0
         } else {
             return Err(format!("未知前置条件 {}", cond));
         };
@@ -508,7 +522,7 @@ fn named_world_script(plan: &[&str]) -> FixtureDecisionSource {
     for (round, action_id) in plan.iter().enumerate() {
         for role in ["R01", "R02", "R03"] {
             src.insert(round as u32 + 1, role, CallType::Action, 0, ScriptPayload::Action(ActionIntent {
-                character_id: role.into(), action_id: (*action_id).into(), target: None,
+                character_id: role.into(), action_id: (*action_id).into(), target: named_world_target(action_id).map(str::to_string),
                 intent_text: format!("按调查计划执行：{action_id}"),
             }));
         }
@@ -524,18 +538,49 @@ fn named_world_script(plan: &[&str]) -> FixtureDecisionSource {
     src.with_default_skip()
 }
 
+/// 新剧本里带 `target_in_scene` 前置的动作必须指定正确目标，否则默认脚本
+/// 会一直检定失败/不生效（旧版靠 O02 提前结算，掩盖了这个问题）。
+fn named_world_target(action_id: &str) -> Option<&'static str> {
+    match action_id {
+        "检查小艇" => Some("搁浅的小艇"),
+        "读值班日志" => Some("守塔人值班日志"),
+        "合上电闸" => Some("电闸箱"),
+        "擦净透镜" => Some("透镜"),
+        "点亮灯塔" => Some("灯座"),
+        "查看墙纸" => Some("墙纸"),
+        "读日记" => Some("皮面日记"),
+        "检查书柜" => Some("书柜"),
+        "读祭文" => Some("符号"),
+        "封住仪式" => Some("木箱"),
+        _ => None,
+    }
+}
+
 pub fn default_lighthouse_script() -> FixtureDecisionSource {
-    named_world_script(&[
+    let mut plan = vec![
         "检查小艇", "走上海堤", "读值班日志", "读值班日志", "合上电闸", "合上电闸",
-        "登上灯塔", "擦净透镜", "擦净透镜", "点亮灯塔", "点亮灯塔", "点亮灯塔",
-    ])
+        "登上灯塔", "擦净透镜", "擦净透镜", "擦净透镜", "点亮灯塔", "点亮灯塔",
+    ];
+    // 检定有随机性；过去只要 O02 完成就提前通关，所以没有给 O01 留重复尝试。
+    // 现在必须两个目标都完成，给“擦净透镜/点亮灯塔”足够的重试回合。
+    for _ in 0..8 {
+        plan.push("擦净透镜");
+        plan.push("点亮灯塔");
+        plan.push("点亮灯塔");
+    }
+    named_world_script(&plan)
 }
 
 pub fn default_haunting_script() -> FixtureDecisionSource {
-    named_world_script(&[
+    let mut plan = vec![
         "推开前门", "查看墙纸", "走进书房", "读日记", "读日记", "检查书柜",
         "推开地窖门", "读祭文", "读祭文", "封住仪式", "封住仪式", "封住仪式",
-    ])
+    ];
+    // 同上：必须 O01 屋主日记 + O02 仪式已封都完成，不能靠只拿到日记提前通关。
+    for _ in 0..10 {
+        plan.push("封住仪式");
+    }
+    named_world_script(&plan)
 }
 
 /// 按世界 ID 选择默认确定性脚本（D-012）；新剧本用中文标题。

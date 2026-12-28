@@ -248,7 +248,11 @@ impl EngineState {
             candidates.push("world_failed".into());
         }
         if self.world.ending_conditions.get("world_cleared").is_some_and(|conds| {
-            conds.iter().any(|c| c.strip_prefix("objective:").is_some_and(|id| self.objectives_completed.iter().any(|o| o == id)))
+            // endings 的数组是“全部满足”的 AND 条件：无光的灯塔要求 O01 与 O02
+            // 都完成，不能只完成一个目标就通关。
+            !conds.is_empty() && conds.iter().all(|c| {
+                c.strip_prefix("objective:").is_some_and(|id| self.objectives_completed.iter().any(|o| o == id))
+            })
         }) {
             candidates.push("world_cleared".into());
         }
@@ -360,14 +364,23 @@ impl EngineState {
                 errs.push(format!("效果 {} 被拒：转场未在数据中定义或已锁定", effect));
             }
         } else if let Some(spec) = effect.strip_prefix("fact:") {
-            let (fact_type, value) = spec.split_once('=').unwrap_or((spec, ""));
+            let (fact_ref, value) = spec.split_once('=').unwrap_or((spec, ""));
             let parsed: Value = match value {
                 "true" => Value::Bool(true),
                 "false" => Value::Bool(false),
                 _ => value.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::String(value.to_string())),
             };
             let found = self.world.scenes.iter().find(|s| s.scene_id == scene_id)
-                .and_then(|s| s.facts.iter().find(|f| f.fact_type == fact_type));
+                .and_then(|s| {
+                    // 数据中的效果可写完整 fact id（如 fact:灯室:塔灯=true），因为同一
+                    // 场景可能有两个同 type 的事实（灯座/塔灯）。裸名字仍按旧 type 兼容。
+                    if let Some((effect_scene, fact_id)) = fact_ref.split_once(':') {
+                        if effect_scene != scene_id { return None; }
+                        s.facts.iter().find(|f| f.fact_id == fact_id)
+                    } else {
+                        s.facts.iter().find(|f| f.fact_type == fact_ref)
+                    }
+                });
             match found {
                 Some(f) if f.mutable
                     && (f.visible_to.iter().any(|v| v == "all" || v == actor)
@@ -375,7 +388,7 @@ impl EngineState {
                     && f.allowed_values.contains(&parsed) => {
                     self.facts.insert(format!("{}:{}", scene_id, f.fact_id), parsed.clone());
                     events.push("WorldFactChanged", Some(actor), None,
-                        serde_json::json!({"scene_id": scene_id, "fact_id": f.fact_id, "fact_type": fact_type, "new": parsed}),
+                        serde_json::json!({"scene_id": scene_id, "fact_id": f.fact_id, "fact_type": f.fact_type, "new": parsed}),
                         "public", "program", self.round, correlation_id, self.save_seq);
                     // 事实解锁（"unlocked" / true）同步解锁当前场景的锁定出口，供同回合后续行动动态重验。
                     if parsed == Value::String("unlocked".into()) || parsed == Value::Bool(true) {

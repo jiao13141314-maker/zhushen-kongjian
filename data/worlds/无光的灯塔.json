@@ -309,7 +309,7 @@
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:电闸=true"
+            "fact:守望屋:电闸=true"
           ],
           "failure_effects": [
             "noise_alert"
@@ -481,7 +481,7 @@
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:灯座=true"
+            "fact:灯室:灯座=true"
           ],
           "failure_effects": [
             "no_clue"
@@ -498,14 +498,14 @@
           "description": "把备用灯芯放进灯座，重新点亮灯塔。",
           "target_type": "interactable",
           "preconditions": [
-            "fact:灯座=true"
+            "fact:灯室:灯座=true"
           ],
           "check_type": "check",
           "difficulty": "normal",
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:塔灯=true"
+            "fact:灯室:塔灯=true"
           ],
           "failure_effects": [
             "noise_alert"

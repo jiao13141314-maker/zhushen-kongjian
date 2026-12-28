@@ -423,7 +423,7 @@
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:书柜开关=true"
+            "fact:书房:书柜开关=true"
           ],
           "failure_effects": [
             "no_clue"
@@ -595,7 +595,7 @@
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:仪式已封=true"
+            "fact:地窖:仪式已封=true"
           ],
           "failure_effects": [
             "noise_alert"

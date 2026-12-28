@@ -391,3 +391,15 @@ fn p3_acceptance_54_world_end_priority() {
     assert_eq!(a.world_ended.as_ref().unwrap().reason, "all_dead");
     assert!(a.set_phase(Phase::Broadcast).is_err());
 }
+
+#[test]
+fn production_worlds_require_all_clear_objectives() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = load_data_dir(&dir).unwrap();
+    let world = data.worlds.iter().find(|w| w.name == "无光的灯塔").unwrap().clone();
+    let mut state = EngineState::new(data.constants, data.rules, world, data.characters);
+    state.objectives_completed.push("O02".into());
+    assert!(state.decide_world_end().is_none(), "只完成 O02 不得提前通关");
+    state.objectives_completed.push("O01".into());
+    assert_eq!(state.decide_world_end().map(|(r, _)| r).as_deref(), Some("world_cleared"));
+}
