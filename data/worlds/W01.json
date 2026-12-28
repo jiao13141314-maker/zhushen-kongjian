@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "world_data_version": "1.4.0",
+  "world_data_version": "1.5.0",
   "world_id": "W01",
   "name": "封锁的旧站",
   "description": "三名轮回者在一座断电的旧转运站醒来，出口被锁，走廊尽头挂着禁止入内的库房铭牌。",
@@ -327,6 +327,22 @@
           "visibility": "public",
           "allowed_roles": ["all"],
           "check_attr": "观察"
+        },
+        {
+          "action_id": "strike",
+          "name": "近战排除巡检机",
+          "description": "用近身武器击退库房里的锈蚀巡检机；命中后的伤害按确定性公式结算。",
+          "target_type": "character",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": ["strike:ENF_W01_CRAB"],
+          "failure_effects": ["noise_alert"],
+          "visibility": "public",
+          "allowed_roles": ["all"],
+          "check_attr": "体魄"
         }
       ]
     }

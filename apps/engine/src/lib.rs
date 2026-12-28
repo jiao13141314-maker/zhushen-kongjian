@@ -3,6 +3,7 @@
 
 pub mod ai_source;
 pub mod command;
+pub mod combat;
 pub mod events;
 pub mod growth_view;
 pub mod intervention;

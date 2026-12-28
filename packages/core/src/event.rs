@@ -5,11 +5,13 @@
 use crate::model::EventEntry;
 
 /// 状态变化类事件：足以证明客观状态被程序真实改写。
-const STATE_CHANGE_EVENTS: [&str; 4] = [
+const STATE_CHANGE_EVENTS: [&str; 6] = [
     "DamageApplied",
     "ItemGranted",
     "WorldFactChanged",
     "WorldAdvanced",
+    "EnemyDamaged",
+    "EnemyDefeated",
 ];
 
 /// 审计一次行动的完整事件链；返回人话错误清单，空列表表示可完整还原。

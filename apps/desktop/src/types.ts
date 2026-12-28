@@ -46,6 +46,18 @@ export interface EquipmentView {
   name?: string;
   modifier?: number;
   applicable_actions?: string[];
+  damage_bonus?: number;
+  armor_bonus?: number;
+}
+
+export interface CharacterCombatView {
+  attack: number;
+  defense: number;
+  initiative: number;
+  attack_skill_level: number;
+  damage_bonus: number;
+  armor_bonus: number;
+  check_bonus: number;
 }
 
 export interface CharacterView {
@@ -69,19 +81,39 @@ export interface CharacterView {
   personal_points?: number;
   /** 是否在本局出战名单里；false = 在候选池待命。 */
   in_lineup?: boolean;
+  bloodline?: string | null;
+  bloodline_name?: string | null;
+  personal_talents?: string[];
+  personal_talent_names?: string[];
+  combat?: CharacterCombatView;
 }
 
 export interface ShopItemView {
   item_id: string;
   name: string;
-  kind: "equipment" | "consumable";
+  kind: "equipment" | "consumable" | "bloodline" | "talent" | "training";
   price: number;
   description: string;
+  grade?: string;
   modifier: number;
   applicable_actions: string[];
   max_hp_bonus: number;
+  damage_bonus?: number;
+  armor_bonus?: number;
+  check_bonus?: number;
   attribute: string;
   keywords: string[];
+}
+
+export interface EnemyView {
+  enemy_id: string;
+  name: string;
+  description: string;
+  scene_id: string;
+  hp: number;
+  max_hp: number;
+  attack: number;
+  defense: number;
 }
 
 // P8 永久成长只读投影：与 apps/engine/src/growth_view.rs 严格对齐。
@@ -183,6 +215,7 @@ export interface UiView {
   scene_name: string;
   visible_information: string[];
   characters: CharacterView[];
+  enemies?: EnemyView[];
   treasury: {
     vault_balance: number;
     run_available: number;
@@ -223,6 +256,7 @@ export type ProgressionCommand =
       name: string;
     }
   | { type: "auto_shop"; strategy: string; budget_percent: number }
+  | { type: "buy_shop_item"; character_id: string; item_id: string }
   | { type: "select_world"; world_id: string; participant_ids?: string[] | null };
 
 export interface ProgressionOutcome {

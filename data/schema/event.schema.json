@@ -19,7 +19,8 @@
         "SpaceLevelUp", "TalentActivated", "TalentTriggered",
         "AchievementUnlocked", "ProgressCounterUpdated",
         "ProgressionCommandRejected", "CycleStarted",
-        "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted"
+        "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted",
+        "EnemyDamaged", "EnemyDefeated"
       ]
     },
     "actor_id": { "type": ["string", "null"] },

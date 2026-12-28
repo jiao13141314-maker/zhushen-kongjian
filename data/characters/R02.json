@@ -1,7 +1,7 @@
 {
   "id": "R02",
   "name": "大孟",
-  "card_version": "1.0.0",
+  "card_version": "1.1.0",
   "background": "习惯一个人扛到底，最恨被安排。",
   "motivation": "证明自己不用靠别人也能走完一个世界",
   "personality": "话少，先动手，被人护着会恼",
@@ -31,7 +31,7 @@
   "bloodline": null,
   "skills": { "强袭": 2, "威压": 1 },
   "equipment": [
-    { "id": "I03", "name": "短棍", "modifier": 1, "applicable_actions": ["strike", "force_door"] }
+    { "id": "I03", "name": "短棍", "modifier": 1, "applicable_actions": ["strike", "force_door"], "damage_bonus": 1 }
   ],
   "status": { "hp": 12, "max_hp": 12, "conditions": [] },
   "memories": [],

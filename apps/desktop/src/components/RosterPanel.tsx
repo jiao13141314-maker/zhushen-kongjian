@@ -180,6 +180,21 @@ export function RosterPanel({ view, selectedId, onSelect, compact = false }: Pro
               </span>
             ))}
           </div>
+          <div className="subhead">血统 / 个人天赋</div>
+          <div className="muted">
+            血统：{selected.bloodline_name || selected.bloodline || "无"} · 个人天赋：
+            {selected.personal_talent_names?.join("、") || "无"}
+          </div>
+          <div className="subhead">战斗派生</div>
+          <div className="chips">
+            <span className="chip">攻击 {selected.combat?.attack ?? "—"}</span>
+            <span className="chip">防御 {selected.combat?.defense ?? "—"}</span>
+            <span className="chip alt">先攻 {selected.combat?.initiative ?? "—"}</span>
+            <span className="chip alt">检定加成 +{selected.combat?.check_bonus ?? 0}</span>
+          </div>
+          <div className="muted small">
+            命中仍由 3D6 检定决定；命中后伤害 = max(1, 攻击 − 目标防御)，不掷伤害骰。
+          </div>
           <div className="subhead">装备</div>
           <div className="muted">{formatEquipment(selected.equipment)}</div>
           <div className="subhead">关系</div>

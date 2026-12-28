@@ -160,9 +160,9 @@ mod tests {
     #[test]
     fn equipment_only_counts_applicable_and_caps_at_2() {
         let equip = vec![
-            Equipment { id: "a".into(), name: "a".into(), modifier: 2, applicable_actions: vec!["strike".into()] },
-            Equipment { id: "b".into(), name: "b".into(), modifier: 2, applicable_actions: vec!["strike".into()] },
-            Equipment { id: "c".into(), name: "c".into(), modifier: 1, applicable_actions: vec!["other".into()] },
+            Equipment { id: "a".into(), name: "a".into(), modifier: 2, applicable_actions: vec!["strike".into()], damage_bonus: 0, armor_bonus: 0 },
+            Equipment { id: "b".into(), name: "b".into(), modifier: 2, applicable_actions: vec!["strike".into()], damage_bonus: 0, armor_bonus: 0 },
+            Equipment { id: "c".into(), name: "c".into(), modifier: 1, applicable_actions: vec!["other".into()], damage_bonus: 0, armor_bonus: 0 },
         ];
         assert_eq!(equipment_modifier(&equip, "strike", 2), 2);
         assert_eq!(equipment_modifier(&equip, "other", 2), 1);
@@ -175,6 +175,7 @@ mod tests {
         let equip = vec![Equipment {
             id: "e".into(), name: "e".into(), modifier: 2,
             applicable_actions: vec!["strike".into()],
+            damage_bonus: 0, armor_bonus: 0,
         }];
         // 5(属性+3) + 3(技能+3) + 装备+2 + 其他+2 = +10 -> +6
         assert_eq!(total_modifier(5, 3, &equip, "strike", &[1, 1], &r), 6);

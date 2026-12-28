@@ -324,6 +324,25 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **验证**：`tsc --noEmit`；`vite build` 50 modules；`cargo test --workspace --offline` **101 passed / 0 failed**（新增 `engine_shop_lineup` 4 项：名单过滤/个人点数 S 级发放、预算自动消费与装备写入、装备修正确实进入 `check::equipment_modifier`、initial_lineup 生效）；Playwright mock：可取消第三名出战，`start_session.options.participant_ids=['R01','R02']`；世界结束后 GrowthPanel 显示五种商品、个人点数、策略/预算与名单，点「让轮回者自己买」提交 `auto_shop`。
 - **边界/待做**：未改神力币、世界规则与 AI 文本裁定；自动购物目前是规则选品（非实时 LLM 对话），没有一次性手动买某件商品的按钮；Windows 安装包未重打。
 
+## D-026 天赋、血统、属性训练与确定性伤害（V0.11.0，2026-12-28）
+
+- **触发**：用户要求先上网查同类游戏，再「增加天赋血统等等，完善商店和个人属性，弄一个合适的伤害计算」；并强调「时间用投骰子没有问题，但是战斗之后就不要投骰子……终究不是跑团」。
+- **调研结论（参考设计，不抄数值）**：
+  - [主神模拟器2 的养成讨论](https://www.taptap.cn/moment/759947297034340573?group_id=332299)把血统、装备、技能按 E–A 分级，把轮回者养成拆成血统、装备、技能、基因锁等多条线；[主2属性讨论](https://www.7723.cn/strategy/496148.html)强调「血量/回复/护盾/伤害减免」比单纯堆攻击更影响生存。
+  - [Into the Breach 的设计评论](https://giantbomb.com/user-reviews/uid/8831/into-the-breach-a-gem-of-constrained-design)指出战斗攻击固定伤害、敌我意图可见能降低不稳定；[Slay the Spire 的意图可视化](https://www.rockpapershotgun.com/why-revealing-all-is-the-secret-of-slay-the-spires-success)同样是「先看到会挨多少，再决策」。因此保留 3D6 命中检定与既有先攻 `2×体魄+观察`，**伤害改成可预读的确定性减法**，不加入暴击、闪避或伤害骰。
+- **血统 / 天赋 / 训练（个人点数消费）**：
+  - `data/shop.json` v2 共 23 件：6 装备（含防弹背心护甲+2、加厚护腕伤害+2，撬棍伤害+1）、1 消耗品、6 血统（E/A 级：余烬之血、夜行血裔、铁骨血裔、龙脉血裔、虚数血裔、涅槃血裔）、6 个人天赋（铁骨、猎手瞳、暴起、回光、临机、战地缝合）、4 属性训练（体魄/观察/交际/意志各 +1，最高 5）。
+  - `CharacterCard.personal_talents`（新字段，最多 2 格）；`bloodline` 继续存 ID（`BL_*`），旧「主神赐福」不匹配目录时无效果。`ShopCatalog.attribute_cap=5`、`personal_talent_slots=2`；`Equipment.damage_bonus/armor_bonus` 新字段（schema 同步）。
+  - 新增 `ProgressionCommand::BuyShopItem { character_id, item_id }`：主神可指定角色买，仍从该角色个人点数扣。`AutoShop` 改为可消费全部存活轮回者并识别新类型（不会自动覆盖已有血统；血统/天赋/训练/装备都在下一周目保留）。`ShopPurchase` 现在记 `kind/grade/effect` 详情。
+- **战斗伤害（确定性，不掷伤害骰）**：
+  - 新 `data/combat.json`（真实数据）：`attack = 2 + 体魄 + 强袭等级 + 装备/血统/天赋伤害加成`；`defense = 1 + floor(体魄/2) + 装备护甲 + 血统/天赋护甲`；命中后 `damage = max(1, attack − 目标防御)`。命中仍只走既有 `3D6 + 属性 + 技能 + 装备 + 其他合法修正`（血统/天赋检定加成进入 other_modifiers，受旧 cap 约束）。
+  - `strike:ENEMY` 效果：命中的成功事件里先给敌人固定伤害；敌人还活着时按其 `attack` 反向套同一公式（`max(1, enemy.attack − 角色防御)`）；击杀当次不反击。全程无第二次掷骰、无暴击/闪避。`EnemyDamaged` / `EnemyDefeated` 事件与旧 `DamageApplied` 反击事件中带 attack/defense/damage/rolls=[]，可在字幕里看到算式。
+  - 两个可选敌人：W01 S03 锈蚀巡检机（10HP/攻3/防1）、W02 S12 隔离区游荡者（12HP/攻4/防2）；各场景新增 `strike` 近战动作，成功效果指向各自敌人。敌人不挡原通关路线，不新增世界/目标；进入场景不强制开战。`enemy_hp` 入快照 `progress`、新周目清空，击杀计数 `counters.enemies_defeated`。
+  - 实例（测试断言）：W02 的 R02 = 体魄4 + 强袭2 + 短棍伤害+1 + 基础2 = 攻击9；游荡者防2 → 命中伤害 `max(1, 9−2)=7`（12→5）；R02 防御 `1+floor(4/2)=3`，敌人攻4 → 反击 `max(1,4−3)=1`（12→11）；第二次命中 5→0 并击杀，不再反击。R01 单人该场景只有攻击4，会被反杀。
+- **UI**：GrowthPanel 商品卡显示种类/等级/效果（血统/天赋/训练标签）；新增「主神指定采购」对象+商品选择；RosterPanel 展示血统、个人天赋与攻击/防御/先攻/检定加成派生值；TextLive 显示当前场景威胁 HP/攻防；narrative 对 EnemyDamaged/EnemyDefeated 和反击输出算式。
+- **验证**：`cargo test --workspace --offline` **104 passed / 0 failed**（新增 `engine_combat_v011` 3 项：确定性伤害/反击、血统天赋训练护甲、trait check bonus）；`tsc --noEmit`、`vite build` 50 modules；Playwright mock 验证 TextLive 威胁条与战斗字幕、GrowthPanel 的 23 商品 / 血统分类 / 主神指定采购（提交 `buy_shop_item`）。截图 `docs/assets/v0.11-shop-traits.png`、`docs/assets/v0.11-combat.png`。
+- **边界 / 注意**：先攻仍是原规则（不另掷骰）；没有暴击/闪避/状态异常；敌人只在两处场景可打，没有额外奖励或新成就。`data/worlds/W01,W02`、`characters/R02` 哈希变了（world_data_version 1.5.0 / R02 card_version 1.1.0），**v0.10 旧存档会因数据版本锁不匹配而不能续**，需新开一局。Windows 安装包未重打。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

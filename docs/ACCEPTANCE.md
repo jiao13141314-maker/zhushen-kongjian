@@ -623,3 +623,16 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | AI 消费 | `auto_shop` 仅在 world_ended；四策略 + 100/50/25/0% 预算；购买不足/预算内选品；`ShopPurchase` / `AutoShopCompleted` 事件 |
 | 周目切换 | SelectWorld 成功后 App 自动 resume 启动下一世界（旧版本需手动重开） |
 | 回归 | cargo 101 passed（含 engine_shop_lineup 4）；tsc / vite 50 modules；Playwright 名单取消第三人 → participant_ids R01/R02，商店面板渲染、auto_shop 指令已提交；截图 docs/assets/v0.10-shop-lineup.png 与 v0.10-start-lineup.png |
+
+### 血统 / 个人天赋 / 属性训练 / 确定性伤害（2026-12-28，D-026，v0.11.0）
+
+| 项目 | 结果 |
+|---|---|
+| 商店扩容 | `data/shop.json` v2 共 23 件：6 装备、1 消耗品、6 血统（E–A）、6 个人天赋、4 属性训练；等级/价格/效果展示；新增 `buy_shop_item` 主神指定采购；`auto_shop` 识别新种类 |
+| 血统与天赋 | 血统单槽（切换按差值修正 max HP）、个人天赋 2 槽；血统/天赋/训练/装备跨周目保留；`personal_talents` 进 schema 与投影 |
+| 属性派生 | `攻击 = 2 + 体魄 + 强袭 + 装备/血统/天赋伤害`；`防御 = 1 + floor(体魄/2) + 护甲`；先攻仍 `2×体魄+观察`；血统/天赋 check bonus 进入其他修正（旧 cap） |
+| 伤害 | 3D6 只决定命中；命中后 `max(1, 攻击−防御)`，无伤害骰、无暴击/闪避；敌人存活固定反扑 `max(1, enemy.attack−角色防御)`；击杀当次不反击；payload 带算式、rolls=[] |
+| 敌人 | `data/combat.json` 两个可选敌人：W01 S03 锈蚀巡检机、W02 S12 隔离区游荡者；两个场景各加 `strike` 动作，不影响原通关路线；`enemy_hp` 入快照、新周目清空 |
+| UI | TextLive 威胁条（名称/HP/攻防）+ 战斗字幕算式；GrowthPanel 新种类商品卡与「主神指定采购」；RosterPanel 显示血统、个人天赋、攻击/防御/先攻/检定加成 |
+| 验证 | cargo **104 passed**（新 engine_combat_v011 3 项：公式/反击无骰、血统+天赋+训练+护甲应用、check bonus）；tsc / vite 50 modules；Playwright 威胁条、字幕、23 商品、buy_shop_item 提交；截图 docs/assets/v0.11-combat.png、v0.11-shop-traits.png |
+| 边界 | 先攻不另掷骰；无状态异常/暴击/闪避；敌人为可选遭遇，不新增世界/目标/成就；world_data_version 1.5.0 / R02 card_version 1.1.0，v0.10 旧存档需新开；安装包未重打 |

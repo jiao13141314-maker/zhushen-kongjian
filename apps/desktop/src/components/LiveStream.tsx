@@ -40,6 +40,8 @@ const TYPE_LABELS: Record<string, string> = {
   ShopPurchase: "个人商店",
   AutoShopCompleted: "局间购物",
   CycleStarted: "下一周目",
+  EnemyDamaged: "敌人受击",
+  EnemyDefeated: "敌人被击倒",
   LogTailTruncated: "日志截断",
 };
 

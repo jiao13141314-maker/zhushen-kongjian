@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatBoundaries } from "../format";
-import type { ProgressionCommand, ProgressionOutcome, UiView } from "../types";
+import type { ProgressionCommand, ProgressionOutcome, ShopItemView, UiView } from "../types";
 
 interface Props {
   view: UiView | null;
@@ -16,6 +16,28 @@ const TENDENCY_LABELS: Record<string, string> = {
   aggressive: "激进",
   empathetic: "共情",
 };
+
+const SHOP_KIND_LABELS: Record<string, string> = {
+  equipment: "装备",
+  consumable: "消耗品",
+  bloodline: "血统",
+  talent: "个人天赋",
+  training: "属性训练",
+};
+
+function shopEffectText(item: ShopItemView): string {
+  const parts: string[] = [];
+  if (item.kind === "training") return `${item.attribute} +1（上限 5）`;
+  if (item.kind === "equipment" && item.modifier > 0) {
+    parts.push(`适用检定 +${item.modifier}：${item.applicable_actions.join("、") || "无"}`);
+  }
+  if (item.kind === "consumable") return `立即生效：最大生命 +${item.max_hp_bonus}`;
+  if (item.max_hp_bonus > 0) parts.push(`最大生命 +${item.max_hp_bonus}`);
+  if (item.damage_bonus) parts.push(`伤害 +${item.damage_bonus}`);
+  if (item.armor_bonus) parts.push(`护甲 +${item.armor_bonus}`);
+  if (item.check_bonus) parts.push(`全部检定 +${item.check_bonus}`);
+  return parts.join(" · ") || "无直接效果";
+}
 
 function formatMap(map: Record<string, number> | undefined): string {
   const entries = Object.entries(map ?? {});
@@ -34,6 +56,8 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
   const [lineupChoice, setLineupChoice] = useState<string[] | null>(null);
   const [shopStrategy, setShopStrategy] = useState("profile");
   const [shopBudget, setShopBudget] = useState(100);
+  const [buyerId, setBuyerId] = useState("R01");
+  const [buyItemId, setBuyItemId] = useState("");
 
   if (!open || !view) return null;
   const g = view.growth;
@@ -81,6 +105,10 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
     setLineupChoice(next);
   };
   const shopItems = g.shop_items ?? [];
+  const selectedBuyer = chars.some((c) => c.id === buyerId) ? buyerId : (chars[0]?.id ?? "");
+  const selectedBuyItem = shopItems.some((i) => i.item_id === buyItemId)
+    ? buyItemId
+    : (shopItems[0]?.item_id ?? "");
 
   return (
     <div className="drawer-mask" onClick={onClose}>
@@ -193,15 +221,12 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                 <div className={`growth-card shop-item ${item.kind}`} key={item.item_id}>
                   <div className="shop-item-head">
                     <b>{item.name}</b>
-                    <span className="chip">{item.kind === "equipment" ? "装备" : "消耗品"}</span>
+                    <span className="chip">{SHOP_KIND_LABELS[item.kind] ?? item.kind}</span>
+                    {item.grade && <span className="chip alt">{item.grade} 级</span>}
                     <em>{item.price} 点</em>
                   </div>
                   <div>{item.description}</div>
-                  <div className="muted small">
-                    {item.kind === "equipment"
-                      ? `适用：${item.applicable_actions.join("、")} · 修正 +${item.modifier}`
-                      : `立即生效：最大生命 +${item.max_hp_bonus}`}
-                  </div>
+                  <div className="muted small">{shopEffectText(item)}</div>
                 </div>
               ))}
             </div>
@@ -212,6 +237,42 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                 </span>
               ))}
               {chars.every((c) => c.in_lineup === false) && <span className="muted small">暂无出战者</span>}
+            </div>
+            <div className="form inline-form">
+              <label>
+                主神指定采购 · 轮回者
+                <select value={selectedBuyer} onChange={(e) => setBuyerId(e.target.value)}>
+                  {chars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.personal_points ?? 0} 点
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                商品
+                <select value={selectedBuyItem} onChange={(e) => setBuyItemId(e.target.value)}>
+                  {shopItems.map((item) => (
+                    <option key={item.item_id} value={item.item_id}>
+                      {item.name} · {item.price} 点
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="secondary"
+                disabled={!g.world_ended || !selectedBuyer || !selectedBuyItem}
+                onClick={() =>
+                  onSubmit({
+                    type: "buy_shop_item",
+                    character_id: selectedBuyer,
+                    item_id: selectedBuyItem,
+                  })
+                }
+              >
+                用 TA 的点数购买
+              </button>
             </div>
             <div className="form inline-form">
               <label>
@@ -242,7 +303,8 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
               </button>
             </div>
             <div className="muted small">
-              仅世界结束后可用。AI 按性格/目标 + 属性选择；买到的装备在后续检定时直接进入 3D6 修正，最大生命也永久保留。
+              仅世界结束后可用。一个人只能有一条血统、最多两个个人天赋；属性训练每项最高 5。
+              AI 按性格/目标 + 属性自动选品；血统/天赋直接加伤害、护甲或检定，装备进入 3D6 修正，最大生命永久保留。
             </div>
           </section>
 

@@ -1020,6 +1020,23 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 }
 .text-live-feed li.current .text-live-round { color: #d9b568; }
 
+.text-live-enemies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(156, 77, 62, 0.5);
+  border-radius: 4px;
+  color: #daa393;
+  font-size: 12px;
+}
+.text-live-tag.danger {
+  border-color: rgba(156, 77, 62, 0.7);
+  color: #eeb09d;
+}
+
 /* ---------- 主神指定出战名单 / 个人点数商店 ---------- */
 .startup-lineup {
   display: flex;

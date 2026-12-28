@@ -72,6 +72,7 @@ fn auto_shop_uses_personal_points_and_applies_real_effects() {
     let (mut state, mut events) = fresh_state();
     state.set_lineup(vec!["R01".into()]).unwrap();
     end_cleared(&mut state, &mut events);
+    let before_card = state.character("R01").unwrap().clone();
     let before = state.character("R01").unwrap().personal_points;
     let outcome = apply_progression_command(
         &mut state,
@@ -82,20 +83,30 @@ fn auto_shop_uses_personal_points_and_applies_real_effects() {
     assert!(outcome.accepted, "{}", outcome.message);
     let after = state.character("R01").unwrap();
     assert!(after.personal_points < before, "自动消费必须扣个人点数");
-    assert!(!after.equipment.is_empty(), "买到装备必须写入角色卡");
-    assert!(after.equipment.iter().any(|e| e.id.starts_with("SHOP_")));
+    // 新的商店会买装备/血统/天赋/训练中的任意一种，但必须真实写进角色卡。
+    assert!(
+        after.equipment != before_card.equipment
+            || after.personal_talents != before_card.personal_talents
+            || after.bloodline != before_card.bloodline
+            || after.attributes != before_card.attributes
+            || after.status.max_hp != before_card.status.max_hp,
+        "自动消费必须带来真实属性或持有物变化"
+    );
     assert!(events.entries.iter().any(|e| e.event_type == "ShopPurchase"));
     assert!(events.entries.iter().any(|e| e.event_type == "AutoShopCompleted"));
     // 主神的神力账本不参与个人消费。
     assert!(state.treasury.vault_balance > 0);
 
-    // 消费只允许在世界结束后；下一周目重置时保留 SHOP_ 装备。
+    // 消费只允许在世界结束后；下一周目重置时保留个人成长与 SHOP_ 装备。
     let kept_equipment = after.equipment.clone();
+    let kept_talents = after.personal_talents.clone();
+    let kept_bloodline = after.bloodline.clone();
     state.reset_for_next_cycle(&[]);
-    assert!(state.characters.iter().find(|c| c.id == "R01").unwrap().equipment
-        .iter().any(|e| e.id.starts_with("SHOP_")));
+    let reset_card = state.characters.iter().find(|c| c.id == "R01").unwrap();
+    assert_eq!(reset_card.personal_talents, kept_talents);
+    assert_eq!(reset_card.bloodline, kept_bloodline);
     assert_eq!(kept_equipment.iter().filter(|e| e.id.starts_with("SHOP_")).count(),
-        state.characters.iter().find(|c| c.id == "R01").unwrap().equipment.iter()
+        reset_card.equipment.iter()
             .filter(|e| e.id.starts_with("SHOP_")).count());
 }
 
@@ -109,6 +120,8 @@ fn wildcard_equipment_modifier_actually_applies_to_checks() {
         name: "勘测镜".into(),
         modifier: 1,
         applicable_actions: vec!["survey_room".into()],
+        damage_bonus: 0,
+        armor_bonus: 0,
     });
     let equipment = r01.equipment.clone();
     assert!(maingodspace_core::check::equipment_modifier(&equipment, "survey_room", 2) > 0);

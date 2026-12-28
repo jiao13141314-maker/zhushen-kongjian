@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::command::{ActionIntent, ReceivedPrivate};
+use crate::combat::{default_combat_catalog, CombatCatalog};
 use crate::events::EventBuilder;
 use crate::progression::default_progression_config;
 use crate::shop::{default_shop_catalog, ShopCatalog};
@@ -35,6 +36,9 @@ pub struct EngineState {
     /// 本局出战名单（state.characters 仍是完整轮回者池）。空 = 兼容旧存档，默认全员出战。
     pub lineup: Vec<String>,
     pub shop_catalog: ShopCatalog,
+    pub combat_catalog: CombatCatalog,
+    /// 当前周目的敌人余血；缺省时用 combat_catalog 的 max_hp。新周目清空。
+    pub enemy_hp: BTreeMap<String, i32>,
     pub scene_by_character: BTreeMap<String, String>,
     pub facts: BTreeMap<String, Value>,
     pub inventory: BTreeMap<String, Vec<String>>,
@@ -105,6 +109,8 @@ impl EngineState {
             characters,
             lineup,
             shop_catalog: default_shop_catalog(),
+            combat_catalog: default_combat_catalog(),
+            enemy_hp: BTreeMap::new(),
             scene_by_character,
             facts,
             inventory,
@@ -397,6 +403,10 @@ impl EngineState {
             events.push("WorldFactChanged", Some(actor), None,
                 serde_json::json!({"clue_id": clue_id, "scope": "discovered"}),
                 "public", "program", self.round, correlation_id, self.save_seq);
+        } else if let Some(enemy_id) = effect.strip_prefix("strike:") {
+            if let Err(e) = crate::combat::resolve_strike(self, events, actor, enemy_id, correlation_id) {
+                errs.push(e);
+            }
         } else if let Some(amount) = effect.strip_prefix("damage:") {
             if let Ok(dmg) = amount.parse::<i32>() {
                 let (round, save_seq) = (self.round, self.save_seq);
@@ -523,6 +533,7 @@ impl EngineState {
             .floor().max(0.0) as i32;
         self.treasury.run_available = budget.min(self.treasury.vault_balance);
         self.treasury.run_spent = 0;
+        self.enemy_hp.clear();
         self.lineup = self.characters.iter().map(|c| c.id.clone()).collect();
     }
 
@@ -562,6 +573,7 @@ impl EngineState {
                 "recruit_candidates": self.recruit_candidates,
                 "recruit_salt": self.recruit_salt,
                 "lineup": self.lineup,
+                "enemy_hp": self.enemy_hp,
                 "logical_calls": self.logical_calls,
                 "request_attempts": self.request_attempts,
                 "input_tokens": self.input_tokens,
@@ -686,6 +698,9 @@ impl EngineState {
         } else {
             saved_lineup
         };
+        let enemy_hp: BTreeMap<String, i32> = serde_json::from_value(
+            parse("enemy_hp", serde_json::json!({}))
+        ).unwrap_or_default();
         Ok(Self {
             constants,
             rules,
@@ -693,6 +708,8 @@ impl EngineState {
             characters: snap.characters.clone(),
             lineup,
             shop_catalog: default_shop_catalog(),
+            combat_catalog: default_combat_catalog(),
+            enemy_hp,
             scene_by_character,
             facts,
             inventory,

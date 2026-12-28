@@ -23,7 +23,8 @@ use crate::persistence::{
     data_version_lock, load_logs_truncated, load_snapshot, save_snapshot, write_logs,
 };
 use crate::state::EngineState;
-use crate::shop::{auto_shop, load_shop_catalog};
+use crate::shop::{auto_shop, buy_item, load_shop_catalog};
+use crate::combat::load_combat_catalog;
 
 pub const PROGRESSION_FILE: &str = "progression.json";
 pub const PROGRESSION_SCHEMA_FILE: &str = "schema/progression.schema.json";
@@ -44,6 +45,8 @@ pub enum ProgressionCommand {
     },
     /// 轮回者用自己的个人点数自动逛店（按主神定的预算比例与店内策略）。
     AutoShop { strategy: String, budget_percent: u32 },
+    /// 主神指定一名轮回者购买某件商品，仍从该轮回者的个人点数扣款。
+    BuyShopItem { character_id: String, item_id: String },
     SelectWorld {
         world_id: String,
         /// 空 = 全员出战；Some 时为本局出战名单，必须是轮回者池的子集。
@@ -543,6 +546,26 @@ pub fn apply_progression_command(
                 Err(e) => reject(state, events, &e, corr, command),
             }
         }
+        ProgressionCommand::BuyShopItem { character_id, item_id } => {
+            if state.world_ended.is_none() {
+                return reject(state, events, "仅可在世界结束后用个人点数购物", corr, command);
+            }
+            let buyer = state.character(character_id)
+                .map(|c| c.name.clone())
+                .unwrap_or_else(|| character_id.clone());
+            match buy_item(state, events, character_id, item_id, corr) {
+                Ok(record) => {
+                    let event_id = events.entries.last().map(|e| e.event_id.clone());
+                    ProgressionOutcome {
+                        accepted: true,
+                        message: format!("{} 花 {} 个人点数购买了「{}」", buyer, record.price, record.name),
+                        event_id,
+                        details: serde_json::json!(record),
+                    }
+                }
+                Err(e) => reject(state, events, &e, corr, command),
+            }
+        }
     }
 }
 
@@ -880,6 +903,7 @@ pub fn apply_progression_command_to_save(
     }
     state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
     state.shop_catalog = load_shop_catalog(data_dir).map_err(|e| e.join("；"))?;
+    state.combat_catalog = load_combat_catalog(data_dir).map_err(|e| e.join("；"))?;
     let corr = format!("r{}-progression", state.round);
     let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
     // 周目边界：切换到下一世界时加载新世界数据、按新世界重算数据版本锁并重置单局状态，

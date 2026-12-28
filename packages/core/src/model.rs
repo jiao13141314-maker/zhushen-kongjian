@@ -120,6 +120,12 @@ pub struct Equipment {
     pub name: String,
     pub modifier: i32,
     pub applicable_actions: Vec<String>,
+    /// 确定性战斗伤害加成（来自武器/护腕等）；不影响 3D6 检定。
+    #[serde(default)]
+    pub damage_bonus: i32,
+    /// 固定减伤（每次受击）；不改写检定。
+    #[serde(default)]
+    pub armor_bonus: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -169,6 +175,9 @@ pub struct CharacterCard {
     /// 轮回者个人点数：只由个人消费，和主神神力（Treasury）分开记账。跨周目保留。
     #[serde(default)]
     pub personal_points: i32,
+    /// 个人天赋（商店购买，最多 personal_talent_slots 个）。与永久天赋池是两套账。
+    #[serde(default)]
+    pub personal_talents: Vec<String>,
     #[serde(default)]
     pub current_goal: String,
     pub alive: bool,

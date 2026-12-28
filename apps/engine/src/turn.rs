@@ -40,6 +40,7 @@ use crate::progression::{
     talent_check_modifier, try_first_death_exemption, ProgressionCommandSink,
 };
 use crate::schedule::{LateDropRecord, RequestClock, StageDispatchRecord};
+use crate::combat::load_combat_catalog;
 use crate::shop::load_shop_catalog;
 use crate::state::EngineState;
 
@@ -499,6 +500,7 @@ pub fn run_world_with_options(
     };
     state.progression = progression;
     state.shop_catalog = load_shop_catalog(&request.data_dir)?;
+    state.combat_catalog = load_combat_catalog(&request.data_dir)?;
     if !options.resume {
         if let Some(ids) = options.initial_lineup.clone() {
             state.set_lineup(ids).map_err(|e| vec![e])?;
@@ -783,7 +785,10 @@ pub fn run_world_with_options(
                     };
                     let check_id = format!("{}-1", action.action_id);
                     let talent_bonus = talent_check_modifier(&state, &o.character_id);
-                    let other_mods = [talent_bonus];
+                    let trait_bonus = state.character(&o.character_id)
+                        .map(|c| crate::combat::character_combat_stats(&state, c).check_bonus)
+                        .unwrap_or(0);
+                    let other_mods = [talent_bonus, trait_bonus];
                     let ctx = CheckContext {
                         seed: state.seed,
                         round: state.round,

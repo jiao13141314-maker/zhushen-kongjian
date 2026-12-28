@@ -200,7 +200,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.10 · 轮回者经济</span>
+          <span className="muted">V0.11 · 血统与战斗</span>
         </div>
         <div className="topbar-info">
           {view ? (

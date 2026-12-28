@@ -487,6 +487,7 @@ pub struct UiView {
     pub scene_name: String,
     pub visible_information: Vec<String>,
     pub characters: Vec<Value>,
+    pub enemies: Vec<Value>,
     pub treasury: Value,
     pub interventions_used: u32,
     pub interventions_remaining: u32,
@@ -508,6 +509,17 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
     let scene = state.world.scenes.iter().find(|s| s.scene_id == scene_id)
         .or_else(|| state.world.scenes.first());
     let characters = state.characters.iter().map(|c| {
+        let combat = crate::combat::character_combat_stats(state, c);
+        let bloodline_name = c.bloodline.as_deref().and_then(|id| {
+            state.shop_catalog.items.iter()
+                .find(|i| i.kind == "bloodline" && i.item_id == id)
+                .map(|i| i.name.clone())
+        });
+        let talent_names: Vec<String> = c.personal_talents.iter().filter_map(|id| {
+            state.shop_catalog.items.iter()
+                .find(|i| i.kind == "talent" && &i.item_id == id)
+                .map(|i| i.name.clone())
+        }).collect();
         serde_json::json!({
             "id": c.id,
             "name": c.name,
@@ -517,6 +529,11 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
             "scene_id": if state.in_lineup(&c.id) { state.scene_by_character.get(&c.id).cloned().unwrap_or_default() } else { String::new() },
             "in_lineup": state.in_lineup(&c.id),
             "personal_points": c.personal_points,
+            "bloodline": c.bloodline,
+            "bloodline_name": bloodline_name,
+            "personal_talents": c.personal_talents,
+            "personal_talent_names": talent_names,
+            "combat": combat,
             "attributes": c.attributes,
             "skills": c.skills,
             "equipment": c.equipment,
@@ -529,6 +546,19 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
             "current_goal": c.current_goal
         })
     }).collect();
+    let enemies: Vec<Value> = state.combat_catalog.enemies.iter()
+        .filter(|e| e.world_id == state.world.world_id)
+        .map(|e| serde_json::json!({
+            "enemy_id": e.enemy_id,
+            "name": e.name,
+            "description": e.description,
+            "scene_id": e.scene_id,
+            "hp": crate::combat::enemy_current_hp(state, &e.enemy_id),
+            "max_hp": e.max_hp,
+            "attack": e.attack,
+            "defense": e.defense
+        }))
+        .collect();
     let available = intervention_available(state);
     let remaining = p.per_world_limit.saturating_sub(state.interventions_used);
     let entries = vec![
@@ -593,6 +623,7 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
         scene_name: scene.map(|s| s.name.clone()).unwrap_or_default(),
         visible_information: scene.map(|s| s.visible_information.clone()).unwrap_or_default(),
         characters,
+        enemies,
         treasury: serde_json::json!({
             "vault_balance": state.treasury.vault_balance,
             "run_available": state.treasury.run_available,

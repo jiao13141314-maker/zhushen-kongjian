@@ -73,10 +73,27 @@ export function narrateEvent(view: UiView, e: EventEntry): StoryLine | null {
       }${Math.abs(modifier)} = ${total}，目标 ${target}。`;
       break;
     }
-    case "DamageApplied":
-      line = `${name} 受到了 ${typeof p.amount === "number" ? p.amount : "?"} 点伤害${
-        typeof p.hp_after === "number" ? `（生命 ${p.hp_after}）` : ""
+    case "DamageApplied": {
+      const isRetaliation = str(p, "source") === "enemy_retaliation";
+      const formula = isRetaliation && typeof p.attack === "number"
+        ? `（${str(p, "enemy_name") ?? "敌人"}反击：${p.attack} − ${p.defense}）`
+        : "";
+      line = `${name} 受到了 ${typeof p.amount === "number" ? p.amount : "?"} 点伤害${formula}${
+        typeof p.hp_after === "number" ? `，生命 ${p.hp_after}` : ""
       }。`;
+      break;
+    }
+    case "EnemyDamaged": {
+      const enemy = str(p, "enemy_name") ?? target;
+      line = `${name} 击中 ${enemy}：攻击 ${typeof p.attack === "number" ? p.attack : "?"} − 防御 ${
+        typeof p.defense === "number" ? p.defense : "?"
+      } = ${typeof p.damage === "number" ? p.damage : "?"} 点伤害（剩余 ${
+        typeof p.hp_after === "number" ? p.hp_after : "?"
+      }/${typeof p.hp_before === "number" ? p.hp_before : "?"}）。`;
+      break;
+    }
+    case "EnemyDefeated":
+      line = `${name} 击倒了 ${str(p, "enemy_name") ?? target}。`;
       break;
     case "CharacterDied":
       line = `${name} 倒下了。`;

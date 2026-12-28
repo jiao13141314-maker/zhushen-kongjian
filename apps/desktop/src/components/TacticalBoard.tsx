@@ -66,6 +66,7 @@ const ACTION_LABELS: Record<string, string> = {
   read_chart: "核对护理记录",
   reroute_power: "改接病区配电箱",
   return_to_lobby: "返回接收前厅",
+  strike: "近战攻击",
   break_seal: "解开铅封",
   take_log_chip: "取走隔离日志芯片",
   leave_store: "离开封存药库",

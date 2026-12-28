@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "world_data_version": "1.4.0",
+  "world_data_version": "1.5.0",
   "world_id": "W02",
   "name": "断线的诊疗舱",
   "description": "三名轮回者在地下隔离诊疗舱醒来，广播反复播报「隔离未解除」；主控台提示供电与封存记录必须同时核实，撤离舱门才会开启。",
@@ -430,6 +430,28 @@
             "scene:S13"
           ],
           "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "strike",
+          "name": "近战压制",
+          "description": "驱退隔离病区里游荡的感染体；命中后的伤害按确定性公式结算。",
+          "target_type": "character",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "strike:ENF_W02_WARD"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
           "visibility": "public",
           "allowed_roles": [
             "all"

@@ -10,6 +10,9 @@ import type { UiView } from "../types";
 export function TextLive({ view }: { view: UiView }) {
   const lines = useMemo(() => buildStory(view, 14), [view]);
   const feedRef = useRef<HTMLOListElement>(null);
+  const threats = (view.enemies ?? []).filter(
+    (e) => e.scene_id === view.scene_id && e.hp > 0,
+  );
 
   useEffect(() => {
     const feed = feedRef.current;
@@ -38,6 +41,17 @@ export function TextLive({ view }: { view: UiView }) {
             : "四周一片安静，暂时没有新的公开信息。"}
         </span>
       </div>
+
+      {threats.length > 0 && (
+        <div className="text-live-enemies">
+          <span className="text-live-tag danger">威胁</span>
+          {threats.map((e) => (
+            <span key={e.enemy_id}>
+              {e.name} · 生命 {e.hp}/{e.max_hp} · 攻 {e.attack} / 防 {e.defense}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="text-live-caption">直播字幕</div>
       <ol className="text-live-feed" aria-live="polite" ref={feedRef}>

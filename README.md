@@ -24,6 +24,12 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 ![v0.10.0 局间商店与出战名单预览](docs/assets/v0.10-shop-lineup.png)
 
+> **v0.11.0（D-026）· 血统、天赋与确定性伤害**：参考[主神模拟器2 的 E–A 血统/装备分层](https://www.taptap.cn/moment/759947297034340573?group_id=332299)和 [Into the Breach 的固定伤害设计](https://giantbomb.com/user-reviews/uid/8831/into-the-breach-a-gem-of-constrained-design)，商店扩到 23 件——6 件装备、1 件消耗品、6 条 E–A 血统、6 个个人天赋、4 项属性训练（`data/shop.json` v2）。个人天赋 2 格、血统一条，主神可指定采购，AI 自动消费也会考虑血统/天赋/训练。
+> 战斗里 3D6 只用来决定命中；命中后伤害 = `max(1, 攻击 − 防御)`，不再掷骰。攻击 = `2 + 体魄 + 强袭等级 + 装备/血统/天赋伤害`，防御 = `1 + floor(体魄/2) + 护甲`。W01 库房、W02 隔离病区各有一个可选敌人和 `strike` 近战动作：命中后敌人若还活着就按同一公式固定反击，击杀当次不反击。文字直播显示威胁 HP/攻防与算式。
+
+![v0.11.0 战斗与确定性伤害预览](docs/assets/v0.11-combat.png)
+![v0.11.0 血统与个人天赋商店预览](docs/assets/v0.11-shop-traits.png)
+
 ## 目录结构
 
 ```text
@@ -110,8 +116,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.10.0
-scripts/generate-latest-json.ps1 -Version 0.10.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.10.0"
+scripts/build-windows.ps1 -Version 0.11.0
+scripts/generate-latest-json.ps1 -Version 0.11.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.11.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

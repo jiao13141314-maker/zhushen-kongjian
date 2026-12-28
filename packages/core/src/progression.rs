@@ -422,6 +422,7 @@ pub fn generate_recruit_candidates(
             relationships: BTreeMap::new(),
             cognition: Vec::new(),
             personal_points: 0,
+            personal_talents: Vec::new(),
             current_goal: motivation.into(),
             alive: true,
         };

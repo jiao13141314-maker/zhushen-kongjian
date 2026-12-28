@@ -37,6 +37,7 @@
       "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 5 }
     },
     "bloodline": { "type": ["string", "null"] },
+    "personal_talents": { "type": "array", "items": { "type": "string" } },
     "skills": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
     "equipment": {
       "type": "array",
@@ -46,8 +47,10 @@
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
-          "modifier": { "type": "integer", "minimum": 0, "maximum": 2 },
-          "applicable_actions": { "type": "array", "items": { "type": "string" } }
+              "modifier": { "type": "integer", "minimum": 0, "maximum": 2 },
+              "applicable_actions": { "type": "array", "items": { "type": "string" } },
+              "damage_bonus": { "type": "integer", "minimum": 0 },
+              "armor_bonus": { "type": "integer", "minimum": 0 }
         },
         "additionalProperties": false
       }
