@@ -25,6 +25,7 @@ use crate::persistence::{
 use crate::state::EngineState;
 use crate::shop::{auto_shop, buy_item, load_shop_catalog};
 use crate::combat::load_combat_catalog;
+use crate::keeper::load_keeper_catalog;
 
 pub const PROGRESSION_FILE: &str = "progression.json";
 pub const PROGRESSION_SCHEMA_FILE: &str = "schema/progression.schema.json";
@@ -904,6 +905,7 @@ pub fn apply_progression_command_to_save(
     state.progression = load_progression_config(data_dir).map_err(|e| e.join("；"))?;
     state.shop_catalog = load_shop_catalog(data_dir).map_err(|e| e.join("；"))?;
     state.combat_catalog = load_combat_catalog(data_dir).map_err(|e| e.join("；"))?;
+    state.keeper_catalog = load_keeper_catalog(data_dir).map_err(|e| e.join("；"))?;
     let corr = format!("r{}-progression", state.round);
     let outcome = apply_progression_command(&mut state, &mut events, command, &corr);
     // 周目边界：切换到下一世界时加载新世界数据、按新世界重算数据版本锁并重置单局状态，

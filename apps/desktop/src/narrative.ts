@@ -53,6 +53,9 @@ export function narrateEvent(view: UiView, e: EventEntry): StoryLine | null {
     case "WorldStarted":
       line = "世界开启，轮回者入场。";
       break;
+    case "KeeperBeatPlayed":
+      line = str(p, "narration") ?? null;
+      break;
     case "CommunicationSent": {
       const kind = str(p, "kind");
       if (kind === "private") line = `${name} 与 ${target} 私聊了几句（内容不公开）。`;

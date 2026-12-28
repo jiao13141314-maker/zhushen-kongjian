@@ -17,6 +17,7 @@ use serde_json::Value;
 use crate::command::{ActionIntent, ReceivedPrivate};
 use crate::combat::{default_combat_catalog, CombatCatalog};
 use crate::events::EventBuilder;
+use crate::keeper::{default_keeper_catalog, KeeperCatalog};
 use crate::progression::default_progression_config;
 use crate::shop::{default_shop_catalog, ShopCatalog};
 
@@ -39,6 +40,9 @@ pub struct EngineState {
     pub combat_catalog: CombatCatalog,
     /// 当前周目的敌人余血；缺省时用 combat_catalog 的 max_hp。新周目清空。
     pub enemy_hp: BTreeMap<String, i32>,
+    /// AI-KP：剧本 beat 的定义和本局已播出的 beat（跨回合持久化、新周目清空）。
+    pub keeper_catalog: KeeperCatalog,
+    pub keeper_fired: Vec<String>,
     pub scene_by_character: BTreeMap<String, String>,
     pub facts: BTreeMap<String, Value>,
     pub inventory: BTreeMap<String, Vec<String>>,
@@ -111,6 +115,8 @@ impl EngineState {
             shop_catalog: default_shop_catalog(),
             combat_catalog: default_combat_catalog(),
             enemy_hp: BTreeMap::new(),
+            keeper_catalog: default_keeper_catalog(),
+            keeper_fired: Vec::new(),
             scene_by_character,
             facts,
             inventory,
@@ -295,7 +301,7 @@ impl EngineState {
     }
 
     /// objective_rules 的客观状态谓词求值；只认程序事实，不解析 AI 文本。
-    fn objective_condition_holds(&self, cond: &str) -> bool {
+    pub(crate) fn objective_condition_holds(&self, cond: &str) -> bool {
         if cond == "all_alive" {
             return self.active_characters().next().is_some() && self.active_characters().all(|c| c.alive);
         }
@@ -304,6 +310,12 @@ impl EngineState {
         }
         if let Some(item_id) = cond.strip_prefix("item:") {
             return self.inventory.values().any(|v| v.iter().any(|i| i == item_id));
+        }
+        if let Some(enemy_id) = cond.strip_prefix("enemy_defeated:") {
+            return crate::combat::enemy_current_hp(self, enemy_id) <= 0;
+        }
+        if let Some(beat_id) = cond.strip_prefix("keeper_beat:") {
+            return self.keeper_fired.iter().any(|b| b == beat_id);
         }
         if let Some(spec) = cond.strip_prefix("fact:") {
             let (target, expected) = spec.split_once('=').unwrap_or((spec, ""));
@@ -533,6 +545,7 @@ impl EngineState {
         self.treasury.run_available = budget.min(self.treasury.vault_balance);
         self.treasury.run_spent = 0;
         self.enemy_hp.clear();
+        self.keeper_fired.clear();
         self.lineup = self.characters.iter().map(|c| c.id.clone()).collect();
     }
 
@@ -573,6 +586,7 @@ impl EngineState {
                 "recruit_salt": self.recruit_salt,
                 "lineup": self.lineup,
                 "enemy_hp": self.enemy_hp,
+                "keeper_fired": self.keeper_fired,
                 "logical_calls": self.logical_calls,
                 "request_attempts": self.request_attempts,
                 "input_tokens": self.input_tokens,
@@ -700,6 +714,9 @@ impl EngineState {
         let enemy_hp: BTreeMap<String, i32> = serde_json::from_value(
             parse("enemy_hp", serde_json::json!({}))
         ).unwrap_or_default();
+        let keeper_fired: Vec<String> = serde_json::from_value(
+            parse("keeper_fired", serde_json::json!([]))
+        ).unwrap_or_default();
         Ok(Self {
             constants,
             rules,
@@ -709,6 +726,8 @@ impl EngineState {
             shop_catalog: default_shop_catalog(),
             combat_catalog: default_combat_catalog(),
             enemy_hp,
+            keeper_catalog: default_keeper_catalog(),
+            keeper_fired,
             scene_by_character,
             facts,
             inventory,

@@ -11,11 +11,13 @@ use maingodspace_ai::output::{validate_output, FailureCategory, OutputSpec, Stru
 use maingodspace_ai::prompt::{build_prompt, canonical_prompt, protected_tokens, ActionSpec, PromptSpec};
 use maingodspace_ai::{CallType as AiCallType, CommunicationChannel};
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use crate::command::{
     ActionIntent, CallType, CommunicationIntent, CommunicationKind, DecisionSource, ReplyIntent,
     RoleContext, ScriptPayload,
 };
+use crate::keeper::{KeeperChoice, KeeperContext};
 use crate::state::EngineState;
 
 pub struct AiDecisionSource {
@@ -212,6 +214,52 @@ impl DecisionSource for AiDecisionSource {
                 "{}: {} | raw={}", e.code, e.message, outcome.response_text
             ))),
         }
+    }
+
+    /// D-027：KP 调用只产出 beat 选择 + 旁白；不通过角色 OutputSpec，也不接受自由动作。
+    fn decide_keeper(&mut self, ctx: &KeeperContext) -> Result<Option<KeeperChoice>, String> {
+        let system_prompt = std::fs::read_to_string(self.data_dir.join("prompts").join("keeper_v1.md"))
+            .map_err(|e| format!("读取 keeper_v1.md 失败：{e}"))?;
+        let user_prompt = serde_json::to_string_pretty(ctx)
+            .map_err(|e| format!("KP 上下文序列化失败：{e}"))?;
+        let mut hasher = Sha256::new();
+        hasher.update(system_prompt.as_bytes());
+        hasher.update(b"\n--\n");
+        hasher.update(user_prompt.as_bytes());
+        let prompt_hash = format!("{:x}", hasher.finalize());
+        let seed = IdentitySeed {
+            role_id: "keeper".into(),
+            world_id: ctx.world_id.clone(),
+            round: ctx.round,
+            call_type: AiCallType::Action,
+            call_seq: 0,
+            character_card_version: "keeper_v1".into(),
+            prompt_hash,
+            world_data_version: ctx.world_data_version.clone(),
+            rules_version: ctx.rules_version.clone(),
+        };
+        let req = AiRequest {
+            seed,
+            system_prompt,
+            user_prompt,
+            visibility: "public".into(),
+            timeout_seconds: self.gateway.config.timeout_seconds,
+            request_id: format!("r{}-keeper-0", ctx.round),
+        };
+        let outcome = self.gateway.call(&req);
+        if let Some(f) = outcome.failure {
+            return Err(format!("{}: {}", f.category.as_str(), f.message));
+        }
+        let trimmed = outcome.response_text.trim();
+        let json_text = match (trimmed.find('{'), trimmed.rfind('}')) {
+            (Some(a), Some(b)) if a <= b => &trimmed[a..=b],
+            _ => trimmed,
+        };
+        let mut choice: KeeperChoice = serde_json::from_str(json_text)
+            .map_err(|e| format!("KP JSON 解析失败：{e}"))?;
+        choice.input_tokens = outcome.input_tokens;
+        choice.output_tokens = outcome.output_tokens;
+        Ok(Some(choice))
     }
 }
 

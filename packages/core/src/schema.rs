@@ -24,7 +24,7 @@ pub const MUTABLE_FACT_TYPES: [&str; 8] = [
     "trace_position",
 ];
 
-pub const ALLOWED_EVENT_TYPES: [&str; 39] = [
+pub const ALLOWED_EVENT_TYPES: [&str; 41] = [
     "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
     "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
     "DamageApplied", "CharacterDied", "ItemGranted", "InterventionPrompted",
@@ -38,6 +38,7 @@ pub const ALLOWED_EVENT_TYPES: [&str; 39] = [
     "ProgressionCommandRejected", "CycleStarted",
     "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted",
     "EnemyDamaged", "EnemyDefeated",
+    "KeeperBeatPlayed", "KeeperBeatRejected",
 ];
 
 pub fn validate_constants(c: &Constants) -> Vec<String> {
@@ -249,6 +250,14 @@ pub fn validate_world(w: &WorldData, rules: &Rules) -> Vec<String> {
                 match found {
                     Some(f) if f.allowed_values.contains(&parsed) => {}
                     _ => errs.push(format!("objective_rules: 目标 {} 的事实条件 {} 无对应场景事实或取值非法", objective_id, cond)),
+                }
+            } else if let Some(enemy_id) = cond.strip_prefix("enemy_defeated:") {
+                if enemy_id.is_empty() {
+                    errs.push(format!("objective_rules: 目标 {} 的敌人 ID 为空", objective_id));
+                }
+            } else if let Some(beat_id) = cond.strip_prefix("keeper_beat:") {
+                if beat_id.is_empty() {
+                    errs.push(format!("objective_rules: 目标 {} 的 keeper beat ID 为空", objective_id));
                 }
             } else if cond != "all_alive" {
                 errs.push(format!("objective_rules: 目标 {} 含未知条件 {}", objective_id, cond));

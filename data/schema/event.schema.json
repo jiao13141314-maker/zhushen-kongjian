@@ -20,7 +20,8 @@
         "AchievementUnlocked", "ProgressCounterUpdated",
         "ProgressionCommandRejected", "CycleStarted",
         "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted",
-        "EnemyDamaged", "EnemyDefeated"
+        "EnemyDamaged", "EnemyDefeated",
+        "KeeperBeatPlayed", "KeeperBeatRejected"
       ]
     },
     "actor_id": { "type": ["string", "null"] },

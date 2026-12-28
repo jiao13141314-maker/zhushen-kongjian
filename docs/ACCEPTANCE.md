@@ -658,3 +658,16 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 兼容 | 不改 `data/worlds` 文件（数据锁不变），刚才实机生成的 v0.11 存档可继续读取；旧存档内已经锁存的 `round_limit_reached` 仍可恢复显示 |
 | 测试 | 新增 `engine_unlimited` 2 项；旧测试依赖旧 12 回合窗口的用例改为测试自带 `AbortAtBoundary`（不改产品规则）；`cargo test --workspace --offline` **107 passed** |
 | 剧本方向 | 场景数无硬限制；原装或改编跑团剧本可多地点展开。下一步 AI-KP 受约束 beat 方案见 D-027（待实现） |
+
+### 受约束 AI-KP（2026-12-28，D-028，v0.13.0）
+
+| 项目 | 结果 |
+|---|---|
+| 引入 | `data/keeper.json` worlds→beats（当前空骨架，不改变 W01/W02）；beat 自带 trigger/instruction/fallback_narration |
+| 候选门槛 | 每回合广播前，只有触发条件全真且未播出的 beat 进入 `KeeperContext`；支持 round_gte/round_eq/objective/clue/item/fact/enemy_defeated/keeper_beat/all_alive |
+| 权限边界 | KP 只能选候选 beat_id + narration；无 HP/物品/事实/场景/检定接口；引擎记录 keeper_fired 并写 KeeperBeatPlayed，再 refresh_objectives/lock_world_end |
+| 非法兜底 | 非法 beat_id / 空决定 / 来源错误 → KeeperBeatRejected(main_god_only) → 第一条候选的 fallback_narration 继续（source=script_fallback）|
+| 来源 | DecisionSource::decide_keeper 默认 None；FixtureDecisionSource::insert_keeper(round, choice)；AiDecisionSource 读 data/prompts/keeper_v1.md，经 AiGateway.call 解析 {beat_id,narration}，token 进 state |
+| 存储/UI | progress.keeper_fired（新周目清空）；事件 schema+ALLOWED 41 类型；narrative 显示 KeeperBeatPlayed.narration；LiveStream 标签 |
+| 验证 | engine_keeper 2 项通过（候选/keeper_beat 解锁/无效拒绝兜底；临时 data 的 W01 第 1 回合真实 KP 调用 source=ai 且每 beat 仅一次）；cargo 109 passed；tsc/vite 50 modules |
+| 边界 | 本轮只完成 KP 引擎/契约/prompt/回归；具体剧本 beats 尚未填入 keeper.json（下一步接《无光的灯塔》）|

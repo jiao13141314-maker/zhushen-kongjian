@@ -24,6 +24,7 @@ use crate::command::{
     CommunicationKind, DecisionSource, ReceivedPrivate, RoleContext, ScriptPayload,
 };
 use crate::events::EventBuilder;
+use crate::keeper::{self, load_keeper_catalog};
 use crate::intervention::{
     apply_intervention_decision, apply_intervention_timeout, decision_id_for, prompt_death_if_needed,
     InterventionDecision, InterventionResponse, InterventionSource,
@@ -503,6 +504,7 @@ pub fn run_world_with_options(
     state.progression = progression;
     state.shop_catalog = load_shop_catalog(&request.data_dir)?;
     state.combat_catalog = load_combat_catalog(&request.data_dir)?;
+    state.keeper_catalog = load_keeper_catalog(&request.data_dir)?;
     if !options.resume {
         if let Some(ids) = options.initial_lineup.clone() {
             state.set_lineup(ids).map_err(|e| vec![e])?;
@@ -531,17 +533,27 @@ pub fn run_world_with_options(
         drain_progression_commands(&mut state, &mut events, &mut options, &mut ctx, &mut report)?;
         // 阶段一：广播可见信息（按角色位置与可见性生成，不泄漏未授权真相）。
         if state.phase == Phase::Broadcast {
-            for role_id in state.alive_character_ids() {
-                let scene = state.scene(&role_id);
-                events.push("WorldAdvanced", Some(&role_id), None,
-                    serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
-                    "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
+            // D-027：先让受约束的 KP 从当前剧本候选中选一个 beat；它只能选候选并写旁白。
+            if let Some(keeper_ctx) = keeper::context_for(&state) {
+                let decision = source.decide_keeper(&keeper_ctx);
+                let keeper_corr = corr_id(state.round, "keeper", "system");
+                if keeper::apply_choice(&mut state, &mut events, &keeper_ctx, decision, &keeper_corr) {
+                    checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                }
             }
-            state.resolve_cursor.clear();
-            state.pending_private_inbox.clear();
-            state.pending_action_intents.clear();
-            state.set_phase(Phase::Communication).map_err(|e| vec![e])?;
-            checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+            if state.phase == Phase::Broadcast {
+                for role_id in state.alive_character_ids() {
+                    let scene = state.scene(&role_id);
+                    events.push("WorldAdvanced", Some(&role_id), None,
+                        serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
+                        "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
+                }
+                state.resolve_cursor.clear();
+                state.pending_private_inbox.clear();
+                state.pending_action_intents.clear();
+                state.set_phase(Phase::Communication).map_err(|e| vec![e])?;
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+            }
         }
 
         // 阶段二：通讯意图提交（所有角色并发发出，每人最多主动 1 次）。

@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use crate::schedule::{DispatchResult, RequestClock};
 use crate::state::EngineState;
+use crate::keeper::{KeeperChoice, KeeperContext};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CallType {
@@ -122,6 +123,11 @@ pub trait DecisionSource {
             })
             .collect()
     }
+
+    /// D-027：可选 KP 舞台。None = 这个世界不启用 AI-KP（或来源不支持）。
+    fn decide_keeper(&mut self, _ctx: &KeeperContext) -> Result<Option<KeeperChoice>, String> {
+        Ok(None)
+    }
 }
 
 /// 4.1.2 / 9.2 / 验收 35：absolute 底线强校验结果。
@@ -206,6 +212,8 @@ fn boundary_exception_applies(
 pub struct FixtureDecisionSource {
     pub entries: BTreeMap<(u32, String, CallType, u32), ScriptPayload>,
     pub default_skip: bool,
+    /// D-027：可按 round script 一个 KP 选哪个 beat；没写的 round 返回 None。
+    pub keeper_choices: BTreeMap<u32, KeeperChoice>,
 }
 
 impl FixtureDecisionSource {
@@ -216,6 +224,10 @@ impl FixtureDecisionSource {
     pub fn with_default_skip(mut self) -> Self {
         self.default_skip = true;
         self
+    }
+
+    pub fn insert_keeper(&mut self, round: u32, choice: KeeperChoice) {
+        self.keeper_choices.insert(round, choice);
     }
 }
 
@@ -229,6 +241,10 @@ impl DecisionSource for FixtureDecisionSource {
             None => Err(format!("fixture 未命中：round={} role={} call_type={} seq={}",
                 ctx.state.round, ctx.character_id, ctx.call_type.as_str(), ctx.call_seq)),
         }
+    }
+
+    fn decide_keeper(&mut self, ctx: &KeeperContext) -> Result<Option<KeeperChoice>, String> {
+        Ok(self.keeper_choices.get(&ctx.round).cloned())
     }
 }
 

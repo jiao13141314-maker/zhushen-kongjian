@@ -42,6 +42,8 @@ const TYPE_LABELS: Record<string, string> = {
   CycleStarted: "下一周目",
   EnemyDamaged: "敌人受击",
   EnemyDefeated: "敌人被击倒",
+  KeeperBeatPlayed: "KP 旁白",
+  KeeperBeatRejected: "KP 输出被拒",
   LogTailTruncated: "日志截断",
 };
 

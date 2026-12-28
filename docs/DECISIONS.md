@@ -358,12 +358,23 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **UI**：六处回合显示去掉 `/12` 分母，只显示「第 N 回合」；步进不再有“剩余回合”压力。
 - **场景数**：本来就没有引擎硬限制，`scenes` 数由剧本数据决定；此前「压成 3 场景」只是我的改编建议，不是规则。跑团剧本可以保留更多场景/地点。
 - **测试**：新增 `engine_unlimited.rs` 2 项：把 W01 取对讲机推迟到第 13 回合仍能 `world_cleared`（旧逻辑会先 `round_limit_reached`）；`round=99` 没有目标达成时 `decide_world_end()==None`。旧 P3/P4/P5/P6/P7/shop 测试里依赖旧 12 回合窗口的用例改为**测试自带的 AbortAtBoundary 边界中止**，不改变产品规则；全套 **107 passed**。
-- **AI-KP 方案（下一阶段，本轮未实现）**：把“导演 AI”做成受约束的 `KeeperDecision`，不是自由写故事：
+- **AI-KP 方案（已在 D-028 实现）**：把“导演 AI”做成受约束的 `KeeperDecision`，不是自由写故事：
   1. 只把当前已触发的剧本节点、公开事实、允许揭示的下一段交给 KP；未解锁节点、隐藏真相、角色私密不进入 prompt。
   2. KP 只能返回结构化选择：`beat_id`（必须属于当前可用 beat）+ `narration`（公开叙述）；不能直接写数值、HP、物品、事实或判定结果。
   3. `beat` 的触发条件和可应用 effect/台词白名单由 `WorldData` 脚本声明，Engine 校验后才走现有 `apply_effect`/事件/存档；越权输出直接拒绝并回退到下一条无条件确定性 beat。
   4. KP 可在任意回合按剧本提前推进/收尾（如“第 2 回合哨兵提前回来”），不是固定回合表；它只是选择已列出的 beat，不改写剧本事实。
   5. 没有强制 12 回合终止；若长时间无状态进展，只做 KP 催场/提示（可选），不自动结算。
+
+## D-028 受约束 AI-KP：剧本 Beat 由导演 AI 选择（V0.13.0，2026-12-28）
+
+- **触发**：用户指出「剧情的推进也可以让 AI 来，就跟 KP 一样，只要是严格遵守剧本的就行」并要求「去实现修改吧」。
+- **数据**：新增 `data/keeper.json`（`worlds` → `beats`），每个 beat 含 `beat_id/title/trigger/instruction/fallback_narration`。当前 `worlds` 为空骨架，**没有改 W01/W02 的行为**；以后接《无光的灯塔》等世界时填进来即可。触发条件支持 `round_gte:<n>`、`round_eq:<n>`、`objective:<id>`、`clue:`、`item:`、`fact:`、`enemy_defeated:`、`keeper_beat:`、`all_alive`。
+- **引擎**：新增 `apps/engine/src/keeper.rs`。每回合广播前（且仅当世界有已满足触发条件、尚未播出的 beat）组 `KeeperContext`（只放候选 beat 的 id/title/instruction 和公开进度摘要），调用 `DecisionSource::decide_keeper(&ctx)`。KP 只能返回 `KeeperChoice{beat_id, narration}`；Engine 检查 beat_id 必须属于当前候选，然后只做三件事：把 `keeper_fired` 记入状态、写公开事件 `KeeperBeatPlayed`（含旁白/来源）、调用既有的 `refresh_objectives`/`lock_world_end`。**KP 没有直接修改 HP、物品、事实、位置或检定的 API**。
+- **非法/超时**：选不存在的 beat、返回空决定或来源报错 → 写 `KeeperBeatRejected`（`main_god_only`）；若还有候选，取第一条候选的 `fallback_narration`，以 `source=script_fallback` 写 `KeeperBeatPlayed`，剧本不卡死。`None` 也是同一条 fallback 路径。
+- **来源接入**：`DecisionSource` 新增默认 `decide_keeper -> Ok(None)`；`FixtureDecisionSource` 新增 `insert_keeper(round, KeeperChoice)` 供离线测试/剧本脚本选 beat；`AiDecisionSource::decide_keeper` 读取 `data/prompts/keeper_v1.md`，经同一 `AiGateway.call` 发 KP 提示（要求只输出 `{beat_id,narration}` JSON），解析失败进入上面的拒绝兜底；token 计数带入 state。没有改动角色 OutputSpec/合法动作集。
+- **存档/事件/UI**：`EngineState.keeper_catalog`、`keeper_fired`；`progress.keeper_fired` 随双槽存档，新周目清空；`keeper.json` 加载在 run_world/局间命令两处与 shop/combat 一样。event schema + `ALLOWED_EVENT_TYPES` 加入 `KeeperBeatPlayed/KeeperBeatRejected`（39→41）；text live 的 narrative 直接显示 `KeeperBeatPlayed.narration`，LiveStream 标签补上。
+- **验证**：新增 `engine_keeper` 2 项：①候选只出现已满足条件且未播出的 beat，选合法 beat 写 AI 旁白、解锁以 `keeper_beat:K1` 为条件的下一个 beat，无效 beat_id 被拒绝并用 fallback 旁白继续；②临时 data 副本里 W01 的第 1 回合真实回合流程有 KP 调用记录（`source=ai`），每条 beat 只播一次。全套 `cargo test --workspace --offline` 从 107 → **109 passed**；`tsc --noEmit`、`vite build` 50 modules。
+- **边界**：本轮只是 KP 引擎/契约/提示词与验证；**还没有把具体跑团剧本的 beat 填进 `data/keeper.json`**（下一步做 W03《无光的灯塔》时再接）。`data/worlds` 与旧存档 hash 未改；当前实机 v0.11 存档可继续。AI-KP 真 live 调用依赖已配置的 AI provider，桌面的默认 fixture source 在没有 `insert_keeper` 时走 fallback，不会访问网络。
 
 ## 待登记项
 

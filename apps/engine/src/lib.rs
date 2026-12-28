@@ -7,6 +7,7 @@ pub mod combat;
 pub mod events;
 pub mod growth_view;
 pub mod intervention;
+pub mod keeper;
 pub mod persistence;
 pub mod player_intervention;
 pub mod progression;
