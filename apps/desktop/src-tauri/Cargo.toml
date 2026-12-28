@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 maingodspace-core = { path = "../../../packages/core" }
 maingodspace-engine = { path = "../../engine" }
+maingodspace-ai = { path = "../../../packages/ai" }
 tauri = { version = "2", features = [] }
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"

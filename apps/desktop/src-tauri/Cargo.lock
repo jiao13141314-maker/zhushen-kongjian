@@ -1776,6 +1776,7 @@ dependencies = [
 name = "maingodspace-desktop"
 version = "0.15.0"
 dependencies = [
+ "maingodspace-ai",
  "maingodspace-core",
  "maingodspace-engine",
  "serde",

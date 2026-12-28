@@ -2,13 +2,18 @@
 //! 桌面会话：直接链接 maingodspace-engine，不另起进程、不走 localhost（验收 27）。
 //! UI 视图由 P6 双槽存档 + 复盘日志只读重建，UI 不做状态合并、不缓存推断值。
 
-use std::collections::VecDeque;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, VecDeque};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use maingodspace_ai::gateway::GatewayConfig;
+use maingodspace_ai::ProviderKind;
 use maingodspace_core::schema::load_data_dir;
-use maingodspace_engine::command::default_script_for_world;
+use maingodspace_engine::ai_source::AiDecisionSource;
+use maingodspace_engine::command::{
+    default_script_for_world, DecisionSource, RoleContext, ScriptPayload,
+};
 use maingodspace_engine::events::EventBuilder;
 use maingodspace_engine::intervention::{InterventionChoice, InterventionDecision, InterventionResponse, InterventionSource};
 use maingodspace_engine::manual_save::{self, ManualSaveInfo};
@@ -22,6 +27,7 @@ use maingodspace_engine::progression::{
 };
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
+use maingodspace_engine::keeper::{KeeperChoice, KeeperContext};
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 use serde::{Deserialize, Serialize};
 
@@ -149,22 +155,32 @@ impl SessionState {
         let shared = self.inner.clone();
         let data_dir = Self::data_dir();
         std::thread::spawn(move || {
-            let source = DesktopSource { inner: shared.clone() };
+            let intervention_source = DesktopSource { inner: shared.clone() };
             let commands = DesktopCommands { inner: shared.clone() };
             let reroll = DesktopReroll { inner: shared.clone() };
             let progression = DesktopProgression { inner: shared.clone() };
-            let script = default_script_for_world(&world_id);
+            let source: Box<dyn DecisionSource> = match build_desktop_ai_source(&data_dir, &world_id) {
+                Ok(Some(source)) => source,
+                Ok(None) => Box::new(default_script_for_world(&world_id)),
+                Err(err) => {
+                    if let Ok(mut inner) = shared.lock() {
+                        inner.running = false;
+                        inner.last_error = Some(format!("AI 配置读取失败：{err}"));
+                    }
+                    return;
+                }
+            };
             let request = RunRequest {
                 world_id,
                 seed: options.seed,
                 data_dir,
-                source: Box::new(script),
+                source,
                 strict: false,
                 clock: Arc::new(VirtualClock::new()),
             };
             let run_options = RunOptions {
                 save_dir: Some(save_dir),
-                intervention: Some(Box::new(source)),
+                intervention: Some(Box::new(intervention_source)),
                 resume: resume_now,
                 player_intervention: Some(Box::new(reroll)),
                 player_commands: Some(Box::new(commands)),
@@ -482,4 +498,100 @@ impl ProgressionCommandSink for DesktopProgression {
             }
         }
     }
+}
+
+// ---------- D-033 可配置的多 AI：玩家角色与 KP 各自可配 OpenAI-compatible API ----------
+
+#[derive(Deserialize)]
+struct AiProviderFile {
+    base_url: String,
+    model: String,
+    #[serde(default)]
+    api_key: Option<String>,
+    #[serde(default)]
+    api_key_env: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DesktopAiFile {
+    players: BTreeMap<String, AiProviderFile>,
+    kp: AiProviderFile,
+    #[serde(default)]
+    max_tokens: Option<u32>,
+    #[serde(default)]
+    timeout_seconds: Option<u32>,
+    #[serde(default)]
+    temperature: Option<f64>,
+}
+
+impl AiProviderFile {
+    fn key(&self) -> Result<String, String> {
+        if let Some(k) = self.api_key.as_ref().filter(|k| !k.trim().is_empty()) {
+            return Ok(k.clone());
+        }
+        if let Some(env) = self.api_key_env.as_ref().filter(|e| !e.trim().is_empty()) {
+            return std::env::var(env).map_err(|_| format!("环境变量 {env} 未设置"));
+        }
+        Err("AI provider 缺少 api_key / api_key_env".into())
+    }
+}
+
+struct RoutedDesktopSource {
+    players: BTreeMap<String, AiDecisionSource>,
+    kp: AiDecisionSource,
+}
+
+impl DecisionSource for RoutedDesktopSource {
+    fn decide(&mut self, ctx: &RoleContext<'_>) -> Result<ScriptPayload, String> {
+        self.players.get_mut(ctx.character_id)
+            .ok_or_else(|| format!("角色 {} 未配置 AI provider", ctx.character_id))?
+            .decide(ctx)
+    }
+
+    fn decide_keeper(&mut self, ctx: &KeeperContext) -> Result<Option<KeeperChoice>, String> {
+        self.kp.decide_keeper(ctx)
+    }
+}
+
+fn build_gateway_source(
+    data_dir: &Path,
+    spec: &AiProviderFile,
+    cfg: &DesktopAiFile,
+) -> Result<AiDecisionSource, String> {
+    let mut gateway = GatewayConfig::from_constants(&data_dir.join("constants.json"))?;
+    gateway.provider = ProviderKind::Live;
+    gateway.strict = false;
+    gateway.recording_enabled = false;
+    gateway.base_url = spec.base_url.clone();
+    gateway.model_name = spec.model.clone();
+    gateway.api_key = spec.key()?;
+    gateway.max_tokens = cfg.max_tokens.unwrap_or(1800);
+    gateway.timeout_seconds = cfg.timeout_seconds.unwrap_or(60);
+    gateway.model_parameters = serde_json::json!({"temperature": cfg.temperature.unwrap_or(0.55)});
+    AiDecisionSource::new(data_dir.to_path_buf(), gateway)
+}
+
+/// 配置优先读 `MGS_AI_CONFIG`，否则读 `%APPDATA%/MainGodSpace/ai_config.json`。
+/// 文件不存在 = 继续使用默认 fixture 脚本（不改变断网默认行为）。
+/// 配置中的 `players` 是角色ID→provider，`kp` 是独立 provider；至少支持任意数量角色。
+fn build_desktop_ai_source(
+    data_dir: &Path,
+    _world_id: &str,
+) -> Result<Option<Box<dyn DecisionSource>>, String> {
+    let path = if let Ok(path) = std::env::var("MGS_AI_CONFIG") {
+        if !path.trim().is_empty() { PathBuf::from(path) } else { default_save_dir().parent().unwrap_or(Path::new(".")).join("ai_config.json") }
+    } else {
+        default_save_dir().parent().unwrap_or(Path::new(".")).join("ai_config.json")
+    };
+    if !path.is_file() { return Ok(None); }
+    let cfg: DesktopAiFile = serde_json::from_str(
+        &std::fs::read_to_string(&path).map_err(|e| format!("{}：{}", path.display(), e))?
+    ).map_err(|e| format!("{}：{}", path.display(), e))?;
+    if cfg.players.is_empty() { return Err("AI 配置的 players 不能为空".into()); }
+    let mut players = BTreeMap::new();
+    for (role_id, spec) in &cfg.players {
+        players.insert(role_id.clone(), build_gateway_source(data_dir, spec, &cfg)?);
+    }
+    let kp = build_gateway_source(data_dir, &cfg.kp, &cfg)?;
+    Ok(Some(Box::new(RoutedDesktopSource { players, kp })))
 }
