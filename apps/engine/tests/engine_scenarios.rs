@@ -8,7 +8,7 @@ use maingodspace_engine::persistence::data_version_lock;
 use serde_json::Value;
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn copy_dir(src: &Path, dst: &Path) {

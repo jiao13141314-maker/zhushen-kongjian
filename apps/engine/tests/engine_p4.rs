@@ -18,7 +18,7 @@ use maingodspace_engine::{
 };
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn tmp_dir(tag: &str) -> PathBuf {

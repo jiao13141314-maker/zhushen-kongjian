@@ -112,8 +112,10 @@ pub struct GrowthView {
 fn world_name_catalog() -> BTreeMap<String, String> {
     let mut names = BTreeMap::new();
     for raw in [
-        include_str!("../../../data/worlds/W01.json"),
-        include_str!("../../../data/worlds/W02.json"),
+        include_str!("../../../testdata/legacy_data/worlds/W01.json"),
+        include_str!("../../../testdata/legacy_data/worlds/W02.json"),
+        include_str!("../../../data/worlds/无光的灯塔.json"),
+        include_str!("../../../data/worlds/闹鬼屋.json"),
     ] {
         let value: Value = serde_json::from_str(raw).expect("内置世界数据为合法 JSON");
         if let (Some(id), Some(name)) = (

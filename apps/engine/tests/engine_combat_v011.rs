@@ -37,7 +37,7 @@ impl PlayerCommandSink for AbortAtRound {
 }
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn fresh_state() -> (EngineState, EventBuilder) {

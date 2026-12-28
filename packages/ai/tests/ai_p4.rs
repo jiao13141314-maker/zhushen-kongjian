@@ -59,7 +59,7 @@ fn tmp_dir(tag: &str) -> PathBuf {
 }
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn fixture_keys() -> FixtureKeys {

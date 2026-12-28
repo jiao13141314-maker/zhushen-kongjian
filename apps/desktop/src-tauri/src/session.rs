@@ -125,7 +125,11 @@ impl SessionState {
         } else { match options.world_id.clone() {
             Some(id) => id,
             None if resume_now => active_world_id(&save_dir)?,
-            None => "W01".into(),
+            None => {
+                let data = load_data_dir(&Self::data_dir()).map_err(|e| e.join("；"))?;
+                data.worlds.first().map(|w| w.world_id.clone())
+                    .ok_or_else(|| "剧本文件夹里没有可读剧本".to_string())?
+            }
         }};
         {
             let mut inner = self.inner.lock().map_err(|e| e.to_string())?;

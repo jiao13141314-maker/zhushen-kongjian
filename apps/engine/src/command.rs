@@ -502,10 +502,48 @@ pub fn default_w02_script() -> FixtureDecisionSource {
     src.with_default_skip()
 }
 
-/// 按世界 ID 选择默认确定性脚本（D-012）。
+/// D-032 新命名剧本的默认确定性脚本：让没有 live AI 的本地会话也能完整走一遍。
+fn named_world_script(plan: &[&str]) -> FixtureDecisionSource {
+    let mut src = FixtureDecisionSource::default();
+    for (round, action_id) in plan.iter().enumerate() {
+        for role in ["R01", "R02", "R03"] {
+            src.insert(round as u32 + 1, role, CallType::Action, 0, ScriptPayload::Action(ActionIntent {
+                character_id: role.into(), action_id: (*action_id).into(), target: None,
+                intent_text: format!("按调查计划执行：{action_id}"),
+            }));
+        }
+    }
+    for round in plan.len() as u32 + 1..=12 {
+        for role in ["R01", "R02", "R03"] {
+            src.insert(round, role, CallType::Action, 0, ScriptPayload::Action(ActionIntent {
+                character_id: role.into(), action_id: "wait".into(), target: None,
+                intent_text: "等待并保持警戒".into(),
+            }));
+        }
+    }
+    src.with_default_skip()
+}
+
+pub fn default_lighthouse_script() -> FixtureDecisionSource {
+    named_world_script(&[
+        "检查小艇", "走上海堤", "读值班日志", "读值班日志", "合上电闸", "合上电闸",
+        "登上灯塔", "擦净透镜", "擦净透镜", "点亮灯塔", "点亮灯塔", "点亮灯塔",
+    ])
+}
+
+pub fn default_haunting_script() -> FixtureDecisionSource {
+    named_world_script(&[
+        "推开前门", "查看墙纸", "走进书房", "读日记", "读日记", "检查书柜",
+        "推开地窖门", "读祭文", "读祭文", "封住仪式", "封住仪式", "封住仪式",
+    ])
+}
+
+/// 按世界 ID 选择默认确定性脚本（D-012）；新剧本用中文标题。
 pub fn default_script_for_world(world_id: &str) -> FixtureDecisionSource {
     match world_id {
         "W02" => default_w02_script(),
+        "无光的灯塔" => default_lighthouse_script(),
+        "闹鬼屋" => default_haunting_script(),
         _ => default_w01_script(),
     }
 }

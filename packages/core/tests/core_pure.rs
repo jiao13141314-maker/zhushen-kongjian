@@ -9,7 +9,7 @@ use maingodspace_core::price::{intervention_price, run_budget, InterventionKind}
 use maingodspace_core::schema::{load_data_dir, validate_snapshot};
 
 fn data_dir() -> std::path::PathBuf {
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 #[test]

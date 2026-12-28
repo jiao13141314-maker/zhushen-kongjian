@@ -26,7 +26,7 @@ use maingodspace_engine::state::{EngineState, WorldEndRecord};
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn fresh_state() -> (EngineState, EventBuilder) {
@@ -519,6 +519,10 @@ fn p8_desktop_growth_projection_and_intercycle_command() {
     assert_eq!(after_reject, before + 1);
 
     // 局间合法指令：周目结束后的世界选择，写 CycleStarted 并随存档落盘。
+    // 旧测试用 W01 连续两周目；按 D-032 一次性剧本规则先模拟“已重置的下一小队”。
+    let mut replay = load_snapshot(&save_dir, &report.final_state.rules, &lock).unwrap().snapshot;
+    replay.progress["scenarios_played"] = serde_json::json!([]);
+    save_snapshot(&save_dir, &replay, &report.final_state.rules, &lock).unwrap();
     let accepted = apply_progression_command_to_save(
         &save_dir, &dir, "W01", &ProgressionCommand::SelectWorld { world_id: "W01".into(), participant_ids: None },
     ).unwrap();
@@ -774,6 +778,8 @@ fn p8_select_world_resets_run_state_and_carries_permanent_growth() {
     // 在终局态制造干预与未决残留，验证新周目确实清零。
     let mut snap = load_snapshot(&save_dir, &data.rules, &lock).unwrap().snapshot;
     snap.interventions = serde_json::json!({"used": 2, "death_override_used": 1});
+    // 该回归工具需要重开 W01；按 D-032 先模拟已全灭后重置的新小队。
+    snap.progress["scenarios_played"] = serde_json::json!([]);
     save_snapshot(&save_dir, &snap, &data.rules, &lock).unwrap();
 
     let selected = apply_progression_command_to_save(

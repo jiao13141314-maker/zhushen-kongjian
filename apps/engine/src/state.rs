@@ -43,6 +43,9 @@ pub struct EngineState {
     /// AI-KP：剧本 beat 的定义和本局已播出的 beat（跨回合持久化、新周目清空）。
     pub keeper_catalog: KeeperCatalog,
     pub keeper_fired: Vec<String>,
+    /// 当前小队在本次存档里已经进入过的剧本名；全灭后成立新队才清空。
+    pub scenarios_played: Vec<String>,
+    pub team_wipe_pending: bool,
     pub scene_by_character: BTreeMap<String, String>,
     pub facts: BTreeMap<String, Value>,
     pub inventory: BTreeMap<String, Vec<String>>,
@@ -117,6 +120,8 @@ impl EngineState {
             enemy_hp: BTreeMap::new(),
             keeper_catalog: default_keeper_catalog(),
             keeper_fired: Vec::new(),
+            scenarios_played: Vec::new(),
+            team_wipe_pending: false,
             scene_by_character,
             facts,
             inventory,
@@ -587,6 +592,8 @@ impl EngineState {
                 "lineup": self.lineup,
                 "enemy_hp": self.enemy_hp,
                 "keeper_fired": self.keeper_fired,
+                "scenarios_played": self.scenarios_played,
+                "team_wipe_pending": self.team_wipe_pending,
                 "logical_calls": self.logical_calls,
                 "request_attempts": self.request_attempts,
                 "input_tokens": self.input_tokens,
@@ -717,6 +724,10 @@ impl EngineState {
         let keeper_fired: Vec<String> = serde_json::from_value(
             parse("keeper_fired", serde_json::json!([]))
         ).unwrap_or_default();
+        let scenarios_played: Vec<String> = serde_json::from_value(
+            parse("scenarios_played", serde_json::json!([]))
+        ).unwrap_or_default();
+        let team_wipe_pending = get("team_wipe_pending").as_bool().unwrap_or(false);
         Ok(Self {
             constants,
             rules,
@@ -728,6 +739,8 @@ impl EngineState {
             enemy_hp,
             keeper_catalog: default_keeper_catalog(),
             keeper_fired,
+            scenarios_played,
+            team_wipe_pending,
             scene_by_character,
             facts,
             inventory,

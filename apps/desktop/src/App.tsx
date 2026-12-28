@@ -29,7 +29,7 @@ export function App() {
   const [notice, setNotice] = useState("");
   const [started, setStarted] = useState(false);
   const [seed, setSeed] = useState("5");
-  const [worldId, setWorldId] = useState("W01");
+  const [worldId, setWorldId] = useState("");
   const [saveDir, setSaveDir] = useState("");
   const [resume, setResume] = useState(false);
   const [focusMode, setFocusMode] = useState(true);
@@ -268,7 +268,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.14.1 · 多 AI 实测</span>
+          <span className="muted">V0.15 · 剧本库重制</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -368,7 +368,7 @@ export function App() {
                 <select value={worldId} onChange={(e) => setWorldId(e.target.value)}>
                   {scenarios.length === 0 && <option value="">（剧本文件夹里没有可读剧本）</option>}
                   {scenarios.map((s) => (
-                    <option key={s.world_id} value={s.world_id}>{s.world_id} · {s.name}</option>
+                    <option key={s.world_id} value={s.world_id}>{s.name}</option>
                   ))}
                 </select>
               </label>
@@ -405,7 +405,7 @@ export function App() {
           </div>
           <div className="muted small">
             {scenarios.length > 0
-              ? `从 data/worlds/ 自动读取到 ${scenarios.length} 个剧本：${scenarios.map((s) => `${s.world_id} · ${s.name}`).join("、")}`
+              ? `从 data/worlds/ 自动读取到 ${scenarios.length} 个剧本：${scenarios.map((s) => s.name).join("、")}`
               : "剧本文件夹 data/worlds/ 目前没有可读剧本"}
             {manualInfo
               ? `　｜　手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合 · 存档 ${manualInfo.save_seq}`

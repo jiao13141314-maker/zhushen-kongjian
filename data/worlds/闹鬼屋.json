@@ -1,0 +1,632 @@
+{
+  "schema_version": 1,
+  "world_data_version": "1.0.0",
+  "world_id": "闹鬼屋",
+  "name": "闹鬼屋",
+  "description": "贝德福德街角的砖房闹了许多年；今晚，小队要弄清是什么让房间在夜里出声。",
+  "world_tier": 1,
+  "max_rounds": 12,
+  "starting_scene_id": "街道",
+  "world_rules": [
+    "只信行动与检定的结果，不把传闻当事实",
+    "遇到危险先观察周围现场",
+    "每个行动只声明意图，结果由引擎裁定"
+  ],
+  "objective_rules": {
+    "O01": [
+      "clue:屋主日记"
+    ],
+    "O02": [
+      "fact:地窖:仪式已封=true"
+    ]
+  },
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "查明这栋房子夜里作响的原因",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "让地窖里的旧仪式停下来",
+      "hidden": false
+    },
+    {
+      "objective_id": "O03",
+      "description": "从书柜后找到地窖的入口",
+      "hidden": true
+    }
+  ],
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O01",
+      "objective:O02"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "clear_bonus": 100,
+    "items": []
+  },
+  "tags": [
+    "名作改编",
+    "闹鬼屋",
+    "调查"
+  ],
+  "scenes": [
+    {
+      "scene_id": "街道",
+      "name": "贝德福德街",
+      "description": "一栋空了多年的砖房立在街角，窗户像闭着的眼睛。邻居在门廊里压低声音。",
+      "visible_information": [
+        "钻满藤蔓的砖房",
+        "门廊里的老邻居",
+        "虚掩的前门"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "门厅",
+          "via_action_id": "推开前门",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "老邻居",
+        "前门"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，静观其变。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看当前场景的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "问邻居",
+          "name": "问邻居",
+          "description": "问邻居这栋房子为什么空着。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:邻居的传闻"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "推开前门",
+          "name": "推开前门",
+          "description": "推开吱呀作响的前门。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:门厅"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "门厅",
+      "name": "门厅",
+      "description": "灰尘里有一串向内走的脚印，却看不到出去的。墙纸鼓起，像有人从里面敲。",
+      "visible_information": [
+        "模糊的脚印",
+        "鼓起的墙纸",
+        "通往书房的门"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "书房",
+          "via_action_id": "走进书房",
+          "locked": false
+        },
+        {
+          "to_scene_id": "街道",
+          "via_action_id": "回到街上",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "墙纸",
+        "书架旁的办公桌"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，静观其变。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看当前场景的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "查看墙纸",
+          "name": "查看墙纸",
+          "description": "揭开鼓起的墙纸，看后面藏着什么。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:墙里的抓痕"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "走进书房",
+          "name": "走进书房",
+          "description": "沿走廊走进书房。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:书房"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "回到街上",
+          "name": "回到街上",
+          "description": "走出前门。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:街道"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "书房",
+      "name": "书房",
+      "description": "书桌上摊着一本皮面日记，书柜后似乎有风从另一侧吹出。",
+      "visible_information": [
+        "摊开的皮面日记",
+        "轻微晃动的书柜",
+        "向下的木门"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "地窖",
+          "via_action_id": "推开地窖门",
+          "locked": false
+        },
+        {
+          "to_scene_id": "门厅",
+          "via_action_id": "回到门厅",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "皮面日记",
+        "书柜"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "书柜开关",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，静观其变。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看当前场景的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "读日记",
+          "name": "读日记",
+          "description": "读那本皮面日记，找出屋主最后的记录。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:屋主日记"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "检查书柜",
+          "name": "检查书柜",
+          "description": "搬开书柜，检查后面藏着什么机关。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:书柜开关=true"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "推开地窖门",
+          "name": "推开地窖门",
+          "description": "推开书房角落通往地窖的木门。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:地窖"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "回到门厅",
+          "name": "回到门厅",
+          "description": "回到门厅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:门厅"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "地窖",
+      "name": "地窖",
+      "description": "地窖深处的墙上刻着一个歪斜的符号，一只旧木箱被锁链缠住。",
+      "visible_information": [
+        "墙上的歪斜符号",
+        "锁链缠住的木箱",
+        "一处冷得反常的墙角"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "书房",
+          "via_action_id": "爬回书房",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "符号",
+        "木箱"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "仪式已封",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，静观其变。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看当前场景的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "读祭文",
+          "name": "读祭文",
+          "description": "借着灯光辨认地窖墙上的祭文。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:祭文"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "封住仪式",
+          "name": "封住仪式",
+          "description": "把木箱上的锁链重新缠紧，封住仪式。",
+          "target_type": "interactable",
+          "preconditions": [
+            "clue:祭文"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:仪式已封=true"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "爬回书房",
+          "name": "爬回书房",
+          "description": "沿木梯爬回书房。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:书房"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    }
+  ]
+}

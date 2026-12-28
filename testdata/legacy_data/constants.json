@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "constants_version": "1.4.0",
+  "price_tag": "v0_tentative",
+  "interventions": {
+    "air_drop": 30,
+    "rewrite_fact": 50,
+    "reroll": 40,
+    "death_override": 100,
+    "reward_attribute_plus1": 120,
+    "reward_skill_plus1": 80,
+    "reward_bloodline": 300,
+    "per_world_limit": 3,
+    "death_override_per_world_max": 2,
+    "allow_over_limit": false,
+    "over_limit_settlement_half": true
+  },
+  "treasury": {
+    "initial_balance": 1000,
+    "run_budget_ratio": 0.70,
+    "rounding": "floor"
+  },
+  "settlement": {
+    "grade_rewards": { "S": 200, "A": 150, "B": 100, "C": 50 },
+    "all_alive_bonus": 50,
+    "zero_death_bonus": 80,
+    "reward_tier_up_threshold": 300,
+    "failed_or_all_dead_grade": "C"
+  },
+  "checks": {
+    "dice_count": 3,
+    "dice_sides": 6,
+    "difficulty": { "simple": 11, "normal": 14, "hard": 17 },
+    "attr_modifier_base": 2,
+    "attr_min": 1,
+    "attr_max": 5,
+    "skill_level_min": 0,
+    "skill_level_max": 3,
+    "skill_modifier_per_level": 1,
+    "equipment_modifier_cap": 2,
+    "other_modifier_cap": 2,
+    "total_modifier_cap_plus": 6,
+    "total_modifier_cap_minus": -3,
+    "check_attr_default": "观察",
+    "attributes": ["体魄", "观察", "交际", "意志"]
+  },
+  "ai_budget": {
+    "stage_limits_seconds": {
+      "communication": 25,
+      "private_reply": 25,
+      "action": 35
+    },
+    "round_deadline_seconds": 90,
+    "request_timeout_seconds": 20,
+    "network_retries": 0,
+    "structure_retries_max": 2,
+    "max_tokens": 800,
+    "calls_per_role_per_round": 5,
+    "logical_calls_per_role_per_round": 3,
+    "input_tokens_per_run": null,
+    "output_tokens_per_run": null,
+    "warning_threshold_ratio": 0.80
+  },
+  "context": {
+    "recent_public_rounds": 2,
+    "public_message_max_chars": 200,
+    "memory_max_chars": 80,
+    "memory_max_items": 10,
+    "input_token_limit": 3000
+  },
+  "intervention_clock": {
+    "prompt_timeout_seconds": 60
+  },
+  "fixture": {
+    "epoch": 1,
+    "hard_key": [
+      "role_id", "world_id", "round", "call_type",
+      "call_seq", "fixture_epoch", "character_card_version"
+    ],
+    "soft_key": [
+      "prompt_hash", "world_data_version", "rules_version",
+      "system_prompt_version", "model_name", "model_parameters"
+    ]
+  }
+}

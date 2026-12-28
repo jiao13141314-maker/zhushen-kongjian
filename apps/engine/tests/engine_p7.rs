@@ -29,7 +29,7 @@ use serde_json::{json, Value};
 static TEST_ID: AtomicU64 = AtomicU64::new(0);
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
@@ -577,7 +577,7 @@ fn p7_player_command_sink_executes_at_stage_boundary() {
 
 #[test]
 fn p7_acceptance_17_27_architecture_no_second_process_and_core_independent() {
-    let root = data_dir().parent().unwrap().to_path_buf();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let tauri_toml = fs::read_to_string(root.join("apps/desktop/src-tauri/Cargo.toml")).unwrap();
     let tauri_main = fs::read_to_string(root.join("apps/desktop/src-tauri/src/main.rs")).unwrap();
     let core_lib = fs::read_to_string(root.join("packages/core/src/lib.rs")).unwrap();

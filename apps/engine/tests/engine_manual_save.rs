@@ -15,7 +15,7 @@ use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 #[test]

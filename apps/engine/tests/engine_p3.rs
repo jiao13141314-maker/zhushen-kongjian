@@ -21,7 +21,7 @@ use maingodspace_engine::{
 use serde_json::json;
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn act(role: &str, action_id: &str, text: &str) -> ScriptPayload {

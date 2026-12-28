@@ -405,6 +405,13 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **第三次实跑（成功）**：`tools/playthrough/src/bin/live_multi.rs` 直连真实 AI gateway + Engine；R01/R02/KP 分别 3 个 gateway。结果：**第 9 回合 world_cleared，S 级，两名角色各 100 点**；36 次 AIRequestDispatched（R01 18 / R02 18，逻辑调用 36），18 条 ActionSubmitted，18 条 CommunicationSent，3 条 KeeperBeatPlayed（全 source=ai），0 超时/0 迟到，1 次动态前置条件正常拒绝。证据：`docs/evidence/live-multi-ai-2026-12-28/summary.json` + `events.jsonl`。
 - **验证**：prompt/visible-info 修正后 `cargo test --workspace --offline` 重新跑（期待仍 **112 passed**）；`tools/playthrough` 的 `live_multi` 为独立 live 工具，不进断网测试。W01/W02 数据文件不改（数据锁不变）；`keeper.json` 不属于 data_version_lock。
 
+## D-032 剧本库重制：按中文名、一次性剧本、全灭换队重置（V0.15.0，2026-12-28，部分完成）
+
+- **触发**：用户要求删除 W01/W02，改按剧本名区分；AI 买完东西后由 AI 从剩余剧本选择；一个剧本只能跑一次，只有全灭后重新组队才重置（另一存档独立）；之后用鼠标重跑。
+- **已改｜剧本库**：`data/worlds/` 删掉 W01/W02，正式剧本改为 `无光的灯塔.json`（4 场景：滩头/守望屋/灯室/潮下岩窟）与 `闹鬼屋.json`（4 场景：街道/门厅/书房/地窖），两者的 `world_id`/文件名/界面显示均为中文标题；`progression.json` 的可选剧本改为这两部；旧 W01/W02 与旧数据完整副本移到 `testdata/legacy_data` 仅作断网回归fixture（测试 `data_dir()` 已改指 fixture，不参与正式加载）。`keeper.json` 改为两部新剧本的 AI-KP beats；生产 `combat.json` 去掉旧 W01/W02 敌人。
+- **已改｜一次性规则**：`EngineState.scenarios_played` + `team_wipe_pending` 写入 snapshot `progress`，随每个存档独立保存；新开局把当前剧本书名加入 `scenarios_played`，`SelectWorld` 拒绝本小队已跑过的剧本（并去掉旧的等级解锁白名单门槛，任何剩余剧本可选）；`apply_world_end_progression` 在 reason=`all_dead` 时只置 `team_wipe_pending`，下一次 `SelectWorld` 校验到出战名单中有活人（即新队）才清空旧历史并把新剧本书写出。部分死亡不重置。
+- **已改｜可玩性**：`default_script_for_world` 会按中文名选 `default_lighthouse_script` / `default_haunting_script`（确定性默认脚本，各有12回合行动计划）；生产数据通过 schema 验证，两个新剧本各有默认脚本可 world_cleared。新增 `engine_named_scenarios` 3 项：只两本中文名、两本默认脚本通关、跨剧本“跑过即禁选/待换队后选择重置”的状态回归。旧 112 项用 legacy fixture 保持；**现 115 passed**。
+- **还没做完**：① 用户要求的“AI 买完东西后由 AI 选下一剧本”还没有接进桌面 UI/Engine 命令流；当前 GrowthPanel 仍是人工选剧本按钮（仅改为显示名称，且可选项仍由旧 progression 投影而来）。② “用鼠标跑”这轮尚未做，主窗口仍是旧构建；③ `TacticalBoard` 的地图房间布局仍硬编码旧 W01/W02 场景，新剧本会走 fallback 单房间显示。下一步要补 AI 选本 + 桌面 live 接线，再用 CUA 鼠标走一遍。
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

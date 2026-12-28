@@ -26,7 +26,7 @@ use maingodspace_engine::{
 use serde_json::{json, Value};
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 /// D-027 后世界不再因 12 回合结束；P5 的观测窗口仍按旧 12 回合，测试自己安全收束。

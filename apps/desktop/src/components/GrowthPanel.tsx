@@ -52,7 +52,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
   const [inheritTarget, setInheritTarget] = useState("R01");
   const [inheritKind, setInheritKind] = useState<"attribute" | "skill">("attribute");
   const [inheritName, setInheritName] = useState("体魄");
-  const [worldId, setWorldId] = useState("W01");
+  const [worldId, setWorldId] = useState("");
   const [lineupChoice, setLineupChoice] = useState<string[] | null>(null);
   const [shopStrategy, setShopStrategy] = useState("profile");
   const [shopBudget, setShopBudget] = useState(100);
@@ -135,7 +135,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
             <h3>11.1 空间等级与周目选择</h3>
             <div className="kv">
               <span>可用世界</span>
-              <b>{g.worlds.map((w) => (w.name ? `${w.world_id} · ${w.name}` : w.world_id)).join("、") || "无"}</b>
+              <b>{g.worlds.map((w) => w.name || w.world_id).join("、") || "无"}</b>
             </div>
             {g.upgrade ? (
               <div className="growth-card">
@@ -167,7 +167,7 @@ export function GrowthPanel({ view, outcomes, notice, open, onClose, onSubmit }:
                 <select value={selectedWorld} onChange={(e) => setWorldId(e.target.value)}>
                   {g.worlds.map((w) => (
                     <option key={w.world_id} value={w.world_id}>
-                      {w.name ? `${w.world_id} · ${w.name}` : w.world_id}
+                      {w.name || w.world_id}
                     </option>
                   ))}
                 </select>

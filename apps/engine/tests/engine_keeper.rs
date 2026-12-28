@@ -18,7 +18,7 @@ use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
 use serde_json::json;
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn state_with_two_beats() -> EngineState {

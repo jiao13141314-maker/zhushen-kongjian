@@ -7,26 +7,5 @@
   "defense_body_divisor": 2,
   "min_damage": 1,
   "formula": "命中后伤害 = max(1, 攻击力 - 目标防御力)。攻击力 = 2 + 体魄 + 强袭等级 + 装备伤害加成 + 血统/天赋伤害加成；防御力 = 1 + floor(体魄/2) + 装备护甲 + 血统/天赋护甲。伤害不掷骰；命中由既有 3D6 检定决定。",
-  "enemies": [
-    {
-      "enemy_id": "ENF_W01_CRAB",
-      "name": "锈蚀巡检机",
-      "description": "旧站库房里的巡检机，拾荒者留下的警报声把它唤醒了。",
-      "world_id": "W01",
-      "scene_id": "S03",
-      "max_hp": 10,
-      "attack": 3,
-      "defense": 1
-    },
-    {
-      "enemy_id": "ENF_W02_WARD",
-      "name": "隔离区游荡者",
-      "description": "在隔离病区里游荡的感染体，会本能地反击靠近的人。",
-      "world_id": "W02",
-      "scene_id": "S12",
-      "max_hp": 12,
-      "attack": 4,
-      "defense": 2
-    }
-  ]
+  "enemies": []
 }

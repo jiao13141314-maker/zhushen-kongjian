@@ -691,3 +691,9 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 - 修复（由真实模型暴露）：① 阶段专属输出示例（通讯字段不能 null，公开 target_id=null，行动阶段 communication=null）；② ActionSpec 带 description、visible_info 带世界/场景描述、公开目标及完成标记，hidden 目标仍隐藏；③ keeper `Ok(None)`=来源不启用 KP 不写拒；④ W01 keeper beats 3 条，由 KP 选并写旁白。
 - 成功证据：`docs/evidence/live-multi-ai-2026-12-28/summary.json`、`events.jsonl`（55KB）。此前两次试跑分别暴露 prompt 矛盾和缺少目标/动作说明；失败日志不留。
 - 注意：W01/W02 数据文件未改；没有新建 W03 跑团剧本。`keeper.json` 仅在来源返回 KP 选择时触发；普通 fixture source 返回 None 不触发。
+
+### v0.15.0 剧本重制与一次性选择（D-032，部分完成）
+
+- 正式 data 仅《无光的灯塔》《闹鬼屋》两个中文名4场景剧本；旧 W01/W02 已移入 `testdata/legacy_data` 作为断网回归 fixture。生产 schema 验证通过；两本默认 fixture 脚本都能 world_cleared。
+- 一次性：`progress.scenarios_played` + `team_wipe_pending` 随存档；已选剧本拒绝重选；`all_dead` 后下一有效选择（有活人的新队）清空旧历史。`engine_named_scenarios` 3 项通过。
+- 全套 cargo **115 passed**。未完成：AI 购后选本接入、GrowthPanel 仍人工选、TacticalBoard 新场景布局、鼠标实机重跑。

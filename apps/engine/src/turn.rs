@@ -499,6 +499,8 @@ pub fn run_world_with_options(
     } else {
         let mut fresh = EngineState::new(data.constants, data.rules, world.clone(), data.characters);
         fresh.seed = request.seed;
+        // 首个剧本在开局时即记入“本小队已跑过”名单；每个存档各自保存。
+        fresh.scenarios_played.push(world.world_id.clone());
         (fresh, EventBuilder::default())
     };
     state.progression = progression;

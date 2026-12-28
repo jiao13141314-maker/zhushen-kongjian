@@ -476,14 +476,12 @@ pub fn apply_progression_command(
             }
         }
         ProgressionCommand::SelectWorld { world_id, participant_ids } => {
-            let allowed = state.progression.space_levels.iter()
-                .find(|l| l.level == state.growth.space_level)
-                .is_some_and(|l| l.worlds.iter().any(|w| w == world_id));
-            if !allowed {
-                return reject(state, events, "当前空间等级未解锁该世界", corr, command);
-            }
             if state.world_ended.is_none() {
                 return reject(state, events, "仅可在周目结束后切换世界", corr, command);
+            }
+            let is_new_team_reset = state.team_wipe_pending;
+            if !is_new_team_reset && state.scenarios_played.iter().any(|w| w == world_id) {
+                return reject(state, events, "该剧本本小队已经跑过，不能再选；全灭并重新组队后才会重新开放", corr, command);
             }
             let ids = match participant_ids {
                 Some(ids) => match state.checked_lineup(ids.clone()) {
@@ -492,6 +490,11 @@ pub fn apply_progression_command(
                 },
                 None => state.characters.iter().map(|c| c.id.clone()).collect(),
             };
+            if is_new_team_reset && !ids.iter().any(|id| {
+                state.characters.iter().any(|c| c.id == *id && c.alive)
+            }) {
+                return reject(state, events, "全队已灭，请先招募新队员并组成新队，再选择剧本", corr, command);
+            }
             let event = events.push(
                 "CycleStarted",
                 Some("system"),
@@ -503,6 +506,11 @@ pub fn apply_progression_command(
                 corr,
                 state.save_seq,
             );
+            if is_new_team_reset {
+                state.scenarios_played.clear();
+                state.team_wipe_pending = false;
+            }
+            state.scenarios_played.push(world_id.clone());
             ProgressionOutcome {
                 accepted: true,
                 message: format!("下一周目世界 {}", world_id),
@@ -656,6 +664,11 @@ pub fn apply_world_end_progression(
         return;
     }
     let reason = state.world_ended.as_ref().map(|r| r.reason.clone()).unwrap_or_default();
+    // 全灭后不立刻重置已跑名单：等主神招募新队员并真正选中下一剧本时，
+    // SelectWorld 会检测新队是否仍有活人，成立后清空旧小队的已跑记录。
+    if reason == "all_dead" {
+        state.team_wipe_pending = true;
+    }
     if reason == "world_cleared" {
         *state.counters.entry("worlds_cleared".into()).or_insert(0) += 1;
     }

@@ -15,7 +15,7 @@ use maingodspace_engine::state::EngineState;
 use maingodspace_engine::{run_world, run_world_with_options, RunOptions, RunRequest};
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn save_dir(tag: &str) -> PathBuf {
@@ -179,8 +179,8 @@ fn w02_growth_projection_lists_world_names_for_non_active_worlds() {
     state.growth.space_level = 2; // 2 级解锁 W02
     let growth = maingodspace_engine::growth_view::project_growth(&state);
     assert_eq!(growth.worlds.len(), 2);
-    assert_eq!(growth.worlds[0].world_id, "W01");
-    assert_eq!(growth.worlds[0].name, "封锁的旧站");
-    assert_eq!(growth.worlds[1].world_id, "W02");
-    assert_eq!(growth.worlds[1].name, "断线的诊疗舱");
+    assert_eq!(growth.worlds[0].world_id, "无光的灯塔");
+    assert_eq!(growth.worlds[0].name, "无光的灯塔");
+    assert_eq!(growth.worlds[1].world_id, "闹鬼屋");
+    assert_eq!(growth.worlds[1].name, "闹鬼屋");
 }

@@ -40,6 +40,9 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 
 > **v0.14.1（D-031）· 多 AI 实机试跑**：三个真实 provider 跑 W01——R01 官方 DeepSeek、R02 WorkBuddy 的 DeepSeek、KP 官方 DeepSeek；第 9 回合 S 级通关，R01/R02 各 100 点，36 次调用，3 条 KP 旁白全由 AI 选择。实跑暴露出 prompt 阶段示例矛盾、AI 看不到公开目标/动作说明；已修：通讯/行动输出示例分开，`ActionSpec` 带 `description`，`visible_info` 带世界/场景描述和公开目标。W01 新增 3 个 keeper beat。证据在 `docs/evidence/live-multi-ai-2026-12-28/`。工具：`tools/playthrough/src/bin/live_multi.rs`（live、不在断网测试内）。
 
+
+> **v0.15.0（D-032）· 剧本库重制（部分完成）**：正式剧本改为中文名《无光的灯塔》《闹鬼屋》各 4 场景，W01/W02 已从生产 data 删除（只在 `testdata/legacy_data` 作为回归 fixture）。每个存档按小队记录 `scenarios_played`，已跑过的剧本不可再选；全灭后等下一支有活人的新队选中下一本时才重置。`default_script_for_world` 已适配两个新名字。尚未完成：AI 买完东西后自动选剧本、桌面 live 接线、鼠标实机重跑。
+
 ## 目录结构
 
 ```text
@@ -129,8 +132,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.14.1
-scripts/generate-latest-json.ps1 -Version 0.14.1 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.14.1"
+scripts/build-windows.ps1 -Version 0.15.0
+scripts/generate-latest-json.ps1 -Version 0.15.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.15.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。

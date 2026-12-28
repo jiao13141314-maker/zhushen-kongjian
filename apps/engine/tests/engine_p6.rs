@@ -31,7 +31,7 @@ use sha2::{Digest, Sha256};
 static TEST_ID: AtomicU64 = AtomicU64::new(0);
 
 fn data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/legacy_data")
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
