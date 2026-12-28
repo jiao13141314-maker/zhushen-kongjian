@@ -1,4 +1,4 @@
-# Windows 桌面端与自动更新包构建：需 MSVC + WebView2 + Node.js + Tauri CLI。
+﻿# Windows 桌面端与自动更新包构建：需 MSVC + WebView2 + Node.js + Tauri CLI。
 # 注意：Tauri 2 updater 的签名不可关闭；签名私钥只能通过环境变量提供，禁止入库。
 # 本脚本在 Linux 沙箱中无法执行（not_verified，见 docs/DECISIONS.md D-001 / D-009）。
 param(
@@ -32,10 +32,13 @@ if (-not [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD)) 
 $desktop = Join-Path $root "apps\desktop"
 Set-Location $desktop
 if (-not (Test-Path "node_modules")) {
-    & npm install --allow-remote=all
-    if ($LASTEXITCODE -ne 0) { Write-Error "npm install 失败"; exit $LASTEXITCODE }
+    Write-Error "缺少 apps/desktop/node_modules；请先在带 npm 的终端安装依赖。"
+    exit 2
 }
-& npm run build
+# 本机 Node 自带目录只有 node.exe，没有 npm；直接调用本地 tsc / vite 入口，等价于 npm run build。
+& .\node_modules\.bin\tsc.cmd --noEmit
+if ($LASTEXITCODE -ne 0) { Write-Error "TypeScript 检查失败"; exit $LASTEXITCODE }
+& .\node_modules\.bin\vite.cmd build
 if ($LASTEXITCODE -ne 0) { Write-Error "前端构建失败"; exit $LASTEXITCODE }
 
 # 4. Tauri 原生打包（tauri.conf.json 已开启 bundle.createUpdaterArtifacts）

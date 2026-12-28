@@ -433,6 +433,18 @@ pub fn world_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
         }
     }
     files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+    // 从 v0.15 以前的安装升级时，NSIS 不会删除旧版安装目录里遗留的
+    // W01.json/W02.json。只要新命名剧本已经存在，就把这两份旧世界隐藏，
+    // 避免更新后还看到已经废弃的 W01/W02。
+    let has_named = files.iter().any(|p| matches!(
+        p.file_name().and_then(|n| n.to_str()),
+        Some("无光的灯塔.json") | Some("闹鬼屋.json")
+    ));
+    if has_named {
+        files.retain(|p| !matches!(
+            p.file_name().and_then(|n| n.to_str()), Some("W01.json") | Some("W02.json")
+        ));
+    }
     if files.is_empty() {
         return Err(format!("剧本文件夹 {} 里没有 .json 剧本", worlds_dir.display()));
     }
