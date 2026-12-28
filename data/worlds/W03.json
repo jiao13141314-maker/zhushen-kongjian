@@ -1,0 +1,1302 @@
+{
+  "schema_version": 1,
+  "world_data_version": "1.4.0",
+  "world_id": "W03",
+  "name": "七日归乡",
+  "description": "三名轮回者被投入 1915 年西线战场的无人区：身后是失守的战壕，前方是被炮火犁过的焦土。一名已死却仍在行走的瑞士老兵说，他认得翻越汝拉山、回到中立国瑞士的路——但在那之前，他还有一件必须办完的事。",
+  "world_tier": 3,
+  "max_rounds": 12,
+  "starting_scene_id": "S21",
+  "world_rules": [
+    "不得凭空产生未在数据表中定义的物品",
+    "老兵的身份与黑棺仪式的真相只能通过数据表定义的动作链揭示",
+    "麦田、雨夜与黑棺林地的出口在对应威胁被压制前保持锁定，须由程序重验前置条件",
+    "读过长信并送老兵回归藏骸所后，密林小道才会放行"
+  ],
+  "objective_rules": {
+    "O01": [
+      "fact:S26:door_lock=unlocked"
+    ],
+    "O02": [
+      "clue:c35",
+      "fact:S25:mechanism=true"
+    ]
+  },
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "送瑞士老兵回归藏骸所，并沿密林小道翻越汝拉山离开无人区",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "打断黑棺仪式，阻止未完成的修格斯降生",
+      "hidden": true
+    }
+  ],
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O01"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "clear_bonus": 100,
+    "items": [
+      "I22",
+      "I23"
+    ]
+  },
+  "tags": [
+    "V0.1",
+    "playable_world",
+    "adaptation",
+    "cc0",
+    "seven_days_home"
+  ],
+  "scenes": [
+    {
+      "scene_id": "S21",
+      "name": "废弃战壕",
+      "description": "天快亮时，三人跟着一名瑞士军团老兵躲进一条半塌的废弃战壕。老兵腹部和头部的绷带渗着黑紫色的血，体温低得不像活人；他说自己认得一条翻越汝拉山、通往瑞士的路。",
+      "visible_information": [
+        "半塌的战壕与铁丝网",
+        "老兵腹部与头部的绷带",
+        "战壕外焦黑的无人区"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S22",
+          "via_action_id": "move_to_mill",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "瑞士老兵",
+        "染血的绷带",
+        "战壕外的无人区"
+      ],
+      "hazards": [
+        "流弹"
+      ],
+      "local_rules": [
+        "老兵不会主动承认自己已经死去",
+        "战壕外的无人区在白天同样危险"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F21",
+          "type": "mechanism",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F22",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看废弃战壕的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "dress_wound",
+          "name": "替老兵重新包扎伤口",
+          "description": "解开绷带重新包扎，发现伤口边缘黑紫却不流血，老兵的体温低得像一具尸体。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:mechanism=true",
+            "gain_clue:c31"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "ask_veteran",
+          "name": "向老兵问路",
+          "description": "老兵说他知道一条翻越汝拉山的小路，但进山之前，他还有一件必须办完的事。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c32"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "move_to_mill",
+          "name": "前往废弃磨坊",
+          "description": "沿老兵指的方向走下坡，去那座塌了近半的磨坊。",
+          "target_type": "scene",
+          "preconditions": [
+            "exit_unlocked:S22"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S22"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S22",
+      "name": "废弃磨坊与麦田",
+      "description": "坡顶的废弃磨坊塌了近半，门前倒着一辆三轮手推车，屋里藏着一名德国拾荒者。坡下是被炮火犁过大半的村庄，半人高的麦田里倒着不少士兵的尸体，废墟中藏着一个带消音步枪的狙击手。",
+      "visible_information": [
+        "磨坊的破风车桨叶",
+        "门前的三轮手推车",
+        "坡下半人高的麦田与村庄废墟"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S21",
+          "via_action_id": "return_to_trench",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S23",
+          "via_action_id": "cross_road",
+          "locked": true
+        }
+      ],
+      "interactables": [
+        "德国拾荒者",
+        "手推车",
+        "麦田"
+      ],
+      "hazards": [
+        "村庄废墟里的狙击手",
+        "井水"
+      ],
+      "local_rules": [
+        "站起或跪坐会遭到狙击手射击，匍匐穿过麦田才安全",
+        "拾荒者可以用武力或交涉解决"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F23",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F24",
+          "type": "mechanism",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F25",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看磨坊、手推车与麦田的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "search_scavenger",
+          "name": "搜查磨坊与拾荒者",
+          "description": "从拾荒者手里拿到五天份的干粮和两壶水，足够撑到山脚下。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:switch=true",
+            "item_granted:I22"
+          ],
+          "failure_effects": [
+            "no_item"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "crawl_wheat",
+          "name": "匍匐穿过麦田",
+          "description": "贴着麦秆匍匐前进，从倒伏的尸体旁摸过，摸清了狙击手的位置与枪线。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c33"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "suppress_sniper",
+          "name": "压制废墟里的狙击手",
+          "description": "向村庄废墟连续射击压制狙击手，趁他缩回去的间隙冲过开阔路面。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "fact:mechanism=true"
+          ],
+          "failure_effects": [
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "cross_road",
+          "name": "穿过麦田进入弗洛里蒙",
+          "description": "在狙击手被压制后穿过路面，沿着车辙走向南方大路上的小镇。",
+          "target_type": "scene",
+          "preconditions": [
+            "exit_unlocked:S23"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S23"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "return_to_trench",
+          "name": "退回废弃战壕",
+          "description": "沿原路退回废弃战壕。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S21"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S23",
+      "name": "弗洛里蒙小镇",
+      "description": "大路上尽是被拖行的车辙与负重者的脚印，一队背着同伴尸体的已死瑞士士兵无声地走向群山。傍晚前，三人跟着老兵躲进被炮火摧毁大半的弗洛里蒙：石造教堂里燃着一堆火，三名失散的德军士兵围坐其旁；民宅地下室与木造谷仓里留着死灵巫师的痕迹。天边乌云压得很低。",
+      "visible_information": [
+        "被挖开的教堂墓地",
+        "民宅阁楼的破洞",
+        "谷仓门内侧的银匕首"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S22",
+          "via_action_id": "return_to_mill",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S24",
+          "via_action_id": "run_to_house",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "石造教堂",
+        "民宅地下室",
+        "木造谷仓",
+        "德军士兵"
+      ],
+      "hazards": [
+        "未爆的榴弹"
+      ],
+      "local_rules": [
+        "教堂门口的白色鹅卵石是守护石阵，被触动后会招来袭击",
+        "民宅阁楼的地板嵌着一枚未爆榴弹"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F26",
+          "type": "trace_position",
+          "initial_value": "拖行的车辙与负重者的脚印一直通向南方大路",
+          "allowed_values": [
+            "拖行的车辙与负重者的脚印一直通向南方大路"
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看教堂、民宅与谷仓的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "search_house",
+          "name": "搜查民宅地下室",
+          "description": "地下室挤满药剂台与木床，客厅门后的三人合照背面写着三个名字：克里斯、夏尔、法肯·法拉格特——三个在教堂与谷仓间活动的死灵巫师。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "gain_clue:c35"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "talk_german",
+          "name": "与教堂里的德军士兵交涉",
+          "description": "三名德军士兵是夜袭失散的小队，他们踢散了教堂门口的白色鹅卵石；士兵劝众人另找屋子避雨，说今晚有暴雨。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c34"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "run_to_house",
+          "name": "暴雨将至，躲进民宅",
+          "description": "乌云压得很低，气温骤降，跟着老兵躲进小镇的民宅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S24"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "return_to_mill",
+          "name": "退回磨坊方向",
+          "description": "沿大路退回磨坊方向。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S22"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S24",
+      "name": "雨夜民宅",
+      "description": "暴雨在入夜前砸下来，气温骤降。下午两点，雨声里混进了沉重的脚步与枪响——门窗被拍得砰砰作响，腐坏的手掌从破口伸了进来。雨幕那头，石造教堂的钟楼塌了，一个缝合了无数尸块的怪物正从破口里挤出来。",
+      "visible_information": [
+        "被拍打的门窗",
+        "雨幕中坍塌的教堂钟楼",
+        "缝合的尸块怪物"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S23",
+          "via_action_id": "back_to_town",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S25",
+          "via_action_id": "enter_forest",
+          "locked": true
+        }
+      ],
+      "interactables": [
+        "门窗",
+        "瑞士老兵",
+        "缝合怪"
+      ],
+      "hazards": [
+        "行尸",
+        "缝合怪"
+      ],
+      "local_rules": [
+        "老兵会花三个回合施放奈哈格送葬曲，在此之前必须顶住行尸",
+        "缝合怪优先攻击教堂里的德军士兵"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F27",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F28",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看门窗、钟楼与缝合怪的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "fight_ghouls",
+          "name": "击退冲进屋里的行尸",
+          "description": "顶住门窗把行尸一波波打回去，直到老兵唱完送葬曲——屋外的行尸成片倒下，化为飞灰。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "fact:switch=true"
+          ],
+          "failure_effects": [
+            "damage:3"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "ask_truth",
+          "name": "追问老兵的真实身份",
+          "description": "老兵坦白：他早已死去，受藏骸所之神差遣，猎杀亵渎尸体的巫师；密林深处有一口黑棺，他请三人帮他走完最后一程。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c36"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "enter_forest",
+          "name": "跟着老兵钻进密林",
+          "description": "雨停之后跟着老兵钻进密林，去那口黑棺所在的空地。",
+          "target_type": "scene",
+          "preconditions": [
+            "exit_unlocked:S25"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S25"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "back_to_town",
+          "name": "退回弗洛里蒙",
+          "description": "退回弗洛里蒙的民宅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S23"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S25",
+      "name": "黑棺林地",
+      "description": "密林深处的空地中央立着一口三米高的黑色巨棺，棺身刻满嵌套的仪式圆环。几十具行尸正把尸体从棺顶的开口扔进去，两个穿工装与牧师袍的男人在土台上高声颂唱，另一个持猎枪的高大男人站在脚手架上放哨。",
+      "visible_information": [
+        "黑色巨棺与仪式圆环",
+        "脚手架上的猎枪手",
+        "劳作的几十具行尸"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S24",
+          "via_action_id": "back_to_house",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S26",
+          "via_action_id": "leave_forest",
+          "locked": true
+        }
+      ],
+      "interactables": [
+        "黑色巨棺",
+        "法拉格特三兄弟",
+        "林中营地"
+      ],
+      "hazards": [
+        "行尸",
+        "食尸鬼",
+        "未完成的修格斯"
+      ],
+      "local_rules": [
+        "杀死主持仪式的法里斯与夏尔即可中断仪式，棺中未完成的修格斯会融化瓦解",
+        "法肯只是被哥哥们当作血亲祭品的工装男子，杀死他不能中断仪式"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F29",
+          "type": "mechanism",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F30",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看黑棺、脚手架与行尸的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "search_camp",
+          "name": "搜查林中营地",
+          "description": "营地笔记写着「29 号之前黑棺必须建成」；三兄弟中穿工装的法肯，是被哥哥们选定的血亲祭品。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "gain_clue:c37"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "break_ritual",
+          "name": "打断颂唱，杀死主持仪式的法拉格特兄弟",
+          "description": "从行尸群里认出正在颂唱的牧师法里斯与夏尔，开枪打断仪式；棺里的东西还没成形就融化瓦解，法里斯身上掉出一本手抄本《死灵之书》。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "fact:mechanism=true",
+            "item_granted:I23"
+          ],
+          "failure_effects": [
+            "damage:3"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "leave_forest",
+          "name": "沿营地小路走向汝拉山脚",
+          "description": "沿密林小路走到汝拉山脚，老兵说那里有他必须回去的地方。",
+          "target_type": "scene",
+          "preconditions": [
+            "exit_unlocked:S26"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S26"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "back_to_house",
+          "name": "退回弗洛里蒙",
+          "description": "退回弗洛里蒙的民宅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S24"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S26",
+      "name": "群山·藏骸所",
+      "description": "清晨出发时，老兵没有醒来——他彻底成了一具尸体，身下压着一封长信：请送一个瑞士老兵回归远山。沿着信背面的简图，山道尽头是圆石堆旁的藏骸所洞穴，再往上，是老兵标记的密林小道。",
+      "visible_information": [
+        "老兵留下的长信",
+        "圆石堆旁的藏骸所洞穴",
+        "通往瑞士的高原密林"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S25",
+          "via_action_id": "back_to_forest",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "老兵的长信",
+        "藏骸所洞穴",
+        "高原密林小道"
+      ],
+      "hazards": [
+        "山道落石",
+        "藏骸所深处的旧日支配者"
+      ],
+      "local_rules": [
+        "读完长信、拿到地图才能找到密林小道",
+        "在藏骸所大厅停留过久会直面莫尔迪基安"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F31",
+          "type": "mechanism",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F32",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            false,
+            true
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F33",
+          "type": "door_lock",
+          "initial_value": "locked",
+          "allowed_values": [
+            "locked",
+            "unlocked"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看长信、藏骸所与密林小道的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "read_letter",
+          "name": "读老兵留下的长信",
+          "description": "信里写着他必须回归远山；背面画着藏骸所与密林小道的简图。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:mechanism=true",
+            "gain_clue:c38"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "lay_veteran",
+          "name": "把老兵的遗体安放进藏骸所石棺",
+          "description": "把老兵放进藏骸所大厅的石棺后转身离开；背后狂风骤起，洞中所有光亮沉寂了数秒。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:switch=true"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "cross_pass",
+          "name": "沿密林小道翻越汝拉山",
+          "description": "带着老兵画的地图走进高原密林，山那边的瑞士村庄就在眼前。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene",
+            "fact:mechanism=true",
+            "fact:switch=true"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "fact:door_lock=unlocked"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "back_to_forest",
+          "name": "退回黑棺林地",
+          "description": "沿原路退回黑棺林地。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S25"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    }
+  ]
+}
