@@ -56,8 +56,9 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 
 .app { display: flex; flex-direction: column; height: 100vh; }
 .topbar {
-  height: 52px;
-  flex: 0 0 52px;
+  min-height: 52px;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -68,7 +69,8 @@ button.danger-btn { background: var(--danger); border-color: var(--danger); colo
 .brand { display: flex; align-items: baseline; gap: 8px; }
 .brand strong { color: var(--accent); font-size: 16px; letter-spacing: 1px; }
 .topbar-info { display: flex; gap: 14px; flex: 1; }
-.topbar-actions { display: flex; gap: 8px; }
+.topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.topbar-actions select { max-width: 118px; }
 
 .startup {
   padding: 12px 16px;

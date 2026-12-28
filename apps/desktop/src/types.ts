@@ -285,6 +285,7 @@ export interface StartOptions {
   world_id?: string;
   participant_ids?: string[];
   from_manual?: boolean;
+  manual_slot?: number;
 }
 
 export interface ScenarioOption {

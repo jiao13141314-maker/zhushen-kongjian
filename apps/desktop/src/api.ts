@@ -22,7 +22,15 @@ export const api = {
       saveDir: saveDir && saveDir.trim() ? saveDir.trim() : null,
     }),
   manualSave: () => invoke<ManualSaveInfo>("manual_save"),
+  manualSlots: (saveDir?: string) =>
+    invoke<Array<ManualSaveInfo | null>>("manual_slots", {
+      saveDir: saveDir && saveDir.trim() ? saveDir.trim() : null,
+    }),
+  manualSaveSlot: (slot: number) => invoke<ManualSaveInfo>("manual_save_slot", { slot }),
   aiSelectNextWorld: () => invoke<string>("ai_select_next_world"),
+  setPaused: (paused: boolean) => invoke<boolean>("set_paused", { paused }),
+  reloadAutosave: () => invoke<void>("reload_autosave"),
+  resetForNewGame: () => invoke<void>("reset_for_new_game"),
   rosterPreview: () => invoke<RosterPreview[]>("roster_preview"),
   uiView: () => invoke<UiView>("ui_view"),
   submitCommand: (command: PlayerCommand) =>

@@ -2,7 +2,7 @@
 //! Tauri 2 原生入口：桌面端直接链接 maingodspace-engine，
 //! 与 Engine 同进程直连，不另起子进程、不走本地回环服务（验收 27）；
 //! UI 只调用合法 Engine 接口（验收 17）。
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
 mod session;
 
@@ -49,8 +49,36 @@ fn manual_save(state: State<'_, SessionState>) -> Result<ManualSaveInfo, String>
 }
 
 #[tauri::command]
+fn manual_slots(
+    state: State<'_, SessionState>,
+    save_dir: Option<String>,
+) -> Result<Vec<Option<ManualSaveInfo>>, String> {
+    state.manual_slots(save_dir)
+}
+
+#[tauri::command]
+fn manual_save_slot(state: State<'_, SessionState>, slot: u32) -> Result<ManualSaveInfo, String> {
+    state.manual_save_slot(slot)
+}
+
+#[tauri::command]
 fn ai_select_next_world(state: State<'_, SessionState>) -> Result<String, String> {
     state.ai_select_next_world()
+}
+
+#[tauri::command]
+fn set_paused(state: State<'_, SessionState>, paused: bool) -> Result<bool, String> {
+    state.set_paused(paused)
+}
+
+#[tauri::command]
+fn reload_autosave(state: State<'_, SessionState>) -> Result<(), String> {
+    state.reload_autosave()
+}
+
+#[tauri::command]
+fn reset_for_new_game(state: State<'_, SessionState>) -> Result<(), String> {
+    state.reset_for_new_game()
 }
 
 /// 提交干预意图，由 Engine 在阶段边界统一裁定、扣费并落盘。
@@ -117,7 +145,12 @@ fn main() {
             scenario_preview,
             manual_save_info,
             manual_save,
+            manual_slots,
+            manual_save_slot,
             ai_select_next_world,
+            set_paused,
+            reload_autosave,
+            reset_for_new_game,
             submit_command,
             submit_death_choice,
             submit_progression_command,

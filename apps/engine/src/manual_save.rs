@@ -15,6 +15,8 @@ use crate::persistence::{
 };
 
 pub const MANUAL_DIR: &str = "manual";
+/// 手动存档固定三个槽，不会无限增长；新档溢出时用户主动选择覆盖哪个槽。
+pub const MANUAL_SLOTS: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ManualSaveInfo {
@@ -27,6 +29,13 @@ pub struct ManualSaveInfo {
 
 pub fn manual_dir(save_dir: &Path) -> PathBuf {
     save_dir.join(MANUAL_DIR)
+}
+
+pub fn slot_dir(save_dir: &Path, slot: u32) -> Result<PathBuf, String> {
+    if slot == 0 || slot > MANUAL_SLOTS {
+        return Err(format!("手动存档槽只能是 1..{MANUAL_SLOTS}"));
+    }
+    Ok(save_dir.join(format!("manual_{slot}")))
 }
 
 fn info_from(snapshot: &SaveSnapshot, world_name: &str) -> ManualSaveInfo {
@@ -89,6 +98,50 @@ pub fn restore(save_dir: &Path, data_dir: &Path) -> Result<ManualSaveInfo, Strin
     let dir = manual_dir(save_dir);
     let data = load_data_dir(data_dir).map_err(|e| e.join("；"))?;
     let world_id = active_world_id(&dir).map_err(|e| format!("还没有可读取的手动存档：{e}"))?;
+    let world = data.worlds.iter().find(|w| w.world_id == world_id)
+        .ok_or_else(|| format!("手动存档中的世界 {} 不在当前剧本文件夹", world_id))?;
+    let lock = data_version_lock(data_dir, &world_id)?;
+    let loaded = load_snapshot(&dir, &data.rules, &lock).map_err(|e| e.to_string())?;
+    fs::create_dir_all(save_dir).map_err(|e| format!("创建存档目录失败：{e}"))?;
+    save_snapshot(save_dir, &loaded.snapshot, &data.rules, &lock)?;
+    copy_logs(&dir, save_dir)?;
+    Ok(info_from(&loaded.snapshot, &world.name))
+}
+
+pub fn info_slot(save_dir: &Path, data_dir: &Path, slot: u32) -> Result<Option<ManualSaveInfo>, String> {
+    let dir = slot_dir(save_dir, slot)?;
+    if !dir.join(MANIFEST_FILE).exists() { return Ok(None); }
+    let data = load_data_dir(data_dir).map_err(|e| e.join("；"))?;
+    let world_id = active_world_id(&dir)?;
+    let world = data.worlds.iter().find(|w| w.world_id == world_id)
+        .ok_or_else(|| format!("手动存档中的世界 {} 不在当前剧本文件夹", world_id))?;
+    let lock = data_version_lock(data_dir, &world_id)?;
+    let loaded = load_snapshot(&dir, &data.rules, &lock).map_err(|e| e.to_string())?;
+    Ok(Some(info_from(&loaded.snapshot, &world.name)))
+}
+
+pub fn save_slot(save_dir: &Path, data_dir: &Path, slot: u32, remaining_clock: Option<f64>) -> Result<ManualSaveInfo, String> {
+    let dir = slot_dir(save_dir, slot)?;
+    let data = load_data_dir(data_dir).map_err(|e| e.join("；"))?;
+    let world_id = active_world_id(save_dir)?;
+    let lock = data_version_lock(data_dir, &world_id)?;
+    let loaded = load_snapshot(save_dir, &data.rules, &lock).map_err(|e| e.to_string())?;
+    let mut snapshot = loaded.snapshot;
+    if let Some(remaining) = remaining_clock {
+        snapshot.clocks.intervention_clock_remaining = Some(remaining.max(0.0));
+    }
+    fs::create_dir_all(&dir).map_err(|e| format!("创建手动存档目录失败：{e}"))?;
+    save_snapshot(&dir, &snapshot, &data.rules, &lock)?;
+    copy_logs(save_dir, &dir)?;
+    let world = data.worlds.iter().find(|w| w.world_id == world_id)
+        .ok_or_else(|| format!("世界 {} 不在当前剧本文件夹", world_id))?;
+    Ok(info_from(&snapshot, &world.name))
+}
+
+pub fn restore_slot(save_dir: &Path, data_dir: &Path, slot: u32) -> Result<ManualSaveInfo, String> {
+    let dir = slot_dir(save_dir, slot)?;
+    let data = load_data_dir(data_dir).map_err(|e| e.join("；"))?;
+    let world_id = active_world_id(&dir).map_err(|e| format!("该手动存档槽为空：{e}"))?;
     let world = data.worlds.iter().find(|w| w.world_id == world_id)
         .ok_or_else(|| format!("手动存档中的世界 {} 不在当前剧本文件夹", world_id))?;
     let lock = data_version_lock(data_dir, &world_id)?;

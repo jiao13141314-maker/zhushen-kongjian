@@ -46,6 +46,9 @@ pub struct StartOptions {
     /// D-030：先从 `<save_dir>/manual/` 恢复手动存档到自动槽，再按 resume 启动。
     #[serde(default)]
     pub from_manual: bool,
+    /// 读取哪个手动存档槽（1..=MANUAL_SLOTS）；None 兼容旧的单一 manual 槽。
+    #[serde(default)]
+    pub manual_slot: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,6 +78,10 @@ fn default_save_dir() -> PathBuf {
 #[derive(Default)]
 pub struct SessionInner {
     pub running: bool,
+    /// 用户暂停：下一个阶段边界起不再推进新回合；仍可手动存档或读档。
+    pub paused: bool,
+    /// 为读档/重开而安全中止当前引擎线程（在阶段边界转成 AbortWorld）。
+    pub stop_requested: bool,
     pub save_dir: Option<PathBuf>,
     pub pending_commands: VecDeque<PlayerCommand>,
     pub pending_progression_commands: VecDeque<ProgressionCommand>,
@@ -118,13 +125,32 @@ impl SessionState {
         };
         std::fs::create_dir_all(&save_dir)
             .map_err(|e| format!("创建存档目录失败：{}", e))?;
+        // 暂停后点读档/重开：让引擎在阶段边界转成中止，并等旧线程完全退出，
+        // 避免两个线程同时写同一个存档目录。
+        let stopping = {
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            if inner.running && inner.paused {
+                inner.stop_requested = true;
+                inner.paused = false;
+                true
+            } else { false }
+        };
+        if stopping {
+            for _ in 0..400 {
+                if !self.inner.lock().map_err(|e| e.to_string())?.running { break; }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
         let resume_now = options.resume || options.from_manual;
         if options.from_manual {
             let running = self.inner.lock().map_err(|e| e.to_string())?.running;
             if running {
                 return Err("当前会话仍在运行，不能读取手动存档；请等本局结束后再读取".into());
             }
-            manual_save::restore(&save_dir, &Self::data_dir())?;
+            match options.manual_slot {
+                Some(slot) => { manual_save::restore_slot(&save_dir, &Self::data_dir(), slot)?; }
+                None => { manual_save::restore(&save_dir, &Self::data_dir())?; }
+            }
         }
         let world_id = if options.from_manual {
             active_world_id(&save_dir)?
@@ -143,6 +169,8 @@ impl SessionState {
                 return Err("当前会话仍在运行，请等待本局结束".into());
             }
             inner.running = true;
+            inner.paused = false;
+            inner.stop_requested = false;
             inner.save_dir = Some(save_dir.clone());
             inner.last_error = None;
             inner.outcomes.clear();
@@ -198,6 +226,13 @@ impl SessionState {
             }
         });
         Ok(())
+    }
+
+    pub fn set_paused(&self, paused: bool) -> Result<bool, String> {
+        let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+        if !inner.running { return Err("当前没有运行中的会话".into()); }
+        inner.paused = paused;
+        Ok(paused)
     }
 
     /// 9.5 正常关闭窗口：把当前弹窗剩余秒数写回存档，重开后继续倒计时。
@@ -267,6 +302,119 @@ impl SessionState {
         manual_save::save(&dir, &Self::data_dir(), remaining)
     }
 
+    /// D-034：三个固定手动槽的摘要（空槽为 None），不修改任何文件。
+    pub fn manual_slots(&self, save_dir: Option<String>) -> Result<Vec<Option<ManualSaveInfo>>, String> {
+        let dir = self.resolve_save_dir(save_dir)?;
+        let data_dir = Self::data_dir();
+        (1..=manual_save::MANUAL_SLOTS)
+            .map(|slot| manual_save::info_slot(&dir, &data_dir, slot))
+            .collect()
+    }
+
+    pub fn manual_save_slot(&self, slot: u32) -> Result<ManualSaveInfo, String> {
+        let (dir, remaining) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            let remaining = inner.prompt_deadline.map(|(started, base)| {
+                (base - started.elapsed().as_secs_f64()).max(0.0)
+            });
+            (inner.save_dir.clone(), remaining)
+        };
+        let dir = dir.ok_or_else(|| "尚未启动会话，无法主动存档".to_string())?;
+        manual_save::save_slot(&dir, &Self::data_dir(), slot, remaining)
+    }
+
+    /// 暂停时重新读取自动存档：先给当前自动存档做临时快照，再安全停掉
+    /// 暂停中的引擎线程，回滚到快照后以 resume 重新启动。
+    pub fn reload_autosave(&self) -> Result<(), String> {
+        let (dir, running, paused) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone(), inner.running, inner.paused)
+        };
+        let dir = dir.ok_or_else(|| "还没有可读取的自动存档".to_string())?;
+        if running && !paused { return Err("先点暂停，再读取自动存档".into()); }
+        let backup = std::env::temp_dir().join(format!("mgs_reload_auto_{}_{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)));
+        std::fs::create_dir_all(&backup).map_err(|e| e.to_string())?;
+        let saved_files: Vec<PathBuf> = std::fs::read_dir(&dir).map_err(|e| e.to_string())?
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_file())
+            .collect();
+        for p in &saved_files {
+            if let Some(name) = p.file_name() {
+                std::fs::copy(p, backup.join(name)).map_err(|e| e.to_string())?;
+            }
+        }
+        if running {
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            inner.stop_requested = true;
+            inner.paused = false;
+            drop(inner);
+            let mut stopped = false;
+            for _ in 0..400 {
+                if !self.inner.lock().map_err(|e| e.to_string())?.running { stopped = true; break; }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            if !stopped { return Err("暂停后引擎尚未停在阶段边界，请稍后再读取自动存档".into()); }
+        }
+        for entry in std::fs::read_dir(&backup).map_err(|e| e.to_string())? {
+            if let Ok(entry) = entry {
+                std::fs::copy(entry.path(), dir.join(entry.file_name())).map_err(|e| e.to_string())?;
+            }
+        }
+        let _ = std::fs::remove_dir_all(&backup);
+        self.start(StartOptions {
+            seed: 0,
+            save_dir: dir.to_string_lossy().to_string(),
+            resume: true,
+            world_id: None,
+            participant_ids: None,
+            from_manual: false,
+            manual_slot: None,
+        })
+    }
+
+    /// “重头开始”：停掉当前引擎，清空自动存档（手动槽保留），回到选人界面。
+    pub fn reset_for_new_game(&self) -> Result<(), String> {
+        let (dir, running) = {
+            let inner = self.inner.lock().map_err(|e| e.to_string())?;
+            (inner.save_dir.clone(), inner.running)
+        };
+        if running {
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            inner.stop_requested = true;
+            inner.paused = false;
+            drop(inner);
+            let mut stopped = false;
+            for _ in 0..1300 {
+                if !self.inner.lock().map_err(|e| e.to_string())?.running { stopped = true; break; }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            if !stopped { return Err("当前回合还在等 AI 返回，请稍后再重头开始".into()); }
+        }
+        if let Some(dir) = dir {
+            if dir.exists() {
+                for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+                    let entry = entry.map_err(|e| e.to_string())?;
+                    if entry.file_type().map_err(|e| e.to_string())?.is_file() {
+                        std::fs::remove_file(entry.path()).map_err(|e| e.to_string())?;
+                    }
+                }
+            }
+            let mut inner = self.inner.lock().map_err(|e| e.to_string())?;
+            inner.save_dir = Some(dir);
+            inner.paused = false;
+            inner.stop_requested = false;
+            inner.last_error = None;
+            inner.outcomes.clear();
+            inner.progression_outcomes.clear();
+            inner.pending_commands.clear();
+            inner.pending_progression_commands.clear();
+            inner.pending_choices.clear();
+            inner.prompt_deadline = None;
+        }
+        Ok(())
+    }
+
     /// D-033：购物之后由模型从“本小队尚未跑过”的剧本书名里投票选下一本，
     /// 再交给 Engine 的 SelectWorld 重新加载剧本并自动 resume。AI 只能选候选内标题。
     pub fn ai_select_next_world(&self) -> Result<String, String> {
@@ -333,7 +481,7 @@ impl SessionState {
         if !outcome.accepted { return Err(outcome.message); }
         self.start(StartOptions {
             seed: state.seed, save_dir: dir.to_string_lossy().into_owned(), resume: true,
-            world_id: None, participant_ids: None, from_manual: false,
+            world_id: None, participant_ids: None, from_manual: false, manual_slot: None,
         })?;
         Ok(format!("AI 投票选出下一剧本「{}」，已开始。", chosen_name))
     }
@@ -520,6 +668,19 @@ struct DesktopCommands {
 
 impl PlayerCommandSink for DesktopCommands {
     fn next_command(&mut self) -> Option<PlayerCommand> {
+        loop {
+            let (paused, stop) = {
+                let mut inner = self.inner.lock().ok()?;
+                let stop = inner.stop_requested;
+                if stop { inner.stop_requested = false; }
+                (inner.paused, stop)
+            };
+            if stop {
+                return Some(PlayerCommand::AbortWorld { reason: "session_load_or_restart".into() });
+            }
+            if !paused { break; }
+            std::thread::sleep(Duration::from_millis(50));
+        }
         self.inner.lock().ok()?.pending_commands.pop_front()
     }
 

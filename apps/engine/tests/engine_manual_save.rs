@@ -19,6 +19,33 @@ fn data_dir() -> PathBuf {
 }
 
 #[test]
+fn three_fixed_manual_slots_stay_independent() {
+    let root = std::env::temp_dir().join(format!("mgs_manual_slots_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let save = root.join("save");
+    fs::create_dir_all(&save).unwrap();
+    let data_dir = data_dir();
+    run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(), seed: 5, data_dir: data_dir.clone(),
+            source: Box::new(default_w01_script()), strict: false,
+            clock: Arc::new(VirtualClock::new()),
+        },
+        RunOptions { save_dir: Some(save.clone()), ..RunOptions::default() },
+    ).unwrap();
+    let one = manual_save::save_slot(&save, &data_dir, 1, None).unwrap();
+    let three = manual_save::save_slot(&save, &data_dir, 3, None).unwrap();
+    assert_eq!(one, three);
+    assert_eq!(manual_save::info_slot(&save, &data_dir, 1).unwrap(), Some(one.clone()));
+    assert!(manual_save::info_slot(&save, &data_dir, 2).unwrap().is_none());
+    assert!(save.join("manual_1").join(MANIFEST_FILE).exists());
+    assert!(save.join("manual_3").join(MANIFEST_FILE).exists());
+    assert!(manual_save::save_slot(&save, &data_dir, 0, None).is_err());
+    assert!(manual_save::save_slot(&save, &data_dir, 4, None).is_err());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn manual_save_is_independent_and_restore_overwrites_only_auto_slot() {
     let root = std::env::temp_dir().join(format!("mgs_manual_save_{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);

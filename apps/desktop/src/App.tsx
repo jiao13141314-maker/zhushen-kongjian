@@ -28,6 +28,7 @@ export function App() {
   const [progressionOutcomes, setProgressionOutcomes] = useState<ProgressionOutcome[]>([]);
   const [notice, setNotice] = useState("");
   const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [seed, setSeed] = useState("5");
   const [worldId, setWorldId] = useState("");
   const [saveDir, setSaveDir] = useState("");
@@ -36,7 +37,8 @@ export function App() {
   const [rosterPreview, setRosterPreview] = useState<RosterPreview[]>([]);
   const [initialLineup, setInitialLineup] = useState<string[]>([]);
   const [scenarios, setScenarios] = useState<ScenarioOption[]>([]);
-  const [manualInfo, setManualInfo] = useState<ManualSaveInfo | null>(null);
+  const [manualSlots, setManualSlots] = useState<Array<ManualSaveInfo | null>>([null, null, null]);
+  const [manualSlot, setManualSlot] = useState(1);
   const [selectedCharacter, setSelectedCharacter] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
@@ -49,6 +51,7 @@ export function App() {
     detail: string;
   } | null>(null);
   const native = isTauri();
+  const manualInfo = manualSlots[manualSlot - 1] ?? null;
   const updater = useUpdater(native);
   const inFlight = useRef<Promise<void> | null>(null);
   const lastSignature = useRef("");
@@ -135,9 +138,9 @@ export function App() {
   useEffect(() => {
     if (!native) return;
     let alive = true;
-    void api.manualSaveInfo(saveDir.trim() || undefined)
-      .then((info) => { if (alive) setManualInfo(info ?? null); })
-      .catch(() => { if (alive) setManualInfo(null); });
+    void api.manualSlots(saveDir.trim() || undefined)
+      .then((list) => { if (alive) setManualSlots(list ?? [null, null, null]); })
+      .catch(() => { if (alive) setManualSlots([null, null, null]); });
     return () => { alive = false; };
   }, [native, saveDir, started]);
 
@@ -213,6 +216,7 @@ export function App() {
         participant_ids: resume || rosterPreview.length === 0 ? undefined : initialLineup,
       });
       setStarted(true);
+      setPaused(false);
       setNotice("会话已启动，等待 Engine 阶段裁定。");
       await refresh(true);
     } catch (e) {
@@ -222,9 +226,10 @@ export function App() {
 
   const saveManual = async () => {
     try {
-      const info = await api.manualSave();
-      setManualInfo(info);
-      setNotice(`已主动存档：${info.world_name} · 第 ${info.round} 回合。读取自动存档不会覆盖它。`);
+      if (manualInfo && !window.confirm(`手动槽 ${manualSlot} 已有存档（${manualInfo.world_name} · 第 ${manualInfo.round} 回合），覆盖它吗？`)) return;
+      const info = await api.manualSaveSlot(manualSlot);
+      setManualSlots((prev) => prev.map((x, i) => (i === manualSlot - 1 ? info : x)));
+      setNotice(`已存入手动槽 ${manualSlot}：${info.world_name} · 第 ${info.round} 回合。自动存档不受影响。`);
     } catch (e) {
       setNotice(`主动存档失败：${String(e)}`);
     }
@@ -243,8 +248,10 @@ export function App() {
         save_dir: saveDir.trim(),
         resume: false,
         from_manual: true,
+        manual_slot: manualSlot,
       });
       setStarted(true);
+      setPaused(false);
       setNotice("已读取手动存档，会话从该存档继续。");
       await refresh(true);
     } catch (e) {
@@ -252,7 +259,72 @@ export function App() {
     }
   };
 
-  const canReadManual = !!manualInfo && (!started || view?.phase === "world_end");
+  const canReadManual = !!manualInfo && (!started || view?.phase === "world_end" || paused);
+
+  const togglePause = async () => {
+    try {
+      const next = await api.setPaused(!paused);
+      setPaused(next);
+      setNotice(next ? "已请求暂停：当前回合边界停下，之后可手动存档或读档。" : "已继续运行。");
+    } catch (e) {
+      setNotice(`暂停操作失败：${String(e)}`);
+    }
+  };
+
+  const loadAutosave = async () => {
+    try {
+      await api.reloadAutosave();
+      setStarted(true);
+      setPaused(false);
+      setNotice("已重新读取自动存档，从暂停前的进度继续。");
+      await refresh(true);
+    } catch (e) {
+      setNotice(`读取自动存档失败：${String(e)}`);
+    }
+  };
+
+  const goHome = () => {
+    if (!paused && view?.phase !== "world_end") {
+      setNotice("先点暂停，再回主界面。");
+      return;
+    }
+    setStarted(false);
+    setView(null);
+    setOutcomes([]);
+    setProgressionOutcomes([]);
+    setNotice("已回到主界面，当前会话已暂停。");
+  };
+
+  const resumePaused = async () => {
+    try {
+      await api.setPaused(false);
+      setPaused(false);
+      setStarted(true);
+      setNotice("继续当前会话。");
+      await refresh(true);
+    } catch (e) {
+      setNotice(`继续失败：${String(e)}`);
+    }
+  };
+
+  const restartRun = async () => {
+    if (!window.confirm("重头开始会清空当前自动存档并回到选人界面（手动存档保留），确定吗？")) return;
+    try {
+      await api.resetForNewGame();
+      setInitialLineup(rosterPreview.map((c) => c.id));
+      setSeed("5");
+      setWorldId(scenarios[0]?.world_id ?? "");
+      setResume(false);
+      setStarted(false);
+      setPaused(false);
+      setView(null);
+      setOutcomes([]);
+      setProgressionOutcomes([]);
+      setNotice("已重头开始：请重新选择出战名单和起始世界。");
+    } catch (e) {
+      setNotice(`重头开始失败：${String(e)}`);
+    }
+  };
 
   const handleFreeText = (text: string) => {
     const parsed = parseFreeCommand(text);
@@ -276,7 +348,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.15.1 · 更新验证</span>
+          <span className="muted">V0.15.2 · 更新验证</span>
         </div>
         <div className="topbar-info">
           {view ? (
@@ -312,23 +384,47 @@ export function App() {
           <button className="secondary" disabled={!started} onClick={() => setGrowthOpen(true)}>
             永久成长
           </button>
+          <button className="secondary" disabled={!started || !native || view?.phase === "world_end"} onClick={() => void togglePause()}>
+            {paused ? "继续" : "暂停"}
+          </button>
+          <button className="secondary" disabled={!native || (started && !paused && view?.phase !== "world_end")} onClick={() => void loadAutosave()} title={started ? "先暂停，再重新读取自动存档" : "读取当前自动存档"}>
+            读自动档
+          </button>
+          <button className="secondary" disabled={!started} onClick={goHome} title="先暂停，再回到主界面">
+            主界面
+          </button>
+          <button className="secondary" disabled={!started || !native} onClick={() => void restartRun()} title="清空自动存档并回到选人界面（手动槽保留）">
+            重头开始
+          </button>
+          <select
+            aria-label="手动存档槽"
+            value={manualSlot}
+            onChange={(e) => setManualSlot(Number(e.target.value))}
+            title="选择要写入/读取的手动存档槽（固定 3 个）"
+          >
+            {manualSlots.map((info, i) => (
+              <option key={i} value={i + 1}>
+                {`槽${i + 1}：${info ? `第${info.round}回合` : "空"}`}
+              </option>
+            ))}
+          </select>
           <button
             className="secondary"
             disabled={!started || !native}
             onClick={() => void saveManual()}
-            title="将当前进度存到独立的手动存档位（不覆盖自动存档）"
+            title="将当前进度存到选中的手动存档槽（不覆盖自动存档）"
           >
-            手动存档
+            {`存槽${manualSlot}`}
           </button>
           <button
             className="secondary"
             disabled={!native || !canReadManual}
             onClick={() => void loadManual()}
             title={manualInfo
-              ? `手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
-              : "还没有主动存档"}
+              ? `读取手动槽 ${manualSlot}：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
+              : `手动槽 ${manualSlot} 为空`}
           >
-            读取手动存档
+            {`读槽${manualSlot}`}
           </button>
           <button className="secondary" onClick={() => setDrawerOpen(true)}>
             复盘
@@ -393,31 +489,36 @@ export function App() {
               <input
                 type="checkbox"
                 checked={resume}
+                disabled={paused}
                 onChange={(e) => setResume(e.target.checked)}
               />
-              读取自动存档（双槽）
+              {paused ? "读取自动存档请用上方「读取自动存档」按钮" : "读取自动存档（双槽轮转）"}
             </label>
             <button className="primary" onClick={() => void startSession()}>
               启动
             </button>
+            {paused && (
+              <button className="primary" onClick={() => void resumePaused()}>
+                继续当前会话
+              </button>
+            )}
             <button
               className="secondary"
               disabled={!manualInfo}
               onClick={() => void loadManual()}
               title={manualInfo
-                ? `手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
-                : "还没有主动存档"}
+                ? `读取手动槽 ${manualSlot}：${manualInfo.world_name} · 第 ${manualInfo.round} 回合`
+                : `手动槽 ${manualSlot} 为空`}
             >
-              读取手动存档
+              {`读槽${manualSlot}`}
             </button>
           </div>
           <div className="muted small">
             {scenarios.length > 0
               ? `从 data/worlds/ 自动读取到 ${scenarios.length} 个剧本：${scenarios.map((s) => s.name).join("、")}`
               : "剧本文件夹 data/worlds/ 目前没有可读剧本"}
-            {manualInfo
-              ? `　｜　手动存档：${manualInfo.world_name} · 第 ${manualInfo.round} 回合 · 存档 ${manualInfo.save_seq}`
-              : "　｜　还没有主动存档"}
+            {`　｜　手动槽：${manualSlots.map((info, i) => info ? `${i + 1}✓` : `${i + 1}空`).join(" ")}`}
+            {manualInfo ? `（槽 ${manualSlot}：${manualInfo.world_name} · 第 ${manualInfo.round} 回合）` : ""}
           </div>
           {!resume && rosterPreview.length > 0 && (
             <div className="startup-lineup">
