@@ -1084,7 +1084,7 @@ export function PixelStage({ view }: { view: UiView | null }) {
       <div className="pixel-wrap">
         <canvas ref={canvasRef} width={STAGE_W} height={STAGE_H} className="pixel-canvas" />
         <div className="px-hud">
-          第 {round}/{view.max_rounds} 回合 · {lay.sceneName}
+          第 {round} 回合 · {lay.sceneName}
         </div>
         <div className={`px-live ${playing ? "on" : ""}`}>
           <i className="px-dot" />

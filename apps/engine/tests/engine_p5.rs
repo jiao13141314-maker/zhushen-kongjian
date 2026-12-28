@@ -19,15 +19,41 @@ use maingodspace_engine::schedule::{
     DispatchResult, ParallelDecisionSource, RequestClock, VirtualClock, WallClock,
 };
 use maingodspace_engine::state::EngineState;
-use maingodspace_engine::{run_world, RunReport, RunRequest};
+use maingodspace_engine::{
+    run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink, RunOptions,
+    RunReport, RunRequest,
+};
 use serde_json::{json, Value};
 
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
 }
 
+/// D-027 后世界不再因 12 回合结束；P5 的观测窗口仍按旧 12 回合，测试自己安全收束。
+struct StopAfter12 { calls: u32 }
+
+impl PlayerCommandSink for StopAfter12 {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == 24 {
+            Some(PlayerCommand::AbortWorld { reason: "test only: old 12-round window".into() })
+        } else { None }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
+
+fn run_guarded(request: RunRequest) -> Result<RunReport, Vec<String>> {
+    run_world_with_options(
+        request,
+        RunOptions {
+            player_commands: Some(Box::new(StopAfter12 { calls: 0 })),
+            ..RunOptions::default()
+        },
+    )
+}
+
 fn run_with(source: FixtureDecisionSource, seed: u64) -> RunReport {
-    run_world(RunRequest {
+    run_guarded(RunRequest {
         world_id: "W01".into(),
         seed,
         data_dir: data_dir(),
@@ -44,7 +70,7 @@ fn run_custom(
     seed: u64,
     clock: Arc<dyn RequestClock>,
 ) -> RunReport {
-    run_world(RunRequest {
+    run_guarded(RunRequest {
         world_id: "W01".into(),
         seed,
         data_dir: dir,

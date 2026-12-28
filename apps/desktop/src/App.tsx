@@ -200,14 +200,14 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <strong>主神空间</strong>
-          <span className="muted">V0.11 · 血统与战斗</span>
+          <span className="muted">V0.12 · 无限回合</span>
         </div>
         <div className="topbar-info">
           {view ? (
             <>
               <span>{view.world_name}</span>
               <span className="muted">
-                第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
+                第 {view.round} 回合 · {phaseLabel(view.phase)}
               </span>
               <span className="muted">存档 {view.save_seq}</span>
             </>

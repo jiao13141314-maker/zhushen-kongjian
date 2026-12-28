@@ -12,7 +12,22 @@ use maingodspace_engine::shop::load_shop_catalog;
 use maingodspace_engine::state::{EngineState, WorldEndRecord};
 use maingodspace_engine::command::default_script_for_world;
 use maingodspace_engine::schedule::VirtualClock;
-use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
+use maingodspace_engine::{
+    run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink, RunOptions, RunRequest,
+};
+
+/// D-027 后只有单人出战会一直留在关卡；测试自己按旧 12 回合窗口收束。
+struct StopAfter12 { calls: u32 }
+
+impl PlayerCommandSink for StopAfter12 {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == 24 {
+            Some(PlayerCommand::AbortWorld { reason: "test only: old 12-round window".into() })
+        } else { None }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
 
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
@@ -140,7 +155,11 @@ fn initial_lineup_option_filters_the_first_run() {
     };
     let report = run_world_with_options(
         request,
-        RunOptions { initial_lineup: Some(vec!["R01".into()]), ..RunOptions::default() },
+        RunOptions {
+            initial_lineup: Some(vec!["R01".into()]),
+            player_commands: Some(Box::new(StopAfter12 { calls: 0 })),
+            ..RunOptions::default()
+        },
     ).unwrap();
     assert_eq!(report.final_state.lineup, vec!["R01".to_string()]);
 }

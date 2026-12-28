@@ -350,6 +350,21 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
 - **说明**：上述全流程用现有 W01/W02 默认确定性脚本，所以没有主动选 strike；回合内 strike 的真实命中/反击由新增的 `engine_combat_v011` 第 4 项单独覆盖（改 W01 第 4 回合 R02 wait 为 strike，遍历 seed 找到命中，校验伤害 8、反击 1、角色 HP 11、世界仍通关）。
 - **边界 / 注意**：先攻仍是原规则（不另掷骰）；没有暴击/闪避/状态异常；敌人只在两处场景可打，没有额外奖励或新成就。`data/worlds/W01,W02`、`characters/R02` 哈希变了（world_data_version 1.5.0 / R02 card_version 1.1.0），**v0.10 旧存档会因数据版本锁不匹配而不能续**，需新开一局。Windows 安装包未重打。
 
+## D-027 取消回合上限：文字版一直演到剧本结算（V0.12.0，2026-12-28）
+
+- **触发**：用户指出「为什么一定要限制成 12 回合的世界，现在是文字版本了，剧情上也不用卡死在 12 回合内了，没有到剧本结算一直持续，这样不行吗」，并希望剧本可以接原装/改编跑团剧本，甚至让 AI 像 KP 一样在严格剧本内推进剧情。
+- **结论**：12 回合是早期原型为了截短自动回归硬塞的安全阀，不是文字直播的必要条件。改为**事件/目标驱动**：世界只在 `world_cleared`、`world_failed`、`all_dead`、`player_aborted` 时结算；不再有 `round_limit_reached` 自动终局。旧存档里已经锁存的旧 `round_limit_reached` 记录仍可读。
+- **代码**：`state.decide_world_end` 不再按 `round >= world.max_rounds` 追加入口；`turn.run_call_stage` 取消 `角色数 × max_rounds × calls_per_role_per_round` 的整局请求次数上限（保留每阶段时限、单次超时、结构重试、token 顶、总干预次数等）；`max_rounds` 字段仍在旧 `data/worlds/W01,W02.json` 与 `WorldData` 中只为旧存档/旧测试兼容，**不再参与结束判定和调用预算**。数据文件未改，因此 v0.11 刚生成的实机存档仍可读。
+- **UI**：六处回合显示去掉 `/12` 分母，只显示「第 N 回合」；步进不再有“剩余回合”压力。
+- **场景数**：本来就没有引擎硬限制，`scenes` 数由剧本数据决定；此前「压成 3 场景」只是我的改编建议，不是规则。跑团剧本可以保留更多场景/地点。
+- **测试**：新增 `engine_unlimited.rs` 2 项：把 W01 取对讲机推迟到第 13 回合仍能 `world_cleared`（旧逻辑会先 `round_limit_reached`）；`round=99` 没有目标达成时 `decide_world_end()==None`。旧 P3/P4/P5/P6/P7/shop 测试里依赖旧 12 回合窗口的用例改为**测试自带的 AbortAtBoundary 边界中止**，不改变产品规则；全套 **107 passed**。
+- **AI-KP 方案（下一阶段，本轮未实现）**：把“导演 AI”做成受约束的 `KeeperDecision`，不是自由写故事：
+  1. 只把当前已触发的剧本节点、公开事实、允许揭示的下一段交给 KP；未解锁节点、隐藏真相、角色私密不进入 prompt。
+  2. KP 只能返回结构化选择：`beat_id`（必须属于当前可用 beat）+ `narration`（公开叙述）；不能直接写数值、HP、物品、事实或判定结果。
+  3. `beat` 的触发条件和可应用 effect/台词白名单由 `WorldData` 脚本声明，Engine 校验后才走现有 `apply_effect`/事件/存档；越权输出直接拒绝并回退到下一条无条件确定性 beat。
+  4. KP 可在任意回合按剧本提前推进/收尾（如“第 2 回合哨兵提前回来”），不是固定回合表；它只是选择已列出的 beat，不改写剧本事实。
+  5. 没有强制 12 回合终止；若长时间无状态进展，只做 KP 催场/提示（可选），不自动结算。
+
 ## 待登记项
 
 后续如修改价格数字、prompt 文案、system prompt 版本、fixture_epoch 或核心机制，须在此追加一行并写明改了什么。

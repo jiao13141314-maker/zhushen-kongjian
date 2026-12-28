@@ -29,7 +29,7 @@ export function TextLive({ view }: { view: UiView }) {
           </h2>
         </div>
         <div className="text-live-meta">
-          第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
+          第 {view.round} 回合 · {phaseLabel(view.phase)}
         </div>
       </header>
 

@@ -14,7 +14,10 @@ use maingodspace_engine::command::{
 };
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
-use maingodspace_engine::{run_world, RunRequest};
+use maingodspace_engine::{
+    run_world, run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink,
+    RunOptions, RunRequest,
+};
 use serde_json::json;
 
 fn data_dir() -> PathBuf {
@@ -30,16 +33,35 @@ fn act(role: &str, action_id: &str, text: &str) -> ScriptPayload {
     })
 }
 
+/// D-027 后世界不再因 12 回合自动结束。旧 P3 测试沿用其事件/断言范围，
+/// 由测试自己以第 12 回合结束时的 AbortWorld 指令作有界收束（不是 gameplay 规则）。
+struct TestRoundGuard { calls: u32 }
+
+impl PlayerCommandSink for TestRoundGuard {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == 24 {
+            Some(PlayerCommand::AbortWorld { reason: "test only: end old P3 window at round 12".into() })
+        } else { None }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
+
 fn run_with(source: FixtureDecisionSource, seed: u64) -> maingodspace_engine::RunReport {
-    run_world(RunRequest {
-        world_id: "W01".into(),
-        seed,
-        data_dir: data_dir(),
-        source: Box::new(source.with_default_skip()),
-        strict: false,
-        clock: Arc::new(VirtualClock::new()),
-    })
-    .expect("W01 fixture 一局应能跑通")
+    run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(),
+            seed,
+            data_dir: data_dir(),
+            source: Box::new(source.with_default_skip()),
+            strict: false,
+            clock: Arc::new(VirtualClock::new()),
+        },
+        RunOptions {
+            player_commands: Some(Box::new(TestRoundGuard { calls: 0 })),
+            ..RunOptions::default()
+        },
+    ).expect("W01 fixture 一局应能跑通")
 }
 
 fn new_state() -> EngineState {
@@ -204,15 +226,20 @@ impl DecisionSource for NoResolveReaction {
 #[test]
 fn p3_acceptance_37_no_late_reaction_in_resolve() {
     let source = NoResolveReaction { inner: default_w01_script() };
-    let report = run_world(RunRequest {
-        world_id: "W01".into(),
-        seed: 42,
-        data_dir: data_dir(),
-        source: Box::new(source),
-        strict: false,
-        clock: Arc::new(VirtualClock::new()),
-    })
-    .expect("结算阶段无临时反制应跑通");
+    let report = run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(),
+            seed: 42,
+            data_dir: data_dir(),
+            source: Box::new(source),
+            strict: false,
+            clock: Arc::new(VirtualClock::new()),
+        },
+        RunOptions {
+            player_commands: Some(Box::new(TestRoundGuard { calls: 0 })),
+            ..RunOptions::default()
+        },
+    ).expect("结算阶段无临时反制应跑通");
 
     for round in 1..=report.final_state.round {
         let entries: Vec<_> = report.events.entries.iter()
@@ -329,20 +356,18 @@ fn p3_acceptance_54_world_end_priority() {
     let world = data.worlds.iter().find(|w| w.world_id == "W01").unwrap();
     let chars = data.characters;
 
-    // 组合 A：末回合同时满足 world_cleared 与 all_dead（以及 round_limit_reached）
+    // 组合 A：同时满足 world_cleared 与 all_dead（D-027 后回合数本身不再触发结束）
     let mut a = EngineState::new(
         load_data_dir(&data_dir()).unwrap().constants,
         rules.clone(),
         world.clone(),
         chars.clone(),
     );
-    a.round = world.max_rounds;
     a.objectives_completed.push("O01".into());
     for c in &mut a.characters { c.alive = false; }
     let (reason, dropped) = a.decide_world_end().unwrap();
     assert_eq!(reason, "all_dead");
     assert!(dropped.contains(&"world_cleared".to_string()));
-    assert!(dropped.contains(&"round_limit_reached".to_string()));
 
     // 组合 B：玩家中止 + 目标达成 → player_aborted 优先
     let mut b = EngineState::new(
@@ -351,7 +376,6 @@ fn p3_acceptance_54_world_end_priority() {
         world.clone(),
         chars,
     );
-    b.round = world.max_rounds;
     b.objectives_completed.push("O01".into());
     b.player_aborted = true;
     let (reason, dropped) = b.decide_world_end().unwrap();

@@ -17,7 +17,24 @@ use maingodspace_engine::progression::{
 use maingodspace_engine::shop::load_shop_catalog;
 use maingodspace_engine::state::{EngineState, WorldEndRecord};
 use maingodspace_engine::schedule::VirtualClock;
-use maingodspace_engine::{run_world, RunRequest};
+use maingodspace_engine::{
+    run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink, RunOptions, RunRequest,
+};
+
+/// 不再有 12 回合强制结算后，测试自己给未命中的 seed 发一次 abort，避免无限等待。
+struct AbortAtRound { calls: u32, at: u32 }
+
+impl PlayerCommandSink for AbortAtRound {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == self.at {
+            Some(PlayerCommand::AbortWorld { reason: "test watchdog".into() })
+        } else {
+            None
+        }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
 
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
@@ -157,14 +174,20 @@ fn strike_is_reachable_through_normal_turn_check_and_winner_flow() {
             target: None,
             intent_text: "我抡起短棍砸向巡检机".into(),
         }));
-        let report = run_world(RunRequest {
-            world_id: "W01".into(),
-            seed,
-            data_dir: data.clone(),
-            source: Box::new(script),
-            strict: false,
-            clock: Arc::new(VirtualClock::new()),
-        }).unwrap();
+        let report = run_world_with_options(
+            RunRequest {
+                world_id: "W01".into(),
+                seed,
+                data_dir: data.clone(),
+                source: Box::new(script),
+                strict: false,
+                clock: Arc::new(VirtualClock::new()),
+            },
+            RunOptions {
+                player_commands: Some(Box::new(AbortAtRound { calls: 0, at: 13 })),
+                ..RunOptions::default()
+            },
+        ).unwrap();
         if let Some(damaged) = report.events.entries.iter().find(|e| e.event_type == "EnemyDamaged") {
             assert_eq!(damaged.payload["attack"], 9);
             assert_eq!(damaged.payload["defense"], 1);

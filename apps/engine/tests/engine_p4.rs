@@ -12,9 +12,10 @@ use maingodspace_ai::gateway::{AiGateway, GatewayConfig};
 use maingodspace_ai::live::{LiveRequest, LiveResponse, Transport, TransportError};
 use maingodspace_ai::ProviderKind;
 use maingodspace_engine::ai_source::AiDecisionSource;
-use maingodspace_engine::run_world;
 use maingodspace_engine::schedule::VirtualClock;
-use maingodspace_engine::RunRequest;
+use maingodspace_engine::{
+    run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink, RunOptions, RunRequest,
+};
 
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
@@ -90,16 +91,35 @@ impl Transport for PanicTransport {
     }
 }
 
+/// D-027 后无限回合；P4 这些网关测试仍只需要旧 12 回合窗口，测试自己收束。
+struct StopAfter12 { calls: u32 }
+
+impl PlayerCommandSink for StopAfter12 {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == 24 {
+            Some(PlayerCommand::AbortWorld { reason: "test only: old 12-round window".into() })
+        } else { None }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
+
 fn run_with_gateway(gateway: AiGateway, seed: u64, strict: bool) -> maingodspace_engine::RunReport {
     let source = AiDecisionSource { gateway, data_dir: data_dir() };
-    run_world(RunRequest {
-        world_id: "W01".into(),
-        seed,
-        data_dir: data_dir(),
-        source: Box::new(source),
-        strict,
-        clock: Arc::new(VirtualClock::new()),
-    }).unwrap_or_else(|errs| panic!("run_world 失败：{}", errs.join("；")))
+    run_world_with_options(
+        RunRequest {
+            world_id: "W01".into(),
+            seed,
+            data_dir: data_dir(),
+            source: Box::new(source),
+            strict,
+            clock: Arc::new(VirtualClock::new()),
+        },
+        RunOptions {
+            player_commands: Some(Box::new(StopAfter12 { calls: 0 })),
+            ..RunOptions::default()
+        },
+    ).unwrap_or_else(|errs| panic!("run_world 失败：{}", errs.join("；")))
 }
 
 #[test]

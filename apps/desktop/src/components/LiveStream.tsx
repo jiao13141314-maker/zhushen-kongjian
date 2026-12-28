@@ -91,7 +91,7 @@ export function LiveStream({ view, focus = false }: Props) {
         <h2>世界直播流</h2>
         {view && (
           <span className="badge">
-            第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
+            第 {view.round} 回合 · {phaseLabel(view.phase)}
           </span>
         )}
       </div>

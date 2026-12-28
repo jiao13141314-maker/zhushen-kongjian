@@ -241,9 +241,8 @@ impl EngineState {
         }) {
             candidates.push("world_cleared".into());
         }
-        if self.round >= self.world.max_rounds {
-            candidates.push("round_limit_reached".into());
-        }
+        // D-027：不再按回合数强制截断。世界只会在目标达成、失败、全员倒下或
+        // 主神中止时结算；旧存档里已经锁存的 round_limit_reached 仍可正常恢复。
         let priority = &self.rules.world_end_priority;
         candidates.sort_by_key(|c| priority.iter().position(|p| p == c).unwrap_or(usize::MAX));
         candidates.dedup();

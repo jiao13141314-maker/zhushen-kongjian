@@ -647,3 +647,14 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 - AutoShop(profile, 100%)：5 件花 260，余额 40；R01 得「猎手瞳」、R02 得「铁骨」；R02 血统未覆盖。
 - 再选 W01（R01/R03）：属性 5 与血统保留，lineup 生效，worlds_cleared=2，last_error=None。
 - 该默认脚本不会主动选 strike；真实回合内 strike 已由 engine_combat_v011 第 4 项覆盖（W01 第 4 回合改 R02 为 strike，命中伤害 8、反击 1、HP 11、世界仍通关）。
+
+### 取消 12 回合上限（2026-12-28，D-027，v0.12.0）
+
+| 项目 | 结果 |
+|---|---|
+| 无限回合 | `decide_world_end` 不再追加 `round_limit_reached`；只由目标达成/失败、全员倒下、玩家中止结束。W01 第 13 回合取到对讲机仍会 `world_cleared`；round=99 无目标达成不会结束 |
+| 调用预算 | 去掉 `角色数 × max_rounds × 5` 的整局请求次数上限；保留每阶段时限、单次超时、结构重试、token 顶与干预次数。`max_rounds` 仅作旧字段保留，不再参与判定/预算 |
+| UI | App/LiveStream/PixelStage/RosterPanel/TacticalBoard/TextLive 六处只显示「第 N 回合」，不再显示 `/12` |
+| 兼容 | 不改 `data/worlds` 文件（数据锁不变），刚才实机生成的 v0.11 存档可继续读取；旧存档内已经锁存的 `round_limit_reached` 仍可恢复显示 |
+| 测试 | 新增 `engine_unlimited` 2 项；旧测试依赖旧 12 回合窗口的用例改为测试自带 `AbortAtBoundary`（不改产品规则）；`cargo test --workspace --offline` **107 passed** |
+| 剧本方向 | 场景数无硬限制；原装或改编跑团剧本可多地点展开。下一步 AI-KP 受约束 beat 方案见 D-027（待实现） |

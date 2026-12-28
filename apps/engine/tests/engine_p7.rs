@@ -248,7 +248,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             intervention: Some(Box::new(timeouts)),
             resume: false,
             player_intervention: None,
-            player_commands: None,
+            player_commands: Some(Box::new(AbortAtBoundary { calls: 0, at: 2 })),
             progression_commands: None,
 
                 initial_lineup: None,},
@@ -266,8 +266,9 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
     assert_eq!(timed_out.len(), 2);
     assert_eq!(timed_out[0].payload["timeout_seconds"], 60, "倒计时来自 constants.json");
     assert_eq!(report.final_state.death_override_used, 0);
-    // 两人均死亡 → all_dead 终局；D-015 结算保底 C 级 +50（无奖金）：1000 + 50 = 1050。
-    assert_eq!(report.final_state.treasury.vault_balance, 1050);
+    // R01/R02 被超时放弃后死亡；R03 仍活着。D-027 无回合上限，测试在第 2 回合边界主动中止世界，无结算收入。
+    assert_eq!(report.final_state.world_ended.as_ref().map(|w| w.reason.as_str()), Some("player_aborted"));
+    assert_eq!(report.final_state.treasury.vault_balance, 1000);
 
     // 验收 11 / 12 / 49：先干预 R01（HP=1、扣 100、异常现象），再拒绝 R02（正常死亡）。
     let save2 = temp_dir("death_save2");
@@ -297,7 +298,7 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
             intervention: Some(Box::new(mixed)),
             resume: false,
             player_intervention: None,
-            player_commands: None,
+            player_commands: Some(Box::new(AbortAtBoundary { calls: 0, at: 2 })),
             progression_commands: None,
 
                 initial_lineup: None,},
@@ -305,11 +306,11 @@ fn p7_acceptance_11_12_26_49_death_override_quota_and_timeout() {
     let st = &report2.final_state;
     assert_eq!(st.character("R01").unwrap().status.hp, 1);
     assert!(!st.character("R02").unwrap().alive);
-    // 干预扣 100 后 900/600；终局未通关，D-015 保底 C 级 +50 = 950/650。
-    assert_eq!(st.treasury.vault_balance, 950);
-    assert_eq!(st.treasury.run_available, 650);
+    // 干预扣 100 后 900/600；R03 还活着，测试在第 2 回合边界主动中止（无结算收入）。
+    assert_eq!(st.treasury.vault_balance, 900);
+    assert_eq!(st.treasury.run_available, 600);
     assert_eq!(st.treasury.run_spent, 100);
-    assert_eq!(st.interventions_used, 1);
+    assert_eq!(st.interventions_used, 2); // 一次免死干预 + 第 1 回合结束的测试中止指令
     assert_eq!(st.death_override_used, 1);
     let anomaly = report2.events.entries.iter().find(|e| {
         e.event_type == "WorldAdvanced" && e.payload.get("anomaly").is_some()
@@ -387,6 +388,21 @@ struct RerollOnce {
     target: Option<(String, String, String)>,
 }
 
+/// 无限回合后由测试自行在指定边界中止，避免重掷失败后原地等一个永远不来的回合上限。
+struct AbortAtBoundary { calls: u32, at: u32 }
+
+impl PlayerCommandSink for AbortAtBoundary {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == self.at {
+            Some(PlayerCommand::AbortWorld { reason: "测试收束：重掷后不再推进".into() })
+        } else {
+            None
+        }
+    }
+    fn report(&mut self, _outcome: &maingodspace_engine::CommandOutcome) {}
+}
+
 impl PlayerInterventionHook for RerollOnce {
     fn reroll_decision(&mut self, context: &RerollContext) -> Option<PlayerCommand> {
         if self.fired {
@@ -424,7 +440,8 @@ fn p7_reroll_window_keeps_old_check_and_charges_once() {
             intervention: None,
             resume: false,
             player_intervention: Some(Box::new(hook)),
-            player_commands: None,
+            // 每回合开始/结束各 drain 一次：第 5 次是第 3 回合开始，已在第 2 回合力门检定触发重掷。
+            player_commands: Some(Box::new(AbortAtBoundary { calls: 0, at: 5 })),
             progression_commands: None,
 
                 initial_lineup: None,},
@@ -439,11 +456,11 @@ fn p7_reroll_window_keeps_old_check_and_charges_once() {
         .filter(|e| e.event_type == "InterventionUsed" && e.payload["kind"] == "reroll").collect();
     assert_eq!(used.len(), 1);
     assert_eq!(used[0].payload["cost"], 40);
-    assert_eq!(report.final_state.interventions_used, 1);
-    // 重掷扣 40 后 960/660；重掷改变检定走向、本局未通关，D-015 保底 C 级 +50 = 1010/710。
-    assert_eq!(report.final_state.world_ended.as_ref().map(|w| w.reason.as_str()), Some("round_limit_reached"));
-    assert_eq!(report.final_state.treasury.vault_balance, 1010);
-    assert_eq!(report.final_state.treasury.run_available, 710);
+    assert_eq!(report.final_state.interventions_used, 2); // 一次重掷 + 第 3 回合开始的测试中止指令
+    // 重掷扣 40 后 960/660；重掷改变检定走向，第 3 回合开始前由测试指令主动中止世界（无保底收益）。
+    assert_eq!(report.final_state.world_ended.as_ref().map(|w| w.reason.as_str()), Some("player_aborted"));
+    assert_eq!(report.final_state.treasury.vault_balance, 960);
+    assert_eq!(report.final_state.treasury.run_available, 660);
     assert_eq!(report.final_state.treasury.run_spent, 40);
     assert_eq!(report.final_state.phase, Phase::WorldEnd);
     fs::remove_dir_all(&root).unwrap();

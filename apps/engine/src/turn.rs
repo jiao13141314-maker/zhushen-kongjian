@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use maingodspace_core::budget::{
-    effective_request_timeout, is_response_late, reserve_attempt, run_request_attempt_limit,
+    effective_request_timeout, is_response_late, reserve_attempt,
     stage_limit, token_cap_reached, warning_reached, CallStage,
 };
 use maingodspace_core::check::{resolve_check, CheckContext};
@@ -193,7 +193,9 @@ fn run_call_stage<S: DecisionSource + ?Sized>(
     max_retries: u32,
 ) -> Vec<ScriptPayload> {
     let budget = state.constants.ai_budget.clone();
-    let limit = run_request_attempt_limit(state.characters.len() as u32, state.world.max_rounds, &budget);
+    // D-027：只保留每阶段的时间/重试/token 约束，不再按“角色数 × max_rounds”
+    // 给整局发一个会永久停下的次数上限；文字版可以一直推进到剧本结算。
+    let limit = u32::MAX;
     let stage_budget = call_stage_to_budget(stage);
     let stage_limit_secs = stage_limit(stage_budget, &budget);
     let round_limit_secs = budget.round_deadline_seconds;

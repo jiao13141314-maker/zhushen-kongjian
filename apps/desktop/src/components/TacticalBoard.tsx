@@ -561,7 +561,7 @@ export function TacticalBoard({ view }: { view: UiView | null }) {
         <div className="px-hud">主神视角 · {active?.name ?? view.scene_name}</div>
         <div className="px-live on">
           <i className="px-dot" />
-          世界直播 LIVE · 第 {view.round}/{view.max_rounds} 回合 · {phaseLabel(view.phase)}
+          世界直播 LIVE · 第 {view.round} 回合 · {phaseLabel(view.phase)}
         </div>
 
         {units.map((c) => {

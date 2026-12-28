@@ -22,7 +22,9 @@ use maingodspace_engine::persistence::{
 };
 use maingodspace_engine::schedule::VirtualClock;
 use maingodspace_engine::state::EngineState;
-use maingodspace_engine::{run_world_with_options, RunOptions, RunRequest};
+use maingodspace_engine::{
+    run_world_with_options, CommandOutcome, PlayerCommand, PlayerCommandSink, RunOptions, RunRequest,
+};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -54,6 +56,19 @@ fn copy_dir(src: &Path, dst: &Path) {
     }
 }
 
+/// D-027 后无限回合；P6 的存档测试沿用旧 12 回合窗口，测试自己收束。
+struct StopAfter12 { calls: u32 }
+
+impl PlayerCommandSink for StopAfter12 {
+    fn next_command(&mut self) -> Option<PlayerCommand> {
+        self.calls += 1;
+        if self.calls == 24 {
+            Some(PlayerCommand::AbortWorld { reason: "test only: old 12-round window".into() })
+        } else { None }
+    }
+    fn report(&mut self, _outcome: &CommandOutcome) {}
+}
+
 fn run_saved(data: PathBuf, save: PathBuf, seed: u64, resume: bool) -> maingodspace_engine::RunReport {
     run_world_with_options(
         RunRequest {
@@ -64,7 +79,8 @@ fn run_saved(data: PathBuf, save: PathBuf, seed: u64, resume: bool) -> maingodsp
             strict: false,
             clock: Arc::new(VirtualClock::new()),
         },
-        RunOptions { save_dir: Some(save), intervention: None, resume, player_intervention: None, player_commands: None, progression_commands: None,
+        RunOptions { save_dir: Some(save), intervention: None, resume, player_intervention: None,
+            player_commands: Some(Box::new(StopAfter12 { calls: 0 })), progression_commands: None,
                 initial_lineup: None,},
     )
     .unwrap_or_else(|errs| panic!("P6 运行失败：{}", errs.join("；")))
@@ -296,7 +312,7 @@ fn p6_acceptance_51_resume_idempotent() {
             save_dir: Some(save.clone()),
             intervention: Some(Box::new(first_source)),
             resume: false,
-            player_intervention: None, player_commands: None, progression_commands: None,
+            player_intervention: None, player_commands: Some(Box::new(StopAfter12 { calls: 0 })), progression_commands: None,
 
                 initial_lineup: None,},
     ).unwrap_err();
@@ -335,26 +351,26 @@ fn p6_acceptance_51_resume_idempotent() {
             save_dir: Some(save.clone()),
             intervention: Some(Box::new(second_source)),
             resume: true,
-            player_intervention: None, player_commands: None, progression_commands: None,
+            player_intervention: None, player_commands: Some(Box::new(StopAfter12 { calls: 0 })), progression_commands: None,
 
                 initial_lineup: None,},
     ).unwrap_or_else(|e| panic!("续跑失败：{}", e.join("；")));
     let st = &resumed.final_state;
     assert_eq!(st.characters.iter().find(|c| c.id == "R01").unwrap().status.hp, 1);
     assert_eq!(st.characters.iter().find(|c| c.id == "R02").unwrap().status.hp, 1);
-    // 终局按 D-015 结算保底 C 级 +50（未通关、无奖金）：800 + 50 = 850，本局可用 500 + 50 = 550。
-    assert_eq!(st.treasury.vault_balance, 850);
-    assert_eq!(st.treasury.run_available, 550);
+    // 两次干预后 800/500；两人复活后 R03 仍活着，D-027 无限回合，测试在第 12 回合边界中止世界（无结算收入）。
+    assert_eq!(st.treasury.vault_balance, 800);
+    assert_eq!(st.treasury.run_available, 500);
     assert_eq!(st.treasury.run_spent, 200);
     assert_eq!(st.settlement_paid, true);
-    assert_eq!(st.interventions_used, 2);
+    assert_eq!(st.interventions_used, 3); // 两次免死 + 第 12 回合边界的测试中止
     assert_eq!(st.death_override_used, 2);
     assert!(st.pending_prompts.is_empty());
     assert_eq!(st.handled_decision_ids.len(), 2);
     let prompted = resumed.events.entries.iter().filter(|e| e.event_type == "InterventionPrompted").count();
     let used = resumed.events.entries.iter().filter(|e| e.event_type == "InterventionUsed").count();
     assert_eq!(prompted, 2, "两个弹窗各出现一次");
-    assert_eq!(used, 2, "两次干预各扣一次神力");
+    assert_eq!(used, 3, "两次免死干预各扣一次神力，另有第 12 回合边界的测试中止指令");
     let damage = resumed.events.entries.iter().filter(|e| e.event_type == "DamageApplied").count();
     assert_eq!(damage, 2, "续跑未重复结算伤害");
 

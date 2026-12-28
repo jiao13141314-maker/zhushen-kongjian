@@ -30,6 +30,8 @@ Windows 单机桌面游戏：**AI 决定意图，程序决定事实**。玩家�
 ![v0.11.0 战斗与确定性伤害预览](docs/assets/v0.11-combat.png)
 ![v0.11.0 血统与个人天赋商店预览](docs/assets/v0.11-shop-traits.png)
 
+> **v0.12.0（D-027）· 取消回合上限，演到剧本结算**：文字版不再在第 12 回合强制结束；只由目标达成/失败、全员倒下或主神中止收束。旧的 `max_rounds` 字段保留兼容但不再参与结束判定和 AI 调用预算，UI 只显示「第 N 回合」。数据文件未改，v0.11 存档可继续读。场景数从来没有引擎硬限制——原装/改编跑团剧本可以按需要展开多地点。下一步的 AI-KP 是受约束的 `KeeperDecision`：只允许从剧本当前可用 beat 里选择并给旁白，engine 校验后才应用 effect。
+
 ## 目录结构
 
 ```text
@@ -119,8 +121,8 @@ Windows 打包与发布清单（私钥只经环境变量提供，**禁止入库�
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\maingodspace.key"
 # 若生成密钥时设置了密码，再设置 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-scripts/build-windows.ps1 -Version 0.11.0
-scripts/generate-latest-json.ps1 -Version 0.11.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.11.0"
+scripts/build-windows.ps1 -Version 0.12.0
+scripts/generate-latest-json.ps1 -Version 0.12.0 -BundleUrl "https://github.com/jiao13141314-maker/zhushen-kongjian/releases/download/v0.12.0"
 ```
 
 把 `latest.json` 与 `apps/desktop/src-tauri/target/release/bundle/nsis` 下的 `MainGodSpace_<版本>_x64-setup.exe` 及其同名 `.sig` 一并上传到对应 GitHub Release（`bundle.resources` 会把仓库 `data/` 一并装入安装目录，安装版依赖它加载世界、角色与提示词数据，勿删）（Tauri 2 的 Windows 更新产物就是 NSIS 安装包本身，不再生成 `.zip`）。`plugins.updater.requireSignedVersion: true` 会校验签名 trusted comment 中的版本号与清单一致，防止旧包配新版本号的降级攻击；手工重新签名时须传 `--app-version <版本>`（`tauri build` 会自动设置）。
