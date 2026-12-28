@@ -634,5 +634,16 @@ P8 结算新增 `ProgressCounterUpdated` 与 `AchievementUnlocked` 两类公开�
 | 伤害 | 3D6 只决定命中；命中后 `max(1, 攻击−防御)`，无伤害骰、无暴击/闪避；敌人存活固定反扑 `max(1, enemy.attack−角色防御)`；击杀当次不反击；payload 带算式、rolls=[] |
 | 敌人 | `data/combat.json` 两个可选敌人：W01 S03 锈蚀巡检机、W02 S12 隔离区游荡者；两个场景各加 `strike` 动作，不影响原通关路线；`enemy_hp` 入快照、新周目清空 |
 | UI | TextLive 威胁条（名称/HP/攻防）+ 战斗字幕算式；GrowthPanel 新种类商品卡与「主神指定采购」；RosterPanel 显示血统、个人天赋、攻击/防御/先攻/检定加成 |
-| 验证 | cargo **104 passed**（新 engine_combat_v011 3 项：公式/反击无骰、血统+天赋+训练+护甲应用、check bonus）；tsc / vite 50 modules；Playwright 威胁条、字幕、23 商品、buy_shop_item 提交；截图 docs/assets/v0.11-combat.png、v0.11-shop-traits.png |
+| 验证 | cargo **105 passed**（engine_combat_v011 4 项：公式/反击无骰、血统+天赋+训练+护甲应用、check bonus、真实回合 strike 3D6 命中）；tsc / vite 50 modules；Playwright 威胁条、字幕、23 商品、buy_shop_item 提交；截图 docs/assets/v0.11-combat.png、v0.11-shop-traits.png |
 | 边界 | 先攻不另掷骰；无状态异常/暴击/闪避；敌人为可选遭遇，不新增世界/目标/成就；world_data_version 1.5.0 / R02 card_version 1.1.0，v0.10 旧存档需新开；安装包未重打 |
+
+### 新存档全流程实测（2026-12-28，`tools/playthrough/src/bin/flow_v011.rs`）
+
+`cargo run --offline -q --manifest-path tools/playthrough/Cargo.toml --bin flow_v011` → `FLOW OK`（seed 5，临时存档 `mgs_flow_v011_fresh`）：
+
+- W01 只选 R01/R02：第 4 回合 clear，S 级；R01/R02 各 100 点，R03=0（未出战）。
+- 主神指定采购：R01 观察训练 45（观察→5）、勘测镜 30、强心针 25（max HP→12）；R02 余烬之血 60（max HP→14、攻击→12）、加厚护腕 40。共 5 次 ShopPurchase，两人点数→0。
+- 升级到空间 2 级；选 W02 并改为三人出战（属性的 5、血统保留）；resume 跑通 W02（第 7 回合 clear），三人各 100 点。
+- AutoShop(profile, 100%)：5 件花 260，余额 40；R01 得「猎手瞳」、R02 得「铁骨」；R02 血统未覆盖。
+- 再选 W01（R01/R03）：属性 5 与血统保留，lineup 生效，worlds_cleared=2，last_error=None。
+- 该默认脚本不会主动选 strike；真实回合内 strike 已由 engine_combat_v011 第 4 项覆盖（W01 第 4 回合改 R02 为 strike，命中伤害 8、反击 1、HP 11、世界仍通关）。

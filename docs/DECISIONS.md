@@ -340,7 +340,14 @@ $ curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://index.crates.io/config
   - 两个可选敌人：W01 S03 锈蚀巡检机（10HP/攻3/防1）、W02 S12 隔离区游荡者（12HP/攻4/防2）；各场景新增 `strike` 近战动作，成功效果指向各自敌人。敌人不挡原通关路线，不新增世界/目标；进入场景不强制开战。`enemy_hp` 入快照 `progress`、新周目清空，击杀计数 `counters.enemies_defeated`。
   - 实例（测试断言）：W02 的 R02 = 体魄4 + 强袭2 + 短棍伤害+1 + 基础2 = 攻击9；游荡者防2 → 命中伤害 `max(1, 9−2)=7`（12→5）；R02 防御 `1+floor(4/2)=3`，敌人攻4 → 反击 `max(1,4−3)=1`（12→11）；第二次命中 5→0 并击杀，不再反击。R01 单人该场景只有攻击4，会被反杀。
 - **UI**：GrowthPanel 商品卡显示种类/等级/效果（血统/天赋/训练标签）；新增「主神指定采购」对象+商品选择；RosterPanel 展示血统、个人天赋与攻击/防御/先攻/检定加成派生值；TextLive 显示当前场景威胁 HP/攻防；narrative 对 EnemyDamaged/EnemyDefeated 和反击输出算式。
-- **验证**：`cargo test --workspace --offline` **104 passed / 0 failed**（新增 `engine_combat_v011` 3 项：确定性伤害/反击、血统天赋训练护甲、trait check bonus）；`tsc --noEmit`、`vite build` 50 modules；Playwright mock 验证 TextLive 威胁条与战斗字幕、GrowthPanel 的 23 商品 / 血统分类 / 主神指定采购（提交 `buy_shop_item`）。截图 `docs/assets/v0.11-shop-traits.png`、`docs/assets/v0.11-combat.png`。
+- **验证**：`cargo test --workspace --offline` **105 passed / 0 failed**（`engine_combat_v011` 4 项：确定性伤害/反击、血统天赋训练护甲、trait check bonus、真实 W01 回合内 strike 通过 3D6 命中并触发反击/通关）；`tsc --noEmit`、`vite build` 50 modules；Playwright mock 验证 TextLive 威胁条与战斗字幕、GrowthPanel 的 23 商品 / 血统分类 / 主神指定采购（提交 `buy_shop_item`）。截图 `docs/assets/v0.11-shop-traits.png`、`docs/assets/v0.11-combat.png`。
+- **新存档全流程实测（2026-12-28，`tools/playthrough/src/bin/flow_v011.rs`）**：新临时存档 `mgs_flow_v011_fresh`，seed 5：
+  1. 首局 W01 只选 R01/R02 出战 → 第 4 回合 clear、S 级、R01/R02 各 100 点，未出战的 R03 为 0。
+  2. 局间主神指定采购：R01 观察训练 45（观察 4→5）、勘测镜 30、强心针 25（生命上限 10→12）；R02 余烬之血 60（血统，生命上限 12→14）、加厚护腕 40 → R02 攻击 9→12。两人点数都归 0；事件 ShopPurchase=5。
+  3. 花神力升级空间到 2 级；把 W02 的出战名单设为 R01/R02/R03（中间换人、属性/血统保留）。resume 运行 W02 → 第 7 回合 clear、三人各得 100 点。
+  4. AI 自动消费 profile/100%：5 件共花 260，余额 40；R01 得到个人天赋「猎手瞳」、R02 得到「铁骨」，R02 血统未被覆盖。
+  5. 再次选 W01（R01/R03 出战）：R01 的观察 5、R02 的余烬之血保留；counters.worlds_cleared=2；last_error=None，脚本 `FLOW OK`。
+- **说明**：上述全流程用现有 W01/W02 默认确定性脚本，所以没有主动选 strike；回合内 strike 的真实命中/反击由新增的 `engine_combat_v011` 第 4 项单独覆盖（改 W01 第 4 回合 R02 wait 为 strike，遍历 seed 找到命中，校验伤害 8、反击 1、角色 HP 11、世界仍通关）。
 - **边界 / 注意**：先攻仍是原规则（不另掷骰）；没有暴击/闪避/状态异常；敌人只在两处场景可打，没有额外奖励或新成就。`data/worlds/W01,W02`、`characters/R02` 哈希变了（world_data_version 1.5.0 / R02 card_version 1.1.0），**v0.10 旧存档会因数据版本锁不匹配而不能续**，需新开一局。Windows 安装包未重打。
 
 ## 待登记项

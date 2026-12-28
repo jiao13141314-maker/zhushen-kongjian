@@ -90,6 +90,7 @@ fn main() {
         save_dir: dir.to_string_lossy().into(),
         resume: false,
         world_id: Some(world_id.clone()),
+        participant_ids: None,
     }).unwrap();
     let t0 = Instant::now();
     assert!(wait_until(10, || dir.join("manifest.json").exists()), "manifest 未生成");
@@ -219,6 +220,7 @@ fn main() {
         save_dir: dir.to_string_lossy().into(),
         resume: true,
         world_id: None, // 省略时从当前活动槽自动判定世界
+        participant_ids: None,
     }).unwrap();
     let t1 = Instant::now();
     assert!(wait_until(45, || !state.inner.lock().unwrap().running), "第二周目未结束");

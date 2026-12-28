@@ -1,8 +1,12 @@
 // D-026：血统 / 个人天赋 / 属性训练 / 确定性伤害。
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use maingodspace_core::schema::load_data_dir;
+use maingodspace_engine::command::{
+    default_w01_script, ActionIntent, CallType, ScriptPayload,
+};
 use maingodspace_engine::combat::{
     character_combat_stats, enemy_current_hp, load_combat_catalog,
 };
@@ -12,6 +16,8 @@ use maingodspace_engine::progression::{
 };
 use maingodspace_engine::shop::load_shop_catalog;
 use maingodspace_engine::state::{EngineState, WorldEndRecord};
+use maingodspace_engine::schedule::VirtualClock;
+use maingodspace_engine::{run_world, RunRequest};
 
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data")
@@ -136,4 +142,40 @@ fn trait_check_bonus_is_included_in_combat_stats() {
     let stats = character_combat_stats(&state, state.character("R01").unwrap());
     assert_eq!(stats.check_bonus, 1);
     assert_eq!(stats.armor_bonus, 1);
+}
+
+#[test]
+fn strike_is_reachable_through_normal_turn_check_and_winner_flow() {
+    let data = data_dir();
+    let mut hit_seed = None;
+    for seed in 1..=30 {
+        let mut script = default_w01_script();
+        // 默认 W01 fixture 第 4 回合 R02 是 wait；改成真正的 strike 动作。
+        script.insert(4, "R02", CallType::Action, 0, ScriptPayload::Action(ActionIntent {
+            character_id: "R02".into(),
+            action_id: "strike".into(),
+            target: None,
+            intent_text: "我抡起短棍砸向巡检机".into(),
+        }));
+        let report = run_world(RunRequest {
+            world_id: "W01".into(),
+            seed,
+            data_dir: data.clone(),
+            source: Box::new(script),
+            strict: false,
+            clock: Arc::new(VirtualClock::new()),
+        }).unwrap();
+        if let Some(damaged) = report.events.entries.iter().find(|e| e.event_type == "EnemyDamaged") {
+            assert_eq!(damaged.payload["attack"], 9);
+            assert_eq!(damaged.payload["defense"], 1);
+            assert_eq!(damaged.payload["damage"], 8);
+            assert!(report.events.entries.iter().any(|e| e.event_type == "DamageApplied"
+                && e.payload["source"] == "enemy_retaliation" && e.payload["damage"] == 1));
+            assert_eq!(report.final_state.world_ended.as_ref().unwrap().reason, "world_cleared");
+            assert_eq!(report.final_state.character("R02").unwrap().status.hp, 11);
+            hit_seed = Some(seed);
+            break;
+        }
+    }
+    assert!(hit_seed.is_some(), "strike 应能通过正常 3D6 检定并命中敌人");
 }

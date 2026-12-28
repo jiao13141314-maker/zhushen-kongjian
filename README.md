@@ -74,6 +74,9 @@ cargo run --offline -q -p maingodspace-engine -- --world W02 --seed 5 --provider
 bash scripts/playthrough.sh W01 W02 5
 bash scripts/playthrough.sh W02 W01 5
 
+# v0.11 新存档全流程：选人→W01→个人点数采购→升级→W02→自动消费→换人再选世界
+cargo run --offline -q --manifest-path tools/playthrough/Cargo.toml --bin flow_v011
+
 # 使用真实墙钟与并发调度发出阶段内请求（验收 24 日志时间戳差 < 2 秒）
 cargo run --offline -q -p maingodspace-engine -- --world W01 --seed 5 --provider fixture --wall-clock --out logs/run_W01_5_wall.jsonl
 
