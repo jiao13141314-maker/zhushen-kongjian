@@ -7,6 +7,7 @@ import path from "node:path";
 import os from "node:os";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import { AI_CONFIG_PATH, usableAiConfig } from "./ai_config.mjs";
 
 const root=path.resolve(process.env.MGS_WEB_ROOT || path.dirname(fileURLToPath(import.meta.url)));
 const addr="127.0.0.1";
@@ -14,6 +15,7 @@ const addr="127.0.0.1";
 // always stays offline even if the parent process uses a model.
 const sol=process.argv.slice(2).includes("--sol");
 if(sol && process.env.MGS_OFFLINE==="1") throw new Error("当前已强制离线，Sol 未启动。");
+if(sol && !usableAiConfig()) throw new Error("Sol 版尚未配置 AI API：请从选择版本页进入「AI 接入设置」。");
 const port=Number(process.env.MGS_WEB_PORT || (sol?5273:5272));
 const host=addr+":"+port, origin="http://"+host;
 const save=path.resolve(process.env.MGS_WEB_SAVE_DIR || path.join(process.env.APPDATA || os.tmpdir(),"MainGodSpaceWebTrial",sol?"save061-share-sol":"save061-share"));
@@ -35,13 +37,17 @@ function engine(){
  if(worker) return worker;
  const env={...process.env,MGS_DATA_DIR:path.join(root,"data"),MGS_WEB_SAVE_DIR:save};
  delete env.MGS_AI_CONFIG;
- if(sol){
-   delete env.MGS_OFFLINE;
-   env.MGS_ROLE_AI="codex-sol";
- }else{
-   env.MGS_OFFLINE="1";
-   delete env.MGS_ROLE_AI;
- }
+  if(sol){
+    delete env.MGS_OFFLINE;
+    env.MGS_ROLE_AI="codex-sol";
+    env.CODEX_APP_RUNTIME_CLI_PATH=path.join(root,"ai_bridge","codex.exe");
+    env.MGS_AI_BRIDGE_CONFIG=AI_CONFIG_PATH;
+  }else{
+    env.MGS_OFFLINE="1";
+    delete env.MGS_ROLE_AI;
+    delete env.CODEX_APP_RUNTIME_CLI_PATH;
+    delete env.MGS_AI_BRIDGE_CONFIG;
+  }
  const p=spawn(binary,sol?["--sol"]:[],{cwd:root,windowsHide:true,env,stdio:["pipe","pipe","inherit"]});
  worker=p;
  const line=readline.createInterface({input:p.stdout,crlfDelay:Infinity});
