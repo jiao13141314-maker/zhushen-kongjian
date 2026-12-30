@@ -20,8 +20,8 @@ const save=path.resolve(process.env.MGS_WEB_SAVE_DIR || path.join(process.env.AP
 const binary=path.join(root,process.platform==="win32"?"web_session.exe":"web_session");
 const dist=path.join(root,"dist");
 const index=fs.readFileSync(path.join(dist,"index.html"),"utf8")
- .replace("<head>",'<head><meta name="mgs-edition" content="06.1"><meta name="mgs-platform" content="local-web"><meta name="mgs-roles" content="'+(sol?"codex-sol":"local")+'">')
- .replace(/<title>.*?<\/title>/,'<title>主神空间 · 网页试玩版 06.1'+(sol?' · Sol':' · 本地')+'</title>');
+ .replace("<head>",'<head><meta name="mgs-edition" content="v0.16.0"><meta name="mgs-platform" content="local-web"><meta name="mgs-roles" content="'+(sol?"codex-sol":"local")+'">')
+ .replace(/<title>.*?<\/title>/,'<title>主神空间 · 网页试玩版 v0.16.0'+(sol?' · Sol':' · 本地')+'</title>');
 const files=new Map();
 const mime={".mp3":"audio/mpeg",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".woff2":"font/woff2"};
 for(const entry of fs.readdirSync(path.join(dist,"assets"),{withFileTypes:true})){
