@@ -38,6 +38,35 @@
     },
     "bloodline": { "type": ["string", "null"] },
     "personal_talents": { "type": "array", "items": { "type": "string" } },
+    "personal_talent_ranks": { "type": "object", "additionalProperties": { "enum": ["D", "C", "B", "A", "S"] } },
+    "inborn_talent": {
+      "type": ["object", "null"],
+      "required": ["talent_id", "name", "description", "motto", "rule"],
+      "properties": {
+        "talent_id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "motto": { "type": "string" },
+        "rule": { "type": "object" },
+        "alternatives": { "type": "array", "items": { "type": "object" } }
+      },
+      "additionalProperties": false
+    },
+    "innate_talent": {
+      "type": ["object", "null"],
+      "required": ["def"],
+      "properties": {
+        "def": { "type": "object", "required": ["talent_id", "name", "motto", "description", "bonus"] },
+        "rank": { "enum": ["D", "C", "B", "A", "S"] },
+        "marks": { "type": "integer", "minimum": 0 },
+        "clears": { "type": "integer", "minimum": 0 },
+        "earned": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "decision": { "type": ["object", "null"] },
+        "used": { "type": "object" },
+        "rallied": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
     "skills": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 3 } },
     "equipment": {
       "type": "array",

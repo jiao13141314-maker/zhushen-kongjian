@@ -1,0 +1,1033 @@
+{
+  "schema_version": 1,
+  "world_data_version": "2.0.0",
+  "world_id": "请勿替人答到",
+  "name": "请勿替人答到",
+  "description": "排空了三年的泳馆，夜班员每天都要点一次人头。你们来做拆馆前的清点。她叫到六十四号，池底的瓷砖下面有人游了过去。",
+  "world_tier": 3,
+  "max_rounds": 16,
+  "starting_scene_id": "旧泳馆",
+  "scenes": [
+    {
+      "scene_id": "旧泳馆",
+      "name": "旧泳馆",
+      "description": "池底的蓝砖干得发白。看台下积着一层浅水，水面只映出一盏灯。",
+      "visible_information": [
+        "高潞的柜号是九号",
+        "池边挂着六十四号柜的备用观察管",
+        "夜巡册上的红字笔迹和旧墨不一样"
+      ],
+      "interactables": [
+        "木鱼",
+        "观察管",
+        "蓝腕带",
+        "夜巡册"
+      ],
+      "hazards": [
+        "白珠全沉的示意图上，一张嘴里灌满了水"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "exits": [
+        {
+          "to_scene_id": "更衣道",
+          "via_action_id": "进更衣道",
+          "locked": false
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等身边人给信号。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "从现在的位置再看一遍。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "数两根管",
+          "name": "数两根管",
+          "description": "站到观察管刻度线正前方，对照高潞腕上的白珠。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_起号",
+            "missing_clue:验过借气"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:验过借气"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "等一轮空号",
+          "name": "等一轮空号",
+          "description": "不出声，观察下一个无人回应的柜号和大门。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_两边",
+            "missing_clue:空号过去"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:空号过去"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "进更衣道",
+          "name": "进更衣道",
+          "description": "避开看台下的积水，顺着人影游动的方向走。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:泳06_过号"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:更衣道"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "更衣道",
+      "name": "更衣道",
+      "description": "铁柜间夹着一面细长的水银镜，镜面将池边的观察管映得很清楚。",
+      "visible_information": [
+        "六十四号柜有录音机和交班卡",
+        "黄线每过一道柜缝，木鱼就响一下",
+        "两头都能走到跳台底"
+      ],
+      "interactables": [
+        "交班卡",
+        "录音机",
+        "挂衣钩",
+        "复点键"
+      ],
+      "hazards": [
+        "第三道柜缝后，点号器将再次回到六十四"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "exits": [
+        {
+          "to_scene_id": "跳台底",
+          "via_action_id": "推门上台",
+          "locked": false
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等身边人给信号。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "从现在的位置再看一遍。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "查交班卡",
+          "name": "查交班卡",
+          "description": "先撕交班卡，查他最后一次巡池走到哪儿。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_复点",
+            "missing_clue:查过柜子"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:查过柜子",
+            "gain_clue:找到巡线"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拿录音试答",
+          "name": "拿录音试答",
+          "description": "把录音里那声“到”放给点号器，看看会不会跟真人一样扣珠。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_复点",
+            "missing_clue:查过柜子"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:查过柜子",
+            "gain_clue:带子试答"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "马上去拦高潞",
+          "name": "马上去拦高潞",
+          "description": "不再耽搁，先去抢她嘴边的话筒。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:泳06_巡线|keeper_beat:泳06_带声",
+            "missing_clue:揭下旧单",
+            "missing_clue:赶往跳台"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:赶往跳台",
+            "gain_clue:没拿旧单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "取下事故单",
+          "name": "取下事故单",
+          "description": "多留一拍揭下事故单。明确会耽搁，可能来不及阻止最后一次代答。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:泳06_巡线|keeper_beat:泳06_带声",
+            "missing_clue:赶往跳台",
+            "missing_clue:揭下旧单"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:揭下旧单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "取走铜齿",
+          "name": "取走铜齿",
+          "description": "把单子和铜齿装进口袋，转过最后一排柜子。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_旧单",
+            "missing_clue:赶往跳台"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:赶往跳台",
+            "gain_clue:拿到铜齿"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "推门上台",
+          "name": "推门上台",
+          "description": "推开防火门，直奔梯子背后。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:泳06_门口"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:跳台底"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "跳台底",
+      "name": "跳台底",
+      "description": "木鱼和点号器一左一右吊在梯子上，脚下那片砖在往上鼓。",
+      "visible_information": [
+        "话筒线绕着一把回声板的扳手",
+        "池底观察孔被黑胶封住",
+        "点号器带一把铜锁"
+      ],
+      "interactables": [
+        "话筒",
+        "黑胶",
+        "扳手",
+        "观察孔",
+        "木鱼"
+      ],
+      "hazards": [
+        "第三粒珠子沉到底，持带人会在干地上溺水"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "exits": [
+        {
+          "to_scene_id": "干池",
+          "via_action_id": "拖梯下池",
+          "locked": false
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等身边人给信号。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "从现在的位置再看一遍。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "裹住木鱼",
+          "name": "裹住木鱼",
+          "description": "用教练服包住木鱼，隔开话筒，扶高潞坐稳。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_赶上",
+            "missing_beat:泳06_晚到",
+            "missing_clue:拦过话筒"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:拦过话筒",
+            "gain_clue:高潞能写"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "抄下沉点",
+          "name": "抄下沉点",
+          "description": "记下九号被卷入的位置，把空腕带系在梯脚。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_溺水",
+            "missing_clue:拦过话筒"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:拦过话筒",
+            "gain_clue:高潞沉底"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "挑开观察孔",
+          "name": "挑开观察孔",
+          "description": "顺着胶带边缘揭开观察孔，尽量保住孔里的放大片。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_胶布",
+            "missing_clue:锁定六四"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:锁定六四",
+            "gain_clue:留下镜片"
+          ],
+          "failure_effects": [
+            "gain_clue:锁定六四",
+            "gain_clue:镜片碎了",
+            "damage:1"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拖梯下池",
+          "name": "拖梯下池",
+          "description": "和马小川一起把梯子拖到最深的那一端。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:泳06_看清|keeper_beat:泳06_割破"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:干池"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "干池",
+      "name": "干池",
+      "description": "脚下每一块砖都映着另一座泳馆。那里的水面和你的鞋底只隔半寸。",
+      "visible_information": [
+        "板面朝屋顶，声音散开。朝池底，水下的人能听清",
+        "开口喊名字和替人答到用的是同一支话筒",
+        "铜齿能停机，砸锁会弹回"
+      ],
+      "interactables": [
+        "回声板",
+        "铜锁",
+        "拖梯",
+        "池边话筒"
+      ],
+      "hazards": [
+        "没有方向的声音会把水下人引向不同的出口"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "回声板",
+          "type": "mechanism",
+          "initial_value": "朝屋顶",
+          "allowed_values": [
+            "朝屋顶",
+            "朝池底"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "exits": [
+        {
+          "to_scene_id": "淋浴间",
+          "via_action_id": "穿过喷头",
+          "locked": false
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等身边人给信号。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "从现在的位置再看一遍。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "挑出下课哨",
+          "name": "挑出下课哨",
+          "description": "把写有下课曲的哨片递给小川，核对回声板朝向。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_练习",
+            "missing_clue:哨片装妥"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:哨片装妥"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "借屋顶传音",
+          "name": "借屋顶传音",
+          "description": "让曲子从穹顶反下来，守好活门。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_复唱",
+            "fact:回声板=朝屋顶",
+            "missing_clue:回声发出"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回声发出",
+            "gain_clue:声音散开"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把曲子压下去",
+          "name": "把曲子压下去",
+          "description": "将收操曲沿板送进池底，给人影一个明确的方向。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_复唱",
+            "fact:回声板=朝池底",
+            "missing_clue:回声发出"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回声发出",
+            "gain_clue:声音集中"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把梯子送下去",
+          "name": "把梯子送下去",
+          "description": "伸下梯子，把抓住梯脚的石沅拉回干地。继续呼喊，等水面平静。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_开门",
+            "missing_clue:收梯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收梯",
+            "gain_clue:师父回来",
+            "gain_clue:小川同行"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "用镜片给方向",
+          "name": "用镜片给方向",
+          "description": "让小川把镜里读出的方向反过来敲给师父，留他在岸上牵绳。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_打散",
+            "clue:留下镜片",
+            "missing_clue:收梯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收梯",
+            "gain_clue:师父回来",
+            "gain_clue:小川同行"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "贴着池沿敲巡线",
+          "name": "贴着池沿敲巡线",
+          "description": "沿着交班卡上的巡线一路敲砖，把白帽子引回小川手边。贴着池沿走会割伤膝盖。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_打散",
+            "clue:找到巡线",
+            "clue:镜片碎了",
+            "missing_clue:收梯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收梯",
+            "gain_clue:师父回来",
+            "gain_clue:小川同行",
+            "damage:2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "答应小川换人",
+          "name": "答应小川换人",
+          "description": "让小川带绳进小孔，明确绳子只够把师父送回来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_打散",
+            "missing_clue:收梯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收梯",
+            "gain_clue:师父回来",
+            "gain_clue:小川留水下"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "把绳留在岸上",
+          "name": "把绳留在岸上",
+          "description": "拒绝再送一人下去，收起梯子，在岸上留出定位记号。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_打散",
+            "missing_clue:收梯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收梯",
+            "gain_clue:师父留水下",
+            "gain_clue:小川同行"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "用旧单的铜齿",
+          "name": "用旧单的铜齿",
+          "description": "把事故单背面的铜齿推入锁眼。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_停机",
+            "clue:拿到铜齿",
+            "missing_clue:关掉点号"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:关掉点号"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "用梯子砸铜锁",
+          "name": "用梯子砸铜锁",
+          "description": "挥梯砸开铜锁，护住脸，承受锁簧反弹。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_停机",
+            "clue:没拿旧单",
+            "missing_clue:关掉点号"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:关掉点号",
+            "damage:2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "穿过喷头",
+          "name": "穿过喷头",
+          "description": "把岸上的人领到水幕后面，保持门口通畅。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:泳06_水幕"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:淋浴间"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "淋浴间",
+      "name": "淋浴间",
+      "description": "排水沟里搁着一块肥皂，边上压着昨天的交班单。",
+      "visible_information": [
+        "白纸遇水会显出最后一位签字人的笔迹",
+        "门边有一张旧比赛合照"
+      ],
+      "interactables": [
+        "肥皂",
+        "交班单",
+        "合照"
+      ],
+      "hazards": [
+        "水幕快要合拢"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "exits": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等身边人给信号。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "从现在的位置再看一遍。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "填交班单",
+          "name": "填交班单",
+          "description": "只登记已经过水幕的人和仍闪着的号码，留出明天那一栏。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:泳06_签字",
+            "missing_clue:穿过水幕"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:穿过水幕"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    }
+  ],
+  "world_rules": [
+    "木鱼响后，先报柜号，再等人答。墙上的两条说明彼此抵触。",
+    "每人入场领一条腕带。看清谁的白珠在动。",
+    "回声板能把馆里的声音送到池底，也能让声音散进屋顶。"
+  ],
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "核对第一次代答时两条腕带的变化",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "找到六十四号最后停下的位置",
+      "hidden": false
+    },
+    {
+      "objective_id": "O03",
+      "description": "关掉点号器，带幸存的人穿过水幕",
+      "hidden": false
+    },
+    {
+      "objective_id": "O04",
+      "description": "让旧馆的救生员重新在同一张交班单上签字",
+      "hidden": true
+    }
+  ],
+  "objective_rules": {
+    "O01": [
+      "clue:验过借气"
+    ],
+    "O02": [
+      "clue:锁定六四"
+    ],
+    "O03": [
+      "clue:验过借气",
+      "clue:锁定六四",
+      "clue:关掉点号",
+      "clue:穿过水幕"
+    ],
+    "O04": [
+      "clue:师父回来",
+      "clue:小川同行",
+      "clue:高潞能写"
+    ]
+  },
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O03"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "items": []
+  },
+  "tags": [
+    "原创",
+    "怪谈",
+    "泳馆夜巡"
+  ]
+}

@@ -1,0 +1,2326 @@
+{
+  "schema_version": 1,
+  "starters": {
+    "R01": "IT_TRACE",
+    "R02": "IT_BREACH",
+    "R03": "IT_RALLY"
+  },
+  "recruits": {
+    "cautious": [
+      "IT_TRACE",
+      "IT_ALONE",
+      "IT_DEDUCTION",
+      "IT_FOCUS",
+      "IT_PIONEER",
+      "IT_MECHANISM",
+      "IT_SALVAGE",
+      "IT_DANGER",
+      "IT_ROUTINE",
+      "IT_LOOKOUT"
+    ],
+    "aggressive": [
+      "IT_BREACH",
+      "IT_DEFIANCE",
+      "IT_VANGUARD",
+      "IT_EDGE",
+      "IT_BASTION",
+      "IT_DUEL",
+      "IT_REGEN",
+      "IT_BRACE",
+      "IT_PRESENCE",
+      "IT_SURGE"
+    ],
+    "empathetic": [
+      "IT_RALLY",
+      "IT_PARTNER",
+      "IT_FIRST_AID",
+      "IT_COMPOSURE",
+      "IT_SHELTER",
+      "IT_CHORUS",
+      "IT_RELAY",
+      "IT_RESCUE",
+      "IT_GRIT",
+      "IT_STANDARD"
+    ]
+  },
+  "talents": [
+    {
+      "talent_id": "IT_TRACE",
+      "name": "见微知著",
+      "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "一条消息不值钱，能对上另一条才值钱。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "见微知著",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
+            {"scope": "self", "attrs": ["观察"], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "明察秋毫",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "观察检定 +2，自己已有线索时其他检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "寻隙之眼",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "观察检定 +2，自己已有线索时其他检定 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "因果蛛网",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队观察检定 +2，自己已有线索时自身其他检定 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "万象真瞳",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队任意检定 +2，每处 3 次。",
+          "checks": 3,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_ALONE",
+      "name": "独行客",
+      "description": "独处时检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "少一串脚步声，就多听清一扇门。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "独行客",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "独处时检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "alone", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "踏影者",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场不超过两人时检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "夜行无踪",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场不超过两人时检定 +2，每处 2 次。自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "孤影千里",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "检定 +1，同场不超过两人时改为 +2，每处 2 次。自身攻击 +1，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 1,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "一人成军",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "自身任意检定 +2，每处 3 次。自己受非致命伤后，恢复至多 2 点生命，每处 1 次。自身攻击 +2，自身防御 +2。",
+          "checks": 3,
+          "heals": 1,
+          "attack": 2,
+          "armor": 2,
+          "heal": 2,
+          "heal_scope": "self",
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_DEDUCTION",
+      "name": "触类旁通",
+      "description": "自己已有线索时，非观察检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "纸上这道折痕，我在别处见过。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "触类旁通",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己已有线索时，非观察检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","交际","意志"], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "拾页成篇",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己已有线索时，任意检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "线索回声",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "观察检定 +1，自己已有线索时任意检定 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
+            {"scope": "self", "attrs": [], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "推演中枢",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自身观察检定 +1，自己已有线索时同场全队任意检定 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "天机演算",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队观察检定 +1，自己已有线索时全队任意检定 +2，每处 3 次。同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_FOCUS",
+      "name": "知难而进",
+      "description": "普通难度检定 +1，困难 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "越不好走的路，越值得先看清楚。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "知难而进",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "普通难度检定 +1，困难 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "normal", "bonus": 1},
+            {"scope": "self", "attrs": [], "when": "hard", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "迎刃而解",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "普通、困难检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "challenge", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "心无旁骛",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "简单检定 +1，普通、困难检定 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "self", "attrs": [], "when": "challenge", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "破境之念",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自身简单检定 +1，同场全队普通、困难检定 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "challenge", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "登峰造极",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队简单检定 +1，普通、困难检定 +2，每处 3 次。自己或同场队友受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 3,
+          "heals": 0,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "challenge", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_PIONEER",
+      "name": "陌路嗅觉",
+      "description": "自己尚无线索时检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "地图上没画的地方，才是我要找的入口。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "陌路嗅觉",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己尚无线索时检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "探路先声",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己尚无线索时检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "先知一步",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "无线索时任意检定 +2，已有线索时观察检定 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 2},
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "迷途星标",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队观察检定 +1，自己无线索时全队任意检定 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "no_clue", "bonus": 2},
+            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "未卜先知",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +1，自己无线索时全队改为 +2，每处 3 次。自己或同场队友受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 3,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "no_clue", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_MECHANISM",
+      "name": "巧手",
+      "description": "开锁、切换机关的检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "锁芯转过半圈，门里的人反而先慌了。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "巧手",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "开锁、切换机关的检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "开锁匠",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "体魄检定 +1，开锁、切换机关时改为 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "齿轮低语",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "体魄、观察检定 +1，开锁、切换机关时改为 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "匠心通明",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队机关检定 +2，自身其他体魄、观察检定 +1，每处 2 次。自己受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 2,
+          "heals": 0,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "self",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "mechanism", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "天工解构",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队体魄、观察检定 +1，机关检定改为 +2，每处 3 次。自己或同场队友受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 3,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "mechanism", "bonus": 2},
+            {"scope": "team", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_SALVAGE",
+      "name": "拾遗",
+      "description": "搜取线索或物品的检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "他们忙着开箱，我先看箱底粘着什么。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "拾遗",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "搜取线索或物品的检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "find", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "寻宝直觉",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "搜取线索或物品的检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "find", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "拾荒大师",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "搜取线索或物品的检定 +2，每处 2 次。自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "find", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "寻珍共鸣",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队搜取线索或物品的检定 +2，每处 2 次。自身防御 +1，同场队友防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "armor": 1,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "find", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "遗物之主",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队搜取检定 +2，自己有线索时全队其他检定 +1，每处 3 次。自身防御 +2，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "armor": 2,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "find", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "clue", "bonus": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_DANGER",
+      "name": "危机直觉",
+      "description": "可能受伤或引发战斗的检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "刚才那一声，比脚下的薄冰还轻。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "危机直觉",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "可能受伤或引发战斗的检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "预警本能",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "可能受伤或引发战斗的检定 +2，每处 1 次。自己受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "self",
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "灾厄回避",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "可能受伤或引发战斗的检定 +2，每处 2 次。自己受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 2,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "self",
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "凶兆共感",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队涉险或作战检定 +2，每处 2 次。自己或同场队友受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 2,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "祸福逆转",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队涉险或作战检定 +2，每处 3 次。自己或同场队友受到的环境伤害减少 2 点，每处 2 次。自身防御 +1，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "guard": 2,
+          "guards": 2,
+          "guard_scope": "team",
+          "ally_armor": 1,
+          "armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_ROUTINE",
+      "name": "熟能生巧",
+      "description": "简单检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "别小看这道绳结，练了三年才敢交给你。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "熟能生巧",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "简单检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "simple", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "稳扎稳打",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "简单检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "simple", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "举重若轻",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "简单检定 +2，普通检定 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "simple", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "normal", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "驾轻就熟",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队简单检定 +2，普通检定 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "simple", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "normal", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "大巧若拙",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队简单、普通检定 +2，困难检定 +1，每处 3 次。",
+          "checks": 3,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "simple", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "normal", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "hard", "bonus": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_LOOKOUT",
+      "name": "耳听八方",
+      "description": "同场队友观察检定 +2，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+      "bonus": 2,
+      "motto": "我说停的时候，你就连呼吸也放轻。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "耳听八方",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场队友观察检定 +2，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": ["观察"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "暗哨",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场队友观察、意志检定 +2，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": ["观察","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "听风辨位",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场队友观察、意志检定 +2，自己观察检定 +1，每处 2 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": ["观察","意志"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "无声路标",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队观察、意志检定 +2，每处 2 次。同场队友防御 +1。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 2 次。",
+          "whispers": 2,
+          "checks": 2,
+          "heals": 0,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": ["观察","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "众生耳目",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队观察、意志及涉险检定 +2，每处 3 次。自身防御 +1，同场队友防御 +2。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 2 次。",
+          "whispers": 2,
+          "checks": 3,
+          "heals": 0,
+          "ally_armor": 2,
+          "armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": ["观察","意志"], "when": "always", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_BREACH",
+      "name": "一力破局",
+      "description": "体魄、意志检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "往后站。砸不开，我就扛过去。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "一力破局",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "体魄、意志检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "铁骨开山",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "体魄、意志检定 +2，每处 1 次。自身攻击 +1。",
+          "checks": 1,
+          "heals": 0,
+          "attack": 1,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "摧城之力",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "体魄、意志检定 +2，每处 2 次。自身攻击 +2，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "不动明王",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队体魄、意志检定 +2，每处 2 次。自身攻击 +3，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 3,
+          "armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "镇狱神躯",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队体魄、意志检定 +2，每处 3 次。自身攻击 +4，自身防御 +2，同场队友防御 +2。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 4,
+          "armor": 2,
+          "ally_armor": 2,
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_DEFIANCE",
+      "name": "背水一战",
+      "description": "自己受伤时检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "疼就好，还能动。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "背水一战",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己受伤时检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "不屈",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己受伤时检定 +2，每处 1 次。自身攻击 +1。",
+          "checks": 1,
+          "heals": 0,
+          "attack": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "血战到底",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "体魄检定 +1，自身受伤时任意检定 +2，每处 2 次。自身攻击 +2。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "逆势翻盘",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "受伤的同场成员检定 +2，自身体魄检定至少 +1，每处 2 次。自身攻击 +2，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "绝境战神",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "自己及受伤的同场队友检定 +2，每处 3 次。自身攻击 +3，自身防御 +1，同场队友攻击 +2。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 3,
+          "armor": 1,
+          "ally_attack": 2,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_VANGUARD",
+      "name": "先锋",
+      "description": "有队友在场时，体魄检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "我先顶住，你们找路。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "先锋",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "有队友在场时，体魄检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄"], "when": "company", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "破阵者",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "体魄检定 +2，每处 1 次。自身攻击 +1。",
+          "checks": 1,
+          "heals": 0,
+          "attack": 1,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "百战先登",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "体魄检定 +2，每处 2 次。自身攻击 +1，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 1,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "铁血旗手",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队体魄检定 +2，每处 2 次。自身攻击 +2，自身防御 +2。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "armor": 2,
+          "rules": [
+            {"scope": "team", "attrs": ["体魄"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "万军之锋",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队体魄、意志检定 +2，每处 3 次。自身攻击 +2，自身防御 +3，同场队友攻击 +2。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 2,
+          "armor": 3,
+          "ally_attack": 2,
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_EDGE",
+      "name": "淬刃",
+      "description": "自身攻击 +1。",
+      "bonus": 1,
+      "motto": "把刀给我。我只磨最前面那一寸。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "淬刃",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自身攻击 +1。",
+          "checks": 0,
+          "heals": 0,
+          "attack": 1
+        },
+        {
+          "rank": "C",
+          "name": "破甲锋",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自身攻击 +2。",
+          "checks": 0,
+          "heals": 0,
+          "attack": 2
+        },
+        {
+          "rank": "B",
+          "name": "断钢",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "攻击命中检定 +1，每处 1 次。自身攻击 +3。",
+          "checks": 1,
+          "heals": 0,
+          "attack": 3,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "横刀裂阵",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "攻击命中检定 +2，每处 2 次。自身攻击 +4。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 4,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "一刃开天",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队攻击命中检定 +2，每处 3 次。自身攻击 +5，同场队友攻击 +2。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 5,
+          "ally_attack": 2,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_BASTION",
+      "name": "石肤",
+      "description": "自身防御 +1。",
+      "bonus": 1,
+      "motto": "想碰他们，先问问我这面盾。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "石肤",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自身防御 +1。",
+          "checks": 0,
+          "heals": 0,
+          "armor": 1
+        },
+        {
+          "rank": "C",
+          "name": "铁衣",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自身防御 +2。",
+          "checks": 0,
+          "heals": 0,
+          "armor": 2
+        },
+        {
+          "rank": "B",
+          "name": "重甲之心",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "自己受到的环境伤害减少 1 点，每处 1 次。自身防御 +2。",
+          "checks": 0,
+          "heals": 0,
+          "armor": 2,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "self"
+        },
+        {
+          "rank": "A",
+          "name": "堡垒意志",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自己或同场队友受到的环境伤害减少 1 点，每处 1 次。自身防御 +3，同场队友防御 +1。",
+          "checks": 0,
+          "heals": 0,
+          "armor": 3,
+          "ally_armor": 1,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "team"
+        },
+        {
+          "rank": "S",
+          "name": "不落神城",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "自己或同场队友受到的环境伤害减少 2 点，每处 2 次。自身防御 +4，同场队友防御 +2。",
+          "checks": 0,
+          "heals": 0,
+          "armor": 4,
+          "ally_armor": 2,
+          "guard": 2,
+          "guards": 2,
+          "guard_scope": "team"
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_DUEL",
+      "name": "决斗直觉",
+      "description": "攻击命中检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "起手那一下，已经把下一招说完了。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "决斗直觉",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "攻击命中检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "识破架势",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "攻击命中检定 +2，每处 1 次。自身防御 +1。",
+          "checks": 1,
+          "heals": 0,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "追击本能",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "攻击命中检定 +2，每处 2 次。自身攻击 +1，自身防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 1,
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "破绽掌控",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "攻击命中检定 +2，有敌人在场时其他检定 +1，每处 3 次。自身攻击 +2，自身防御 +2。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 2,
+          "armor": 2,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "threat", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "无双剑域",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队攻击命中或活敌在场时检定 +2，每处 3 次。自身攻击 +3，自身防御 +3，同场队友攻击 +1。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 3,
+          "armor": 3,
+          "ally_attack": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "threat", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_REGEN",
+      "name": "自愈",
+      "description": "自己受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+      "bonus": 2,
+      "motto": "伤口刚结痂，正好赶下一场。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "自愈",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+          "checks": 0,
+          "heals": 1,
+          "heal": 2,
+          "heal_scope": "self"
+        },
+        {
+          "rank": "C",
+          "name": "快速止血",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己受非致命伤后，恢复至多 3 点生命，每处 1 次。",
+          "checks": 0,
+          "heals": 1,
+          "heal": 3,
+          "heal_scope": "self"
+        },
+        {
+          "rank": "B",
+          "name": "血肉重塑",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "自己受非致命伤后，恢复至多 3 点生命，每处 2 次。",
+          "checks": 0,
+          "heals": 2,
+          "heal": 3,
+          "heal_scope": "self"
+        },
+        {
+          "rank": "A",
+          "name": "浴火再生",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自己受伤时检定 +1，每处 2 次。自己受非致命伤后，恢复至多 4 点生命，每处 2 次。自身防御 +1。",
+          "checks": 2,
+          "heals": 2,
+          "heal": 4,
+          "heal_scope": "self",
+          "armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "不息之躯",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "自己受伤时检定 +2，每处 3 次。自己受非致命伤后，恢复至多 5 点生命，每处 3 次。自身防御 +2。",
+          "checks": 3,
+          "heals": 3,
+          "heal": 5,
+          "heal_scope": "self",
+          "armor": 2,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_BRACE",
+      "name": "卸力",
+      "description": "自己受到的环境伤害减少 1 点，每处 1 次。",
+      "bonus": 1,
+      "motto": "浪头压下来，先让肩膀松一寸。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "卸力",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "self"
+        },
+        {
+          "rank": "C",
+          "name": "缓冲步",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "self"
+        },
+        {
+          "rank": "B",
+          "name": "借势化劲",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "自己受到的环境伤害减少 2 点，每处 2 次。自身防御 +1。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 2,
+          "guards": 2,
+          "guard_scope": "self",
+          "armor": 1
+        },
+        {
+          "rank": "A",
+          "name": "金身护体",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "涉险检定 +1，每处 2 次。自己受到的环境伤害减少 3 点，每处 2 次。自身防御 +2。",
+          "checks": 2,
+          "heals": 0,
+          "guard": 3,
+          "guards": 2,
+          "guard_scope": "self",
+          "armor": 2,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "danger", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "万劫不侵",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "涉险检定 +2，每处 3 次。自己受到的环境伤害减少 4 点，每处 3 次。自身防御 +3，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "guard": 4,
+          "guards": 3,
+          "guard_scope": "self",
+          "armor": 3,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_PRESENCE",
+      "name": "威慑",
+      "description": "体魄、交际检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "给你两条路。先听完，再选。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "威慑",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "体魄、交际检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "震场",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "体魄、交际检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "铁腕交涉",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "体魄、交际检定 +2，每处 2 次。自身攻击 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 1,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "号令如山",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自身体魄、交际检定 +2，同场队友交际检定 +2，每处 2 次。自身攻击 +2。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2},
+            {"scope": "ally", "attrs": ["交际"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "王权敕令",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队体魄、交际、意志检定 +2，每处 3 次。自身攻击 +2，同场队友攻击 +1。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 2,
+          "ally_attack": 1,
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","交际","意志"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_SURGE",
+      "name": "满弦",
+      "description": "满生命时，体魄检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "弓弦最紧的那一刻，别眨眼。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "满弦",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "满生命时，体魄检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄"], "when": "healthy", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "锐不可当",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "满生命时，体魄、意志检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["体魄","意志"], "when": "healthy", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "蓄势雷霆",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "满生命时，任意检定 +2，每处 2 次。自身攻击 +1。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 1,
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "healthy", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "势如破竹",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "体魄检定 +1，满生命时任意检定 +2，每处 2 次。自己受到的环境伤害减少 1 点，每处 1 次。自身攻击 +2。",
+          "checks": 2,
+          "heals": 0,
+          "attack": 2,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "self",
+          "rules": [
+            {"scope": "self", "attrs": [], "when": "healthy", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "天威浩荡",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场满生命者检定 +2，另含自己的体魄检定，每处 3 次。自己或同场队友受到的环境伤害减少 2 点，每处 1 次。自身攻击 +3，同场队友攻击 +1。",
+          "checks": 3,
+          "heals": 0,
+          "attack": 3,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "team",
+          "ally_attack": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "healthy", "bonus": 2},
+            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_RALLY",
+      "name": "定心",
+      "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "看着我。吸气，慢慢来，我们再试一次。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "定心",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "安魂曲",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "引魂灯",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。",
+          "checks": 2,
+          "heals": 1,
+          "heal": 1,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "同命之契",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队检定 +1，目睹失手后或受益人已受伤时改为 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+          "checks": 2,
+          "heals": 1,
+          "heal": 2,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "长明不灭",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +2，每处 3 次。自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 2 次。",
+          "checks": 3,
+          "heals": 2,
+          "heal": 3,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_PARTNER",
+      "name": "搭把手",
+      "description": "同场其他队友检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "你数到三，我们一起用力。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "搭把手",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场其他队友检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "默契配合",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场其他队友检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "并肩而行",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场其他队友检定 +2，有队友在场时自己 +1，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": [], "when": "company", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "无间协作",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队检定 +2，每处 2 次。同场队友防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "众志成城",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +2，每处 3 次。同场队友攻击 +1，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "ally_attack": 1,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_FIRST_AID",
+      "name": "就地包扎",
+      "description": "自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+      "bonus": 2,
+      "motto": "按住这儿，别松手。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "就地包扎",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+          "checks": 0,
+          "heals": 1,
+          "heal": 2,
+          "heal_scope": "team"
+        },
+        {
+          "rank": "C",
+          "name": "创口缝合",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 1 次。",
+          "checks": 0,
+          "heals": 1,
+          "heal": 3,
+          "heal_scope": "team"
+        },
+        {
+          "rank": "B",
+          "name": "战地医师",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 2 次。",
+          "checks": 0,
+          "heals": 2,
+          "heal": 3,
+          "heal_scope": "team"
+        },
+        {
+          "rank": "A",
+          "name": "生命接线",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场受伤成员检定 +1，每处 2 次。自己或同场队友受非致命伤后，恢复至多 4 点生命，每处 2 次。",
+          "checks": 2,
+          "heals": 2,
+          "heal": 4,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "白昼圣手",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +1，每处 2 次。自己或同场队友受非致命伤后，恢复至多 5 点生命，每处 3 次。",
+          "checks": 2,
+          "heals": 3,
+          "heal": 5,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_COMPOSURE",
+      "name": "察言观色",
+      "description": "交际、意志检定 +2，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+      "bonus": 2,
+      "motto": "话可以排练，停顿却骗不了人。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "察言观色",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "交际、意志检定 +2，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "观心者",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "交际、意志检定 +2，观察检定 +1，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "洞察人心",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "自身交际、意志检定 +2，观察 +1，同场队友意志检定 +2，每处 2 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 1 次。",
+          "whispers": 1,
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
+            {"scope": "ally", "attrs": ["意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "心灵共鸣",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队交际、意志检定 +2，自身观察检定 +1，每处 2 次。自己或同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 2 次。",
+          "whispers": 2,
+          "checks": 2,
+          "heals": 1,
+          "heal": 1,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
+            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "灵魂回响",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队交际、意志、观察检定 +2，每处 3 次。自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 2 次。同场他人公开发言或完成可见检定后，偶尔能听见只言片语。仅自己可闻，每个剧本最多 2 次。",
+          "whispers": 2,
+          "checks": 3,
+          "heals": 2,
+          "heal": 2,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": ["交际","意志","观察"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_SHELTER",
+      "name": "遮护",
+      "description": "同场队友受到的环境伤害减少 1 点，每处 1 次。",
+      "bonus": 1,
+      "motto": "屋顶塌之前，先把他们推出去。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "遮护",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场队友受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "ally"
+        },
+        {
+          "rank": "C",
+          "name": "挡灾",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场队友受到的环境伤害减少 2 点，每处 1 次。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 2,
+          "guards": 1,
+          "guard_scope": "ally"
+        },
+        {
+          "rank": "B",
+          "name": "护身结界",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场队友受到的环境伤害减少 2 点，每处 2 次。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 2,
+          "guards": 2,
+          "guard_scope": "ally"
+        },
+        {
+          "rank": "A",
+          "name": "守望之墙",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "自己或同场队友受到的环境伤害减少 3 点，每处 2 次。同场队友防御 +1。",
+          "checks": 0,
+          "heals": 0,
+          "guard": 3,
+          "guards": 2,
+          "guard_scope": "team",
+          "ally_armor": 1
+        },
+        {
+          "rank": "S",
+          "name": "庇世之盾",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "自己或同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。自己或同场队友受到的环境伤害减少 3 点，每处 3 次。自身防御 +1，同场队友防御 +2。",
+          "checks": 0,
+          "heals": 1,
+          "guard": 3,
+          "guards": 3,
+          "guard_scope": "team",
+          "ally_armor": 2,
+          "armor": 1,
+          "heal": 1,
+          "heal_scope": "team"
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_CHORUS",
+      "name": "同心",
+      "description": "同场至少三人时，全队检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "三个人同一拍，桥就能抬起来。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "同心",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场至少三人时，全队检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "three", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "齐步",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场至少三人时，全队检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "three", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "共鸣阵列",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场两人时全队检定 +1，至少三人改为 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "company", "bonus": 1},
+            {"scope": "team", "attrs": [], "when": "three", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "八方响应",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场至少两人时全队检定 +2，每处 2 次。同场队友攻击 +1。",
+          "checks": 2,
+          "heals": 0,
+          "ally_attack": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "company", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "万众一心",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +2，每处 3 次。同场队友攻击 +2，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "ally_attack": 2,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_RELAY",
+      "name": "递信",
+      "description": "自己有线索时，同场其他队友检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "你只管记住那串数字，剩下的我来拼。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "递信",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "自己有线索时，同场其他队友检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "证词互证",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场其他队友观察检定 +1，自己有线索时助其任意检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2},
+            {"scope": "ally", "attrs": ["观察"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "连环密报",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场其他队友检定 +1，自己有线索时改为 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2},
+            {"scope": "ally", "attrs": [], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "回声连线",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队检定 +1，自己有线索时改为 +2，每处 2 次。",
+          "checks": 2,
+          "heals": 0,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "千里闻真",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队检定 +1，自己有线索时改为 +2，每处 3 次。同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+          "checks": 3,
+          "heals": 1,
+          "heal": 2,
+          "heal_scope": "ally",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_RESCUE",
+      "name": "接应",
+      "description": "同场其他队友涉险检定 +2，每处 1 次。",
+      "bonus": 2,
+      "motto": "你往下跳，绳子的另一头在我手上。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "接应",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场其他队友涉险检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "快援",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场其他队友涉险检定 +2，每处 1 次。同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。",
+          "checks": 1,
+          "heals": 1,
+          "heal": 1,
+          "heal_scope": "ally",
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "生死时速",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场其他队友涉险检定 +2，每处 2 次。同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+          "checks": 2,
+          "heals": 1,
+          "heal": 2,
+          "heal_scope": "ally",
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "危局接管",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队涉险检定 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 2 次。",
+          "checks": 2,
+          "heals": 2,
+          "heal": 2,
+          "heal_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "绝处逢生",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队涉险或受伤时的检定 +2，每处 3 次。自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 2 次。自己或同场队友受到的环境伤害减少 1 点，每处 1 次。",
+          "checks": 3,
+          "heals": 2,
+          "heal": 3,
+          "heal_scope": "team",
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2},
+            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_GRIT",
+      "name": "托底",
+      "description": "同场其他队友体魄、意志检定 +1，每处 1 次。",
+      "bonus": 1,
+      "motto": "有我压着，门就落不下来。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "托底",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场其他队友体魄、意志检定 +1，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "C",
+          "name": "相互支撑",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场其他队友体魄、意志检定 +2，每处 1 次。",
+          "checks": 1,
+          "heals": 0,
+          "rules": [
+            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "B",
+          "name": "风雨同行",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场其他队友体魄、意志检定 +2，每处 2 次。同场队友防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "砥柱中流",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队体魄、意志检定 +2，每处 2 次。自己或同场队友受到的环境伤害减少 1 点，每处 1 次。同场队友防御 +1。",
+          "checks": 2,
+          "heals": 0,
+          "ally_armor": 1,
+          "guard": 1,
+          "guards": 1,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "众生长城",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队体魄、意志检定 +2，每处 3 次。自己或同场队友受到的环境伤害减少 2 点，每处 2 次。同场队友防御 +2。",
+          "checks": 3,
+          "heals": 0,
+          "ally_armor": 2,
+          "guard": 2,
+          "guards": 2,
+          "guard_scope": "team",
+          "rules": [
+            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    },
+    {
+      "talent_id": "IT_STANDARD",
+      "name": "擂鼓",
+      "description": "同场队友攻击 +1。",
+      "bonus": 1,
+      "motto": "听见鼓声就冲。只要我还在，鼓声就不会断。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "擂鼓",
+          "cost": 0,
+          "required_clears": 0,
+          "description": "同场队友攻击 +1。",
+          "checks": 0,
+          "heals": 0,
+          "ally_attack": 1
+        },
+        {
+          "rank": "C",
+          "name": "战吼",
+          "cost": 1,
+          "required_clears": 1,
+          "description": "同场队友攻击 +2。",
+          "checks": 0,
+          "heals": 0,
+          "ally_attack": 2
+        },
+        {
+          "rank": "B",
+          "name": "破阵长歌",
+          "cost": 2,
+          "required_clears": 2,
+          "description": "同场其他队友攻击命中检定 +1，每处 1 次。自身攻击 +1，同场队友攻击 +2。",
+          "checks": 1,
+          "heals": 0,
+          "ally_attack": 2,
+          "attack": 1,
+          "rules": [
+            {"scope": "ally", "attrs": [], "when": "strike", "bonus": 1}
+          ]
+        },
+        {
+          "rank": "A",
+          "name": "铁骑共鸣",
+          "cost": 4,
+          "required_clears": 3,
+          "description": "同场全队攻击命中检定 +2，每处 2 次。自身攻击 +2，同场队友攻击 +2。",
+          "checks": 2,
+          "heals": 0,
+          "ally_attack": 2,
+          "attack": 2,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+          ]
+        },
+        {
+          "rank": "S",
+          "name": "万军战旗",
+          "cost": 7,
+          "required_clears": 4,
+          "description": "同场全队攻击命中及体魄检定 +2，每处 3 次。自身攻击 +2，同场队友攻击 +3，同场队友防御 +1。",
+          "checks": 3,
+          "heals": 0,
+          "ally_attack": 3,
+          "attack": 2,
+          "ally_armor": 1,
+          "rules": [
+            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2},
+            {"scope": "team", "attrs": ["体魄"], "when": "always", "bonus": 2}
+          ]
+        }
+      ]
+    }
+  ]
+}

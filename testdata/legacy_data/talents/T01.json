@@ -1,8 +1,0 @@
-{
-  "id": "T01",
-  "name": "检定加成 +1",
-  "trigger": "任意 check 检定结算时",
-  "effect": { "modifier": 1 },
-  "limit": "计入其他合法修正，合计封顶 +2",
-  "unlock_space_level": 2
-}

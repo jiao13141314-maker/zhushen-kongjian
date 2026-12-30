@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "talents": [
+    {
+      "talent_id": "PT_IRON_BONES",
+      "name": "铁骨",
+      "description": "防御 +1，生命上限 +2。",
+      "motto": "他们以为我在退，其实我在扎稳脚跟。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "铁骨",
+          "cost": 0,
+          "required_clears": 0,
+          "armor_bonus": 1,
+          "max_hp_bonus": 2,
+          "description": "防御 +1，生命上限 +2。"
+        },
+        {
+          "rank": "C",
+          "name": "铜筋铁骨",
+          "cost": 1,
+          "required_clears": 1,
+          "armor_bonus": 2,
+          "max_hp_bonus": 3,
+          "description": "防御 +2，生命上限 +3。"
+        },
+        {
+          "rank": "B",
+          "name": "玄铁战骨",
+          "cost": 2,
+          "required_clears": 2,
+          "armor_bonus": 2,
+          "max_hp_bonus": 5,
+          "description": "防御 +2，生命上限 +5。"
+        },
+        {
+          "rank": "A",
+          "name": "千钧战铠",
+          "cost": 4,
+          "required_clears": 3,
+          "armor_bonus": 3,
+          "max_hp_bonus": 6,
+          "ally_armor": 1,
+          "description": "防御 +3，生命上限 +6，同场队友防御 +1。"
+        },
+        {
+          "rank": "S",
+          "name": "金刚不坏",
+          "cost": 7,
+          "required_clears": 4,
+          "armor_bonus": 4,
+          "max_hp_bonus": 8,
+          "ally_armor": 2,
+          "description": "防御 +4，生命上限 +8，同场队友防御 +2。"
+        }
+      ]
+    },
+    {
+      "talent_id": "PT_HUNTER_EYE",
+      "name": "猎手瞳",
+      "description": "攻击 +1，全部检定 +1。",
+      "motto": "看它怎么落脚，就知道下一刀往哪送。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "猎手瞳",
+          "cost": 0,
+          "required_clears": 0,
+          "damage_bonus": 1,
+          "check_bonus": 1,
+          "description": "攻击 +1，全部检定 +1。"
+        },
+        {
+          "rank": "C",
+          "name": "追迹之瞳",
+          "cost": 1,
+          "required_clears": 1,
+          "damage_bonus": 2,
+          "check_bonus": 1,
+          "description": "攻击 +2，全部检定 +1。"
+        },
+        {
+          "rank": "B",
+          "name": "弱点洞悉",
+          "cost": 2,
+          "required_clears": 2,
+          "damage_bonus": 2,
+          "check_bonus": 2,
+          "description": "攻击 +2，全部检定 +2。"
+        },
+        {
+          "rank": "A",
+          "name": "透骨鹰眸",
+          "cost": 4,
+          "required_clears": 3,
+          "damage_bonus": 3,
+          "check_bonus": 2,
+          "ally_attack": 1,
+          "description": "攻击 +3，全部检定 +2，同场队友攻击 +1。"
+        },
+        {
+          "rank": "S",
+          "name": "天狩之眼",
+          "cost": 7,
+          "required_clears": 4,
+          "damage_bonus": 4,
+          "check_bonus": 2,
+          "ally_attack": 2,
+          "description": "攻击 +4，全部检定 +2，同场队友攻击 +2。"
+        }
+      ]
+    },
+    {
+      "talent_id": "PT_RAGE",
+      "name": "暴起",
+      "description": "攻击 +2。",
+      "motto": "门后有东西？那就连门一起劈开。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "暴起",
+          "cost": 0,
+          "required_clears": 0,
+          "damage_bonus": 2,
+          "description": "攻击 +2。"
+        },
+        {
+          "rank": "C",
+          "name": "裂地猛击",
+          "cost": 1,
+          "required_clears": 1,
+          "damage_bonus": 3,
+          "description": "攻击 +3。"
+        },
+        {
+          "rank": "B",
+          "name": "沸血狂澜",
+          "cost": 2,
+          "required_clears": 2,
+          "damage_bonus": 4,
+          "armor_bonus": 1,
+          "description": "攻击 +4，防御 +1。"
+        },
+        {
+          "rank": "A",
+          "name": "破军怒焰",
+          "cost": 4,
+          "required_clears": 3,
+          "damage_bonus": 5,
+          "armor_bonus": 1,
+          "ally_attack": 1,
+          "description": "攻击 +5，防御 +1，同场队友攻击 +1。"
+        },
+        {
+          "rank": "S",
+          "name": "焚天战意",
+          "cost": 7,
+          "required_clears": 4,
+          "damage_bonus": 6,
+          "armor_bonus": 1,
+          "ally_attack": 2,
+          "description": "攻击 +6，防御 +1，同场队友攻击 +2。"
+        }
+      ]
+    },
+    {
+      "talent_id": "PT_SECOND_WIND",
+      "name": "回光",
+      "description": "生命上限 +3。",
+      "motto": "别数我还剩几口气，留着力气走。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "回光",
+          "cost": 0,
+          "required_clears": 0,
+          "max_hp_bonus": 3,
+          "description": "生命上限 +3。"
+        },
+        {
+          "rank": "C",
+          "name": "续命",
+          "cost": 1,
+          "required_clears": 1,
+          "max_hp_bonus": 5,
+          "description": "生命上限 +5。"
+        },
+        {
+          "rank": "B",
+          "name": "残灯复燃",
+          "cost": 2,
+          "required_clears": 2,
+          "armor_bonus": 1,
+          "max_hp_bonus": 7,
+          "description": "防御 +1，生命上限 +7。"
+        },
+        {
+          "rank": "A",
+          "name": "涅槃心火",
+          "cost": 4,
+          "required_clears": 3,
+          "armor_bonus": 1,
+          "check_bonus": 1,
+          "max_hp_bonus": 9,
+          "description": "防御 +1，全部检定 +1，生命上限 +9。"
+        },
+        {
+          "rank": "S",
+          "name": "生生不息",
+          "cost": 7,
+          "required_clears": 4,
+          "armor_bonus": 2,
+          "check_bonus": 1,
+          "max_hp_bonus": 12,
+          "ally_armor": 1,
+          "description": "防御 +2，全部检定 +1，生命上限 +12，同场队友防御 +1。"
+        }
+      ]
+    },
+    {
+      "talent_id": "PT_QUICK_HANDS",
+      "name": "临机",
+      "description": "防御 +1，全部检定 +1。",
+      "motto": "听见弦响的时候，我已经松手了。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "临机",
+          "cost": 0,
+          "required_clears": 0,
+          "armor_bonus": 1,
+          "check_bonus": 1,
+          "description": "防御 +1，全部检定 +1。"
+        },
+        {
+          "rank": "C",
+          "name": "随机应变",
+          "cost": 1,
+          "required_clears": 1,
+          "armor_bonus": 2,
+          "check_bonus": 1,
+          "description": "防御 +2，全部检定 +1。"
+        },
+        {
+          "rank": "B",
+          "name": "瞬息拆招",
+          "cost": 2,
+          "required_clears": 2,
+          "damage_bonus": 1,
+          "armor_bonus": 2,
+          "check_bonus": 1,
+          "description": "攻击 +1，防御 +2，全部检定 +1。"
+        },
+        {
+          "rank": "A",
+          "name": "先发制人",
+          "cost": 4,
+          "required_clears": 3,
+          "damage_bonus": 1,
+          "armor_bonus": 2,
+          "check_bonus": 2,
+          "ally_armor": 1,
+          "description": "攻击 +1，防御 +2，全部检定 +2，同场队友防御 +1。"
+        },
+        {
+          "rank": "S",
+          "name": "一念千机",
+          "cost": 7,
+          "required_clears": 4,
+          "damage_bonus": 2,
+          "armor_bonus": 3,
+          "check_bonus": 2,
+          "ally_attack": 1,
+          "ally_armor": 1,
+          "description": "攻击 +2，防御 +3，全部检定 +2，同场队友攻击 +1，同场队友防御 +1。"
+        }
+      ]
+    },
+    {
+      "talent_id": "PT_FIELD_MEDIC",
+      "name": "战地缝合",
+      "description": "全部检定 +1，生命上限 +1。",
+      "motto": "我缝的每一针，都得撑到回家。",
+      "path": [
+        {
+          "rank": "D",
+          "name": "战地缝合",
+          "cost": 0,
+          "required_clears": 0,
+          "check_bonus": 1,
+          "max_hp_bonus": 1,
+          "description": "全部检定 +1，生命上限 +1。"
+        },
+        {
+          "rank": "C",
+          "name": "随身药箱",
+          "cost": 1,
+          "required_clears": 1,
+          "check_bonus": 1,
+          "max_hp_bonus": 3,
+          "description": "全部检定 +1，生命上限 +3。"
+        },
+        {
+          "rank": "B",
+          "name": "急救专精",
+          "cost": 2,
+          "required_clears": 2,
+          "armor_bonus": 1,
+          "check_bonus": 1,
+          "max_hp_bonus": 4,
+          "description": "防御 +1，全部检定 +1，生命上限 +4。"
+        },
+        {
+          "rank": "A",
+          "name": "生命防线",
+          "cost": 4,
+          "required_clears": 3,
+          "armor_bonus": 1,
+          "check_bonus": 1,
+          "max_hp_bonus": 5,
+          "ally_armor": 1,
+          "description": "防御 +1，全部检定 +1，生命上限 +5，同场队友防御 +1。"
+        },
+        {
+          "rank": "S",
+          "name": "白衣守望",
+          "cost": 7,
+          "required_clears": 4,
+          "armor_bonus": 1,
+          "check_bonus": 2,
+          "max_hp_bonus": 6,
+          "ally_armor": 2,
+          "description": "防御 +1，全部检定 +2，生命上限 +6，同场队友防御 +2。"
+        }
+      ]
+    }
+  ]
+}

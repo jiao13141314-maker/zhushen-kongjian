@@ -1,7 +1,0 @@
-{
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "default",
-  "description": "主神空间桌面端默认权限：核心窗口能力与应用内更新检查/下载/安装",
-  "windows": ["main"],
-  "permissions": ["core:default", "updater:default", "process:default"]
-}

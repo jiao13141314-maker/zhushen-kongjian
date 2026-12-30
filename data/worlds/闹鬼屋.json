@@ -1,357 +1,124 @@
 {
   "schema_version": 1,
-  "world_data_version": "1.0.0",
+  "world_data_version": "2.0.0",
   "world_id": "闹鬼屋",
   "name": "闹鬼屋",
-  "description": "贝德福德街角的砖房闹了许多年；今晚，小队要弄清是什么让房间在夜里出声。",
-  "world_tier": 1,
-  "max_rounds": 12,
-  "starting_scene_id": "街道",
+  "description": "旧楼要拆，两名轮回者接了同一户的拆机活。一个在屋里，另一个走楼梯去关总线。等到了晚上，他们都听见有人喊开门。",
+  "world_tier": 2,
+  "max_rounds": 17,
+  "starting_scene_id": "朝南客厅",
   "world_rules": [
-    "只信行动与检定的结果，不把传闻当事实",
-    "遇到危险先观察周围现场",
-    "每个行动只声明意图，结果由引擎裁定"
+    "楼道里有位学话的住客。进线的词都能拆开重排，没传上那条线的东西它学不到。",
+    "老式门厅的放行键在南屋。北楼梯的外机不按也能自己响。",
+    "请进二字若从南屋送到门上，门会抬闩。切断总线无法清除送到门后的旧话。"
   ],
   "objective_rules": {
     "O01": [
-      "clue:屋主日记"
+      "clue:收到北边的物件",
+      "clue:收到南边的物件"
     ],
     "O02": [
-      "fact:地窖:仪式已封=true"
+      "clue:验过拼话"
+    ],
+    "O03": [
+      "clue:走出旧楼"
+    ],
+    "O04": [
+      "clue:留住原带",
+      "clue:放出人影",
+      "clue:走出旧楼"
     ]
   },
   "objectives": [
     {
       "objective_id": "O01",
-      "description": "查明这栋房子夜里作响的原因",
+      "description": "让气窗两侧交换实物",
       "hidden": false
     },
     {
       "objective_id": "O02",
-      "description": "让地窖里的旧仪式停下来",
+      "description": "在夹层确认屋里的声音从哪儿来",
       "hidden": false
     },
     {
       "objective_id": "O03",
-      "description": "从书柜后找到地窖的入口",
+      "description": "带梅姨离开",
+      "hidden": false
+    },
+    {
+      "objective_id": "O04",
+      "description": "把完整的生日祝词带出楼",
       "hidden": true
     }
   ],
   "ending_conditions": {
     "world_cleared": [
-      "objective:O01",
-      "objective:O02"
+      "objective:O03"
     ],
     "world_failed": [
       "all_objectives_impossible"
     ]
   },
   "rewards": {
-    "clear_bonus": 100,
     "items": []
   },
   "tags": [
-    "名作改编",
-    "闹鬼屋",
-    "调查"
+    "原创",
+    "双人",
+    "隔间",
+    "语言",
+    "亲情"
   ],
   "scenes": [
     {
-      "scene_id": "街道",
-      "name": "贝德福德街",
-      "description": "一栋空了多年的砖房立在街角，窗户像闭着的眼睛。邻居在门廊里压低声音。",
+      "scene_id": "朝南客厅",
+      "name": "朝南客厅",
+      "description": "你在梅姨家拆对讲机。队友走北楼梯找线盒了，隔着两道门，平常说话他听不见。梅姨的女儿叫安宁，听筒里的女声自称是她。",
       "visible_information": [
-        "钻满藤蔓的砖房",
-        "门廊里的老邻居",
-        "虚掩的前门"
+        "梅姨侧着耳朵听。两只布鞋尖都朝着门，脚跟还踩在椅子腿上",
+        "红键下的字是开门。旧话机上另有一只打过结的布套",
+        "书柜后面留了个传报纸的气窗，窗舌很紧"
       ],
       "exits": [
         {
-          "to_scene_id": "门厅",
-          "via_action_id": "推开前门",
+          "to_scene_id": "夹层小院",
+          "via_action_id": "陪梅姨过矮窗",
           "locked": false
         }
       ],
       "interactables": [
-        "老邻居",
-        "前门"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "问邻居",
-          "name": "问邻居",
-          "description": "问邻居这栋房子为什么空着。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:邻居的传闻"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "推开前门",
-          "name": "推开前门",
-          "description": "推开吱呀作响的前门。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:门厅"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "门厅",
-      "name": "门厅",
-      "description": "灰尘里有一串向内走的脚印，却看不到出去的。墙纸鼓起，像有人从里面敲。",
-      "visible_information": [
-        "模糊的脚印",
-        "鼓起的墙纸",
-        "通往书房的门"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "书房",
-          "via_action_id": "走进书房",
-          "locked": false
-        },
-        {
-          "to_scene_id": "街道",
-          "via_action_id": "回到街上",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "墙纸",
-        "书架旁的办公桌"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "查看墙纸",
-          "name": "查看墙纸",
-          "description": "揭开鼓起的墙纸，看后面藏着什么。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:墙里的抓痕"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "走进书房",
-          "name": "走进书房",
-          "description": "沿走廊走进书房。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:书房"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "回到街上",
-          "name": "回到街上",
-          "description": "走出前门。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:街道"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "书房",
-      "name": "书房",
-      "description": "书桌上摊着一本皮面日记，书柜后似乎有风从另一侧吹出。",
-      "visible_information": [
-        "摊开的皮面日记",
-        "轻微晃动的书柜",
-        "向下的木门"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "地窖",
-          "via_action_id": "推开地窖门",
-          "locked": false
-        },
-        {
-          "to_scene_id": "门厅",
-          "via_action_id": "回到门厅",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "皮面日记",
-        "书柜"
+        "红键",
+        "话机",
+        "布套",
+        "气窗",
+        "收音机",
+        "缝纫机",
+        "木椅"
       ],
       "hazards": [],
       "local_rules": [],
       "difficulty_overrides": {},
       "facts": [
         {
-          "fact_id": "书柜开关",
-          "type": "switch",
-          "initial_value": false,
+          "fact_id": "南屋送话线",
+          "type": "mechanism",
+          "initial_value": "接着楼道",
           "allowed_values": [
-            false,
-            true
+            "接着楼道",
+            "只通屋内"
           ],
           "mutable": true,
           "visible_to": [
             "all"
           ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
+          "discovered_by": []
         }
       ],
       "legal_actions": [
         {
           "action_id": "wait",
           "name": "等待",
-          "description": "不做任何事，静观其变。",
+          "description": "等一个能看清动静的空当。",
           "target_type": "none",
           "preconditions": [],
           "check_type": "none",
@@ -369,7 +136,7 @@
         {
           "action_id": "observe",
           "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
+          "description": "留心现场与刚才有什么不同。",
           "target_type": "none",
           "preconditions": [],
           "check_type": "none",
@@ -387,65 +154,20 @@
           "check_attr": "观察"
         },
         {
-          "action_id": "读日记",
-          "name": "读日记",
-          "description": "读那本皮面日记，找出屋主最后的记录。",
+          "action_id": "翻开话机的布套",
+          "name": "翻开话机的布套",
+          "description": "掀起布套，看看被盖住的那半截线。",
           "target_type": "interactable",
           "preconditions": [
-            "target_in_scene"
+            "keeper_beat:宅_南一",
+            "missing_clue:南屋查线"
           ],
-          "check_type": "check",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:屋主日记"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "检查书柜",
-          "name": "检查书柜",
-          "description": "搬开书柜，检查后面藏着什么机关。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "normal",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "fact:书房:书柜开关=true"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "推开地窖门",
-          "name": "推开地窖门",
-          "description": "推开书房角落通往地窖的木门。",
-          "target_type": "scene",
-          "preconditions": [],
           "check_type": "none",
           "difficulty": "simple",
           "costs": {},
-          "priority": "move",
+          "priority": "recon",
           "success_effects": [
-            "scene:地窖"
+            "gain_clue:南屋查线"
           ],
           "failure_effects": [],
           "visibility": "public",
@@ -455,151 +177,47 @@
           "check_attr": "观察"
         },
         {
-          "action_id": "回到门厅",
-          "name": "回到门厅",
-          "description": "回到门厅。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:门厅"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "地窖",
-      "name": "地窖",
-      "description": "地窖深处的墙上刻着一个歪斜的符号，一只旧木箱被锁链缠住。",
-      "visible_information": [
-        "墙上的歪斜符号",
-        "锁链缠住的木箱",
-        "一处冷得反常的墙角"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "书房",
-          "via_action_id": "爬回书房",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "符号",
-        "木箱"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [
-        {
-          "fact_id": "仪式已封",
-          "type": "switch",
-          "initial_value": false,
-          "allowed_values": [
-            false,
-            true
-          ],
-          "mutable": true,
-          "visible_to": [
-            "all"
-          ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
-        }
-      ],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "读祭文",
-          "name": "读祭文",
-          "description": "借着灯光辨认地窖墙上的祭文。",
+          "action_id": "问门外看到了谁",
+          "name": "问门外看到了谁",
+          "description": "只问一句，你今天见到谁了。把回答和梅姨先前的话对照。",
           "target_type": "interactable",
           "preconditions": [
-            "target_in_scene"
+            "keeper_beat:宅_南二",
+            "missing_clue:客厅作过答"
           ],
-          "check_type": "check",
-          "difficulty": "normal",
+          "check_type": "none",
+          "difficulty": "simple",
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "gain_clue:祭文"
+            "gain_clue:客厅作过答",
+            "gain_clue:客厅说过话"
           ],
-          "failure_effects": [
-            "no_clue"
-          ],
+          "failure_effects": [],
           "visibility": "public",
           "allowed_roles": [
             "all"
           ],
-          "check_attr": "观察"
+          "check_attr": "交际"
         },
         {
-          "action_id": "封住仪式",
-          "name": "封住仪式",
-          "description": "把木箱上的锁链重新缠紧，封住仪式。",
+          "action_id": "在纸上写问题",
+          "name": "在纸上写问题",
+          "description": "不碰送话器。写下想问的那句话，把字翻给梅姨看。",
           "target_type": "interactable",
           "preconditions": [
-            "clue:祭文"
+            "keeper_beat:宅_南二",
+            "missing_clue:客厅作过答"
           ],
-          "check_type": "check",
-          "difficulty": "normal",
+          "check_type": "none",
+          "difficulty": "simple",
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "fact:地窖:仪式已封=true"
+            "gain_clue:客厅作过答",
+            "gain_clue:客厅没出声"
           ],
-          "failure_effects": [
-            "noise_alert"
-          ],
+          "failure_effects": [],
           "visibility": "public",
           "allowed_roles": [
             "all"
@@ -607,17 +225,21 @@
           "check_attr": "意志"
         },
         {
-          "action_id": "爬回书房",
-          "name": "爬回书房",
-          "description": "沿木梯爬回书房。",
-          "target_type": "scene",
-          "preconditions": [],
+          "action_id": "剪个不对称的缺口",
+          "name": "剪个不对称的缺口",
+          "description": "从包装纸上剪个不对称的缺口，送一半到北面，留一半在这里。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_南三",
+            "missing_clue:南屋送过"
+          ],
           "check_type": "none",
           "difficulty": "simple",
           "costs": {},
-          "priority": "move",
+          "priority": "recon",
           "success_effects": [
-            "scene:书房"
+            "gain_clue:南屋送过",
+            "gain_clue:南送缺口"
           ],
           "failure_effects": [],
           "visibility": "public",
@@ -625,6 +247,682 @@
             "all"
           ],
           "check_attr": "观察"
+        },
+        {
+          "action_id": "把新线团滚过去",
+          "name": "把新线团滚过去",
+          "description": "挑一团刚换上的双色线，线头攥在手里，把线团滚进气窗。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_南三",
+            "missing_clue:南屋送过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:南屋送过",
+            "gain_clue:南送线团"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "把小窗上的锁舌拨回去",
+          "name": "把小窗上的锁舌拨回去",
+          "description": "接下对面送来的东西，给北面的人留个可以钻进小院的口子。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宅_南糖|keeper_beat:宅_南带",
+            "missing_clue:收到北边的物件"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收到北边的物件"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "陪梅姨过矮窗",
+          "name": "陪梅姨过矮窗",
+          "description": "让梅姨踩着木椅先过矮窗，自己从后面照应。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:宅_南门"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:夹层小院"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "北楼梯",
+      "name": "北楼梯",
+      "description": "你陪屋主的女儿安宁来北楼梯拆总线盒。队友在南屋陪她母亲。面前这个人两手在拧螺丝，掌侧有一小块蛋糕奶油。",
+      "visible_information": [
+        "通往三楼的外机没有呼叫按钮，只有一个空孔",
+        "电线槽接着旧式开盘机。每当接起电话，指针便开始摆",
+        "窗缝里能看到南屋缝纫机的木脚，窗下有奶油和包装带"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "夹层小院",
+          "via_action_id": "让安宁撑住木板",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "总线盒",
+        "蛋糕",
+        "录音盘",
+        "空孔",
+        "北门钥匙",
+        "包装带",
+        "气窗"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "找一下外机的呼叫键",
+          "name": "找一下外机的呼叫键",
+          "description": "顺着空孔往里照，看看是谁在接通话机。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_北一",
+            "missing_clue:北梯查线"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:北梯查线"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "请安宁留着原带",
+          "name": "请安宁留着原带",
+          "description": "让她用工作服包好录音带，先别拆散带盘。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_北二",
+            "missing_clue:处理了盘"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:处理了盘",
+            "gain_clue:留住原带"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "取下一段无声的带头",
+          "name": "取下一段无声的带头",
+          "description": "剪下一截空白的带子测试传动，剩下的交给安宁。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_北二",
+            "missing_clue:处理了盘"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:处理了盘",
+            "gain_clue:留了空带"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "送过沾奶油的薄荷糖",
+          "name": "送过沾奶油的薄荷糖",
+          "description": "剥下蛋糕上的银纸糖，从气窗送到南屋。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_北三",
+            "missing_clue:北梯送过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:北梯送过",
+            "gain_clue:北送糖"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "用蛋糕带系北门钥匙",
+          "name": "用蛋糕带系北门钥匙",
+          "description": "把钥匙缀在蓝带上，伸进气窗等人接。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_北三",
+            "missing_clue:北梯送过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:北梯送过",
+            "gain_clue:北送带"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把气窗里的木板往上托",
+          "name": "把气窗里的木板往上托",
+          "description": "拿住送过来的东西，从下面托一点，听南屋有没有回应。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宅_北纸|keeper_beat:宅_北线",
+            "missing_clue:收到南边的物件"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:收到南边的物件"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "让安宁撑住木板",
+          "name": "让安宁撑住木板",
+          "description": "和安宁轮流托住木板，从北边跨进夹层。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:宅_北门"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:夹层小院"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "夹层小院",
+      "name": "夹层小院",
+      "description": "两栋楼中间是个一人多宽的采光井。两侧各有一扇小窗。窗下垒满木板和信箱，正中安着对讲机的旧扬声器。",
+      "visible_information": [
+        "若另一侧还没来人，先等气窗有动静。老式扬声器的喇叭口朝天，里头有头发搭在弹簧上",
+        "一面搪瓷牌写着住户说出请进，楼门自动抬闩。南屋的红键是备用开关"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "防盗门",
+          "via_action_id": "一起下到门厅",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "搪瓷牌",
+        "扬声器",
+        "木板",
+        "信箱",
+        "奶油刀",
+        "开盘机"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "挑开弹簧上的头发",
+          "name": "挑开弹簧上的头发",
+          "description": "看着那根头发，趁喇叭没有声音，拿奶油刀把它拨到弹簧旁边。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_碰面",
+            "missing_clue:分开字音"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:分开字音"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "试试它能不能猜东西",
+          "name": "试试它能不能猜东西",
+          "description": "请梅姨从口袋里拣一样小东西，藏进女儿手心。谁也别念出名字。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宅_女声|keeper_beat:宅_接错",
+            "missing_clue:验过拼话"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:验过拼话"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "请她们对着纸带找字",
+          "name": "请她们对着纸带找字",
+          "description": "让母女依次指出自己录过的片段。沿空格摸一遍剪断的地方。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_生日",
+            "missing_clue:看过断口"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:看过断口"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "一起下到门厅",
+          "name": "一起下到门厅",
+          "description": "拿好录音带和蛋糕，到楼门里面检查最后一把闩。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:宅_缺字"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:防盗门"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "防盗门",
+      "name": "防盗门",
+      "description": "楼下防盗门外还有一道随动的旧栅门，正对着巷口。朝门看去，只能从最底下的空隙看见地上的影子。",
+      "visible_information": [
+        "备用红键连着南屋，楼下没有按钮。外层铁栅上有个旧自行车锁",
+        "角落的信箱后面有手动放行拉环。只能打开最外面那层栅门",
+        "两扇门之间铺着灰，脚印有进无出"
+      ],
+      "exits": [],
+      "interactables": [
+        "防盗门",
+        "铁栅",
+        "自行车锁",
+        "拉环",
+        "蛋糕盒",
+        "纸带",
+        "录音盘",
+        "门闩"
+      ],
+      "hazards": [
+        "里面一扇门忽然开了，先看两扇门中间。"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把蛋糕盒推向门缝",
+          "name": "把蛋糕盒推向门缝",
+          "description": "让一块奶油蹭上那道影子，看看是哪层铁门上留下白印。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_门厅",
+            "missing_clue:脚印辨清"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:脚印辨清"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拉开通巷子那道栅",
+          "name": "拉开通巷子那道栅",
+          "description": "请安宁把巷子口的人喊开。先放它走，再带梅姨出来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_挑路",
+            "missing_clue:出路选过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:出路选过",
+            "gain_clue:放出人影"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "把祝词绕在门闩上",
+          "name": "把祝词绕在门闩上",
+          "description": "拿父亲剩下的话引它回收音机，把两盘带子绞在一起。声音可能再也分不开。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_挑路",
+            "missing_clue:出路选过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:出路选过",
+            "gain_clue:祝词留门"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "拿剪断的空带引它",
+          "name": "拿剪断的空带引它",
+          "description": "用空带贴到信箱投信口，引它去找缺的半个字。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宅_挑路",
+            "keeper_beat:宅_带头",
+            "missing_clue:出路选过"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:出路选过",
+            "gain_clue:诱进信箱"
+          ],
+          "failure_effects": [
+            "gain_clue:出路选过",
+            "gain_clue:信箱挤破",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "送梅姨去隔壁报信",
+          "name": "送梅姨去隔壁报信",
+          "description": "扶她过两扇门，去提醒巷尾的住户关掉送话器。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宅_走了|keeper_beat:宅_挤破",
+            "missing_clue:走出旧楼"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:走出旧楼",
+            "gain_clue:去过隔壁"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "让母女自己开门出去",
+          "name": "让母女自己开门出去",
+          "description": "等梅姨先走过两道门，再陪安宁抱着剩下的东西下楼。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宅_留着|keeper_beat:宅_信里",
+            "missing_clue:走出旧楼"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:走出旧楼"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
         }
       ]
     }

@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "WorldData",
+  "if": { "properties": { "world_data_version": { "pattern": "^2[.]" } } },
+  "else": { "properties": { "max_rounds": { "maximum": 12 } } },
   "type": "object",
   "required": ["schema_version", "world_data_version", "world_id", "name", "description", "world_tier", "max_rounds", "starting_scene_id", "scenes", "world_rules", "objectives", "ending_conditions", "rewards", "tags"],
   "properties": {
@@ -10,7 +12,7 @@
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
     "world_tier": { "type": "integer", "minimum": 1, "maximum": 5 },
-    "max_rounds": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "max_rounds": { "type": "integer", "minimum": 1, "description": "第二版为预计演出回合，实际以终局条件为准" },
     "starting_scene_id": { "type": "string", "minLength": 1 },
     "world_rules": { "type": "array", "items": { "type": "string" } },
     "objectives": { "type": "array" },

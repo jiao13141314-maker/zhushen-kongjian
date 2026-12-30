@@ -1,0 +1,15 @@
+{
+  "无光的灯塔": { "min": 1, "max": 3, "recommended": 3 },
+  "闹鬼屋":     { "min": 2, "max": 2, "recommended": 2 },
+  "雪线来电":   { "min": 1, "max": 3, "recommended": 1 },
+  "纸人开席":   { "min": 1, "max": 4, "recommended": 2 },
+  "锈海擂台":   { "min": 1, "max": 5, "recommended": 3 },
+  "双城夺灯":   { "min": 2, "max": 3, "recommended": 2 },
+  "碎星角斗场": { "min": 2, "max": 4, "recommended": 3 },
+  "雾钟公馆":   { "min": 3, "max": 5, "recommended": 3 },
+  "沉城第九站": { "min": 1, "max": 6, "recommended": 4 },
+  "零点退房":   { "min": 1, "max": 3, "recommended": 2 },
+  "请勿替人答到": { "min": 1, "max": 4, "recommended": 2 },
+  "存档点失火了": { "min": 1, "max": 4, "recommended": 3 },
+  "替身先杀青": { "min": 1, "max": 4, "recommended": 2 }
+}

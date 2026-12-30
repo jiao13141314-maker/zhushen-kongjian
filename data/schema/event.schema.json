@@ -16,7 +16,7 @@
         "InheritanceApplied", "BoundaryViolation", "WorldFactChanged",
         "AIRequestDispatched", "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
         "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
-        "SpaceLevelUp", "TalentActivated", "TalentTriggered",
+        "SpaceLevelUp", "TalentActivated", "TalentTriggered", "InnateDecision",
         "AchievementUnlocked", "ProgressCounterUpdated",
         "ProgressionCommandRejected", "CycleStarted",
         "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted",

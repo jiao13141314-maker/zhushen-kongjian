@@ -1,0 +1,1915 @@
+{
+  "schema_version": 1,
+  "world_data_version": "2.0.0",
+  "world_id": "锈海擂台",
+  "name": "锈海擂台",
+  "description": "拆船厂的两只潜水钟卡在了海底。主泵停了，唯一能供气的备用泵接在旧拳台上。台主请你们替空着的蓝角上场，打假拳。",
+  "world_tier": 3,
+  "max_rounds": 44,
+  "starting_scene_id": "验气台",
+  "world_rules": [
+    "老拳台只认没退过票的掌声。哪边拿到一声掌，哪边泵两格气。打满三锣后，凭压票可补一次。",
+    "每口钟需要三格气才能活过上浮。蓝钟里藏着未上册的夜班割船工。红角知道有人打了她家的信号，没亲眼见过蓝钟里面。",
+    "每张退场票归还一双鼓掌的手。旧掌声可以借，也会将借手的活人拉进座位。"
+  ],
+  "objective_rules": {
+    "O01": [
+      "clue:试完气"
+    ],
+    "O02": [
+      "clue:三锣",
+      "clue:见票根"
+    ],
+    "O03": [
+      "clue:坡道接人"
+    ],
+    "O04": [
+      "clue:红钟到岸",
+      "clue:蓝钟到岸",
+      "clue:交庭",
+      "clue:坡道接人"
+    ]
+  },
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "查明两路气管还通不通",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "打完规定的三锣，追到计分台背后",
+      "hidden": false
+    },
+    {
+      "objective_id": "O03",
+      "description": "把至少一只载人的潜水钟活着送回坡道",
+      "hidden": false
+    },
+    {
+      "objective_id": "O04",
+      "description": "把日夜两班工人都带回港，留下呈堂证据",
+      "hidden": true
+    }
+  ],
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O03"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "items": []
+  },
+  "tags": [
+    "原创",
+    "擂台",
+    "打斗",
+    "救援",
+    "谈判"
+  ],
+  "scenes": [
+    {
+      "scene_id": "验气台",
+      "name": "验气台",
+      "description": "停产的海上拆船厂。范叔请蓝角上台收钱挨打，给困在红钟里的四个潜水工压气。红角闻鸥的弟弟也在海底。台下的座位只坐了旧报纸。",
+      "visible_information": [
+        "红表一格，蓝表零格。潜水钟要攒够三格气才撑得过上浮",
+        "红蓝两根硬管都贴着问话的敲法。问几个人，敲几下回数",
+        "每锣只有一声掌。哪边得掌，哪边进两格气。一共三锣"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "双角拳台",
+          "via_action_id": "挑绳钻进拳台",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "红管",
+        "蓝管",
+        "旧报纸",
+        "试气嘴",
+        "号码签",
+        "铜扳手",
+        "护脸",
+        "压票钳"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "红钟存气",
+          "type": "meter",
+          "initial_value": 1,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "蓝钟存气",
+          "type": "meter",
+          "initial_value": 0,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拿扳手问蓝管人数",
+          "name": "拿扳手问蓝管人数",
+          "description": "按贴纸的节奏，往蓝管上敲几下。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_起",
+            "missing_clue:听过蓝管"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:听过蓝管"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "倒杯水试两只气嘴",
+          "name": "倒杯水试两只气嘴",
+          "description": "把试气嘴浸进水里，查有没有漏气、回气。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_起",
+            "missing_clue:试完气"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试完气"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "照约压下蓝方信封",
+          "name": "照约压下蓝方信封",
+          "description": "拿报酬作抵押。若蓝角先得掌声，台主有权没收钱。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_回音",
+            "missing_clue:押过票"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:押过票",
+            "gain_clue:压了钱"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "换押夜班表",
+          "name": "换押夜班表",
+          "description": "把信封塞回去，要求范叔拿夜班表抵押这场假拳。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_回音",
+            "missing_clue:押过票"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:押过票",
+            "gain_clue:压了表"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "挑绳钻进拳台",
+          "name": "挑绳钻进拳台",
+          "description": "套上护脸，走到蓝角铁架后。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:浪_落纸"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:双角拳台"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "双角拳台",
+      "name": "双角拳台",
+      "description": "铁架保护拳手，也把两边气泵隔开。闻鸥站在红角，背后挂着一面装有弹簧的红靶。海面偶尔冒出一串小泡。",
+      "visible_information": [
+        "打中对面得一声掌，进两格。报幕的是岸上的旧喇叭，台下只坐着报纸",
+        "三格可以活过起吊。红管通红钟，蓝管通蓝钟",
+        "红靶没打穿会弹回来。打穿以后可以摸到背后的手压杆"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "看台底舱",
+          "via_action_id": "从台绳下钻进看台",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "双面锣",
+        "红角响靶",
+        "手压杆",
+        "硬绳",
+        "风箱",
+        "号码牌",
+        "气表",
+        "踏板"
+      ],
+      "hazards": [
+        "贴近红靶会吃反震。对面还在出拳。"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "红钟存气",
+          "type": "meter",
+          "initial_value": 1,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "蓝钟存气",
+          "type": "meter",
+          "initial_value": 0,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给闻鸥让出第一拳",
+          "name": "给闻鸥让出第一拳",
+          "description": "照约侧身，让闻鸥先击响蓝靶。红钟能得两格气。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_上台",
+            "missing_clue:一锣"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:一锣",
+            "gain_clue:红先得掌",
+            "progress:红钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "抢在她前面打红靶",
+          "name": "抢在她前面打红靶",
+          "description": "冒着反震抢一锣，蓝钟可得两格。慢一步则让红方先得。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_上台",
+            "missing_clue:一锣",
+            "enemy_alive:红角响靶"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:一锣",
+            "gain_clue:蓝先得掌",
+            "progress:蓝钟存气=2",
+            "strike:红角响靶"
+          ],
+          "failure_effects": [
+            "gain_clue:一锣",
+            "gain_clue:红先得掌",
+            "gain_clue:抢拳落空",
+            "progress:红钟存气=2",
+            "damage:1"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "请闻鸥打个空拳",
+          "name": "请闻鸥打个空拳",
+          "description": "把蓝靶往后一拉。她若肯收力，蓝方就能用脚下踏板抢掌。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_红先|keeper_beat:浪_蓝先",
+            "missing_clue:二锣"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:二锣",
+            "gain_clue:她肯收拳",
+            "progress:蓝钟存气=2"
+          ],
+          "failure_effects": [
+            "gain_clue:二锣",
+            "gain_clue:她要抢气",
+            "progress:红钟存气=2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "再给红泵压一锣",
+          "name": "再给红泵压一锣",
+          "description": "让红角先打，给红钟留足余气。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_红先|keeper_beat:浪_蓝先",
+            "missing_clue:二锣"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:二锣",
+            "gain_clue:让她得掌",
+            "progress:红钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "迎上去对打红靶",
+          "name": "迎上去对打红靶",
+          "description": "要把铁壳打穿。蓝角可得两格，失手会挨一拳。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_红先|keeper_beat:浪_蓝先",
+            "missing_clue:二锣",
+            "enemy_alive:红角响靶"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:二锣",
+            "gain_clue:硬打抢掌",
+            "progress:蓝钟存气=2",
+            "strike:红角响靶"
+          ],
+          "failure_effects": [
+            "gain_clue:二锣",
+            "gain_clue:她要抢气",
+            "progress:红钟存气=2",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "拔掉扩音器的线",
+          "name": "拔掉扩音器的线",
+          "description": "让台主的鞋白踩一会儿，再听水下说什么。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_第二",
+            "missing_clue:验过声"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:验过声"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把末锣交给红角",
+          "name": "把末锣交给红角",
+          "description": "请闻鸥自己决定，红钟不足她会先自救。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_对证",
+            "missing_clue:三锣",
+            "below:双角拳台:红钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:三锣",
+            "gain_clue:闻鸥保红",
+            "progress:红钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "和闻鸥合踩蓝踏板",
+          "name": "和闻鸥合踩蓝踏板",
+          "description": "红表已经过线，两人合踩，逼看台为蓝方鼓掌。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_对证",
+            "missing_clue:三锣",
+            "at_least:双角拳台:红钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:三锣",
+            "gain_clue:闻鸥帮蓝",
+            "progress:蓝钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "打穿前面的红靶",
+          "name": "打穿前面的红靶",
+          "description": "追一记重拳。失手也要拽倒蓝架，保住红钟的气。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_对证",
+            "missing_clue:三锣",
+            "enemy_alive:红角响靶"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:三锣",
+            "gain_clue:拳台末击",
+            "progress:蓝钟存气=2",
+            "strike:红角响靶"
+          ],
+          "failure_effects": [
+            "gain_clue:三锣",
+            "gain_clue:蓝架倒下",
+            "progress:红钟存气=2",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "用手压杆抢末锣",
+          "name": "用手压杆抢末锣",
+          "description": "铁壳破了，直接借杆压气，推给蓝钟。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_对证",
+            "missing_clue:三锣",
+            "enemy_defeated:红角响靶"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:三锣",
+            "gain_clue:末锣压杆",
+            "progress:蓝钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "从台绳下钻进看台",
+          "name": "从台绳下钻进看台",
+          "description": "带着半张抵押物，去找记分和退票的人。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:浪_判分"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:看台底舱"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "看台底舱",
+      "name": "看台底舱",
+      "description": "报纸底下装着一排排退票口。每个座位各扣着两只木手。闻鸥刚把夜班七个人的名字写在自己的护臂上。",
+      "visible_information": [
+        "三年前这里沉过一批夜班工。座位底下用小字烫了每个人的工号",
+        "底舱有一只兑现口和一只退票口。两处都能吞去手里的半张抵押",
+        "压票补打一锣只能给一边送气。丢进退票口得拿活人的手去换工号"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "岸吊驾驶室",
+          "via_action_id": "沿起重链上驾驶室",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "兑票口",
+        "退票口",
+        "半张抵押",
+        "旧账簿",
+        "木手",
+        "皮带",
+        "头等席",
+        "返气阀"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "红钟存气",
+          "type": "meter",
+          "initial_value": 1,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "蓝钟存气",
+          "type": "meter",
+          "initial_value": 0,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "退票铁爪",
+          "type": "mechanism",
+          "initial_value": "扣住人手",
+          "allowed_values": [
+            "扣住人手",
+            "扣住替手"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "扯开一截卖票存根",
+          "name": "扯开一截卖票存根",
+          "description": "翻过座位下的票卷，找今天下注人的签名。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_票房",
+            "missing_clue:见票根"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:见票根"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把黄油抹到旧木手上",
+          "name": "把黄油抹到旧木手上",
+          "description": "用传动轴的黄油蹭一蹭指腹，试着往纸上按。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_票房",
+            "missing_clue:见指纹"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:见指纹"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "兑给缺气的蓝钟",
+          "name": "兑给缺气的蓝钟",
+          "description": "拿半张抵押换两格气给蓝钟。手里将没有东西可以退票。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "missing_clue:补票已过",
+            "below:双角拳台:蓝钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:蓝钟补票",
+            "progress:蓝钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "兑给缺气的红钟",
+          "name": "兑给缺气的红钟",
+          "description": "拿半张抵押换两格气给红钟。手里将没有东西可以退票。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "missing_clue:补票已过",
+            "below:双角拳台:红钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:红钟补票",
+            "progress:红钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "伸进退票口找工号",
+          "name": "伸进退票口找工号",
+          "description": "要退掉以水下工人名义押的赌票。铁爪弹出来会重伤伸进去的手。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "missing_clue:补票已过",
+            "fact:退票铁爪=扣住人手"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:留证",
+            "gain_clue:退了活票",
+            "damage:3"
+          ],
+          "failure_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:卡手",
+            "damage:5"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "让木手替人取票",
+          "name": "让木手替人取票",
+          "description": "借铁爪改过的方向，送进去一只带有工号的木手。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "missing_clue:补票已过",
+            "fact:退票铁爪=扣住替手"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:留证",
+            "gain_clue:退了木票"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把押过的夜班表浸到油里",
+          "name": "把押过的夜班表浸到油里",
+          "description": "让表上所有人的指纹显出来，留给海事庭。放弃补锣。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "clue:压了表",
+            "missing_clue:补票已过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:留证",
+            "gain_clue:油表"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "换回信封封口的骑缝章",
+          "name": "换回信封封口的骑缝章",
+          "description": "等两半信封并拢，抄下收款方。不要报酬，不再补锣。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_指印",
+            "clue:压了钱",
+            "missing_clue:补票已过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补票已过",
+            "gain_clue:留证",
+            "gain_clue:拿印"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "沿起重链上驾驶室",
+          "name": "沿起重链上驾驶室",
+          "description": "从看台背后上梯。揣好从底舱带出来的东西。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:浪_摘机"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:岸吊驾驶室"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "岸吊驾驶室",
+      "name": "岸吊驾驶室",
+      "description": "范叔用肩膀顶着窗户。玻璃外几双木手在磨窗缝。闻鸥把两块气表转给所有人看。起吊时，一只钟至少得有三格。",
+      "visible_information": [
+        "两只钟可以匀一次气。旧阀锈着，强掰可能白丢一格",
+        "报幕线下垂到头等席，旧规矩要求先宣布输家才能开第二只吊钩",
+        "主梁最多受得住两只钟的重，想护住两边得先解开报幕线"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "浮筒坡道",
+          "via_action_id": "随吊臂下到坡道",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "左闸",
+        "右闸",
+        "匀气管",
+        "吊钩",
+        "报幕线",
+        "总闸",
+        "退票钳",
+        "安全带"
+      ],
+      "hazards": [
+        "报幕线勒紧会拖人下去。"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "红钟存气",
+          "type": "meter",
+          "initial_value": 1,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "蓝钟存气",
+          "type": "meter",
+          "initial_value": 0,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "旧阀润滑",
+          "type": "mechanism",
+          "initial_value": "干涩",
+          "allowed_values": [
+            "干涩",
+            "浸透黄油"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "锁住各自的存气",
+          "name": "锁住各自的存气",
+          "description": "不冒漏气的险，按现在的读数起吊。低于三格的救不上来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_表针",
+            "missing_clue:匀气已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:匀气已定",
+            "gain_clue:不匀"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "对准刻线慢慢开阀",
+          "name": "对准刻线慢慢开阀",
+          "description": "放过一阵气，让两表尽量接近。正常会落在三格以上。阀卡死两边都会漏掉最多三格气。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_表针",
+            "missing_clue:匀气已定",
+            "fact:旧阀润滑=干涩",
+            "any:below:双角拳台:红钟存气=3|below:双角拳台:蓝钟存气=3"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:匀气已定",
+            "gain_clue:阀通"
+          ],
+          "failure_effects": [
+            "gain_clue:匀气已定",
+            "gain_clue:阀坏",
+            "progress:红钟存气=-3",
+            "progress:蓝钟存气=-3",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "借黄油滑开匀气管",
+          "name": "借黄油滑开匀气管",
+          "description": "阀里填过油，顺着它的劲慢慢放到两边过线。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_表针",
+            "missing_clue:匀气已定",
+            "fact:旧阀润滑=浸透黄油",
+            "any:below:双角拳台:红钟存气=3|below:双角拳台:蓝钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:匀气已定",
+            "gain_clue:阀通"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给红钟匀过去一格",
+          "name": "给红钟匀过去一格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:红钟存气=2",
+            "below:双角拳台:红钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:蓝钟存气=-1",
+            "progress:红钟存气=1"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给红钟匀过去二格",
+          "name": "给红钟匀过去二格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:红钟存气=1",
+            "below:双角拳台:红钟存气=2"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:蓝钟存气=-2",
+            "progress:红钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给红钟匀过去三格",
+          "name": "给红钟匀过去三格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:红钟存气=0",
+            "below:双角拳台:红钟存气=1"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:蓝钟存气=-3",
+            "progress:红钟存气=3"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给蓝钟匀过去一格",
+          "name": "给蓝钟匀过去一格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:蓝钟存气=2",
+            "below:双角拳台:蓝钟存气=3"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:红钟存气=-1",
+            "progress:蓝钟存气=1"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给蓝钟匀过去二格",
+          "name": "给蓝钟匀过去二格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:蓝钟存气=1",
+            "below:双角拳台:蓝钟存气=2"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:红钟存气=-2",
+            "progress:蓝钟存气=2"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给蓝钟匀过去三格",
+          "name": "给蓝钟匀过去三格",
+          "description": "让闻鸥从富余的一侧放到低表过线为止。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_重分",
+            "missing_clue:已重分",
+            "at_least:双角拳台:蓝钟存气=0",
+            "below:双角拳台:蓝钟存气=1"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:已重分",
+            "progress:红钟存气=-3",
+            "progress:蓝钟存气=3"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "补进红管",
+          "name": "补进红管",
+          "description": "救生瓶只够补一格。两格的那边可以救。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_都缺",
+            "missing_clue:补瓶"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补瓶",
+            "progress:红钟存气=1"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "补进蓝管",
+          "name": "补进蓝管",
+          "description": "把最后一格气打给蓝方。三格以下没法活过上浮。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_都缺",
+            "missing_clue:补瓶"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:补瓶",
+            "progress:蓝钟存气=1"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "请闻鸥把师父的退票念出来",
+          "name": "请闻鸥把师父的退票念出来",
+          "description": "有退下来的票，让闻鸥逐个喊名字，请台下人亲自来兑。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_双钩",
+            "any:clue:退了木票|clue:退了活票",
+            "missing_clue:钩子放下"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:散场"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "把凭据交给台下人讨债",
+          "name": "把凭据交给台下人讨债",
+          "description": "交出留给海事庭的证据，开第二钩。范叔将被台下人带走。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_双钩",
+            "clue:留证",
+            "missing_clue:钩子放下"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:交范"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "拿肩顶着报幕线割开",
+          "name": "拿肩顶着报幕线割开",
+          "description": "保住证据和台主，自己承受勒伤。失手只能打开第一钩。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_双钩",
+            "missing_clue:钩子放下"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:断线",
+            "damage:2"
+          ],
+          "failure_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:滑刀",
+            "damage:4"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "让台主把自己列作输家",
+          "name": "让台主把自己列作输家",
+          "description": "拿压票钳对着范叔，只要他亲口认输，十一人都能上来。逼错了会失去第二钩。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_双钩",
+            "missing_clue:钩子放下"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:认输"
+          ],
+          "failure_effects": [
+            "gain_clue:钩子放下",
+            "gain_clue:放跑范叔"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "双钩一起绞",
+          "name": "双钩一起绞",
+          "description": "把两钟同时送到坡道。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_接住",
+            "missing_clue:开吊"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:开吊",
+            "gain_clue:红钟到岸",
+            "gain_clue:蓝钟到岸"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "先拉红钟",
+          "name": "先拉红钟",
+          "description": "放下红钩，救四个日班。轮不到第二趟了。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_单钩|keeper_beat:浪_二选",
+            "at_least:双角拳台:红钟存气=3",
+            "missing_clue:开吊"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:开吊",
+            "gain_clue:红钟到岸"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "先拉蓝钟",
+          "name": "先拉蓝钟",
+          "description": "放下蓝钩，救七个夜班。轮不到第二趟了。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_单钩|keeper_beat:浪_二选",
+            "at_least:双角拳台:蓝钟存气=3",
+            "missing_clue:开吊"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:开吊",
+            "gain_clue:蓝钟到岸"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "试着拉起已进水的钟",
+          "name": "试着拉起已进水的钟",
+          "description": "气不够，水正往里灌。尽力收一下绳索。",
+          "target_type": "interactable",
+          "preconditions": [
+            "clue:补瓶",
+            "below:双角拳台:红钟存气=3",
+            "below:双角拳台:蓝钟存气=3",
+            "missing_clue:空吊"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:空吊"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "随吊臂下到坡道",
+          "name": "随吊臂下到坡道",
+          "description": "去海边接人，查点哪位回了岸。",
+          "target_type": "scene",
+          "preconditions": [
+            "clue:开吊"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:浮筒坡道"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "浮筒坡道",
+      "name": "浮筒坡道",
+      "description": "快艇靠上浮筒，引擎开着。臂下吊着刚离水的钟。领航员在机舱等一份获救名单。",
+      "visible_information": [
+        "夜班没上名册，除非有人在现场补证",
+        "每个活着上岸的人都领到一张免费的下场票。领航员手边是一盆清水"
+      ],
+      "exits": [],
+      "interactables": [
+        "获救名单",
+        "开舱扳手",
+        "免费票",
+        "证物袋",
+        "清水",
+        "返航旗"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "红钟存气",
+          "type": "meter",
+          "initial_value": 1,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "蓝钟存气",
+          "type": "meter",
+          "initial_value": 0,
+          "allowed_values": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把铁证装进证物袋",
+          "name": "把铁证装进证物袋",
+          "description": "带船员签名的获救名单和留下来的凭据上岸，追查没领走的工钱。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_团圆|keeper_beat:浪_日班|keeper_beat:浪_夜班",
+            "clue:留证",
+            "missing_clue:交范",
+            "missing_clue:名单完成"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:名单完成",
+            "gain_clue:交庭"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "把票泡进清水再按印",
+          "name": "把票泡进清水再按印",
+          "description": "给每人洗去黄油，再把上来的和没上来的都写在纸上。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:浪_团圆|keeper_beat:浪_日班|keeper_beat:浪_夜班",
+            "missing_clue:名单完成"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:名单完成",
+            "gain_clue:洗手"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "举旗离开锈湾",
+          "name": "举旗离开锈湾",
+          "description": "用旗子送客，留那声掌在船上。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:浪_起船",
+            "missing_clue:坡道接人"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:坡道接人"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        }
+      ]
+    }
+  ]
+}

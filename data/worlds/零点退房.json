@@ -1,0 +1,1839 @@
+{
+  "schema_version": 1,
+  "world_data_version": "2.0.0",
+  "world_id": "零点退房",
+  "name": "零点退房",
+  "description": "山路塌了半边。长途客车停在雁回旅社，乘客借房歇脚。深夜十一点四十，司机挨门敲醒了人。路通了。",
+  "world_tier": 3,
+  "max_rounds": 33,
+  "starting_scene_id": "夜班前台",
+  "world_rules": [
+    "夜间凭号隔帘领物。柜里的人只抽最后一件，问最外面的口袋里第一个摸到什么。以摸到时为准。",
+    "同一号牌的物件一齐送到答对的人手里。退房时，房号下还有人，也算在这宗里。",
+    "答错的那个人，当夜不能再领这个号。另一个人可以来领。挂在退还钩上的房牌随行李走。",
+    "不接受凭空增加的事实。线的方向、凭据、改袋处境与是否愿意同行均要在场取得。"
+  ],
+  "objective_rules": {
+    "O01": [
+      "clue:票根对上了"
+    ],
+    "O02": [
+      "clue:验过手套"
+    ],
+    "O03": [
+      "clue:越过山口"
+    ],
+    "O04": [
+      "clue:于河上车",
+      "clue:越过山口"
+    ]
+  },
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "查清三一七的寄存票从哪儿来",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "当面试一次夜间的领物规矩",
+      "hidden": false
+    },
+    {
+      "objective_id": "O03",
+      "description": "带三一七的旅客离开雁回旅社",
+      "hidden": false
+    },
+    {
+      "objective_id": "O04",
+      "description": "让那双缝过一百只箱子的手摸到车窗",
+      "hidden": true
+    }
+  ],
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O03"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "items": []
+  },
+  "tags": [
+    "原创",
+    "规则怪谈",
+    "信任",
+    "物证",
+    "失踪"
+  ],
+  "scenes": [
+    {
+      "scene_id": "夜班前台",
+      "name": "夜班前台",
+      "description": "暴雨封路，零点只放一班车。你是三一七房的旅客，自己的包全在车上。胸牌写着值夜员于灯的年轻人替你办过入住。刚下楼时，司机石满还在纱门外催。",
+      "visible_information": [
+        "一只手从浅柜下推出蓝箱，拴着三一七的寄存票。于灯的两只手都在柜面上",
+        "角落那张寄存存根还连在票本上。衣帽钩最下方写着夜间退房挂房牌",
+        "热茶溅在抹布上。柜底除了于灯开胶的球鞋没有别人"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "行李房",
+          "via_action_id": "跟上于灯",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "蓝旅行箱",
+        "寄存票",
+        "票本",
+        "茶缸",
+        "抹布",
+        "白球鞋",
+        "钥匙",
+        "衣帽钩"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把票对在缺口上",
+          "name": "把票对在缺口上",
+          "description": "拿箱把上的半张票，对一对票本的撕口。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_开门",
+            "missing_clue:验了票口"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:验了票口"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "垫起箱底",
+          "name": "垫起箱底",
+          "description": "拿空茶盘托住箱角，让柜底那滩水淌开。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_开门",
+            "missing_clue:茶盘积水"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:茶盘积水"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "让司机拿去问",
+          "name": "让司机拿去问",
+          "description": "撕下旧底单交给石满，请他只问车上的乘客。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_对根",
+            "missing_clue:票根对上了",
+            "missing_beat:宿_抢单"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:票根对上了",
+            "gain_clue:司机收单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "把底单揣进内袋",
+          "name": "把底单揣进内袋",
+          "description": "先不交出号码。记住签名，把旧底单折好贴身收着。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_对根",
+            "missing_clue:票根对上了",
+            "missing_beat:宿_抢单"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:票根对上了",
+            "gain_clue:自留底单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "捡起撕剩的纸角",
+          "name": "捡起撕剩的纸角",
+          "description": "石满带走了底单，把有日期的纸角留下。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_抢单",
+            "missing_clue:票根对上了"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:票根对上了",
+            "gain_clue:司机收单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "跟上于灯",
+          "name": "跟上于灯",
+          "description": "沿柜台左边的窄道进寄存行李的后屋。",
+          "target_type": "scene",
+          "preconditions": [
+            "keeper_beat:宿_挂钩"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:行李房"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "行李房",
+      "name": "行李房",
+      "description": "行李房对街开了扇领物窗。厚布帘垂在木槛里，窗下的铁滚筒通到前台。缝纫摊主骆琴拿着两只刚缝好的旧手套。",
+      "visible_information": [
+        "墙上印着夜领须知。先报号，凭末件外袋里摸到的第一样东西验领。一号一并交付。每夜每人每号只答一回",
+        "帘子外边是条街，雾气把下半截玻璃糊住了",
+        "骆琴戴着针箍。她说手套归六十一号，右手套背面缝了一个小兜"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "布草间",
+          "via_action_id": "借布草间的灯",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "领物窗",
+        "验领须知",
+        "旧手套",
+        "针箍",
+        "小兜",
+        "皮筋",
+        "珠扣",
+        "蓝旅行箱"
+      ],
+      "hazards": [
+        "滚筒上的皮带绷得很紧。"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "看清领物规程",
+          "name": "看清领物规程",
+          "description": "照着残缺的墙字，在桌上排出报号、验物和交付的先后。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_手套",
+            "missing_clue:读到规程"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:读到规程"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把扣子塞到皮筋前面",
+          "name": "把扣子塞到皮筋前面",
+          "description": "用一枚珠扣挡住皮筋，皮筋还留在原处。不告诉石满。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_提问",
+            "missing_clue:试过小兜"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试过小兜",
+            "gain_clue:珠扣在前"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "按原样扣好小兜",
+          "name": "按原样扣好小兜",
+          "description": "不改动小兜。看那只同号的包会不会也被领走。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_提问",
+            "missing_clue:试过小兜"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试过小兜",
+            "gain_clue:皮筋在前"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "去看柜缝的背面",
+          "name": "去看柜缝的背面",
+          "description": "绕到货架后面，从里面看有多宽。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_退手|keeper_beat:宿_卷走",
+            "missing_clue:验过手套"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:验过手套"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "把清单反扣在台上",
+          "name": "把清单反扣在台上",
+          "description": "先把写有姓名的一面盖住，查看最后一行渗到桌上的字。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_一宗",
+            "missing_clue:看见附单"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:看见附单"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "应下整衣的约",
+          "name": "应下整衣的约",
+          "description": "答应把工作服完整交给骆琴，条件是她当面动针。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_旧衣",
+            "missing_clue:衣服有约"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:衣服有约",
+            "gain_clue:许过整衣"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "请于灯先封住衣袋",
+          "name": "请于灯先封住衣袋",
+          "description": "把保存工作服的事交给于灯。先问清用途再许给别人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_旧衣",
+            "missing_clue:衣服有约"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:衣服有约",
+            "gain_clue:暂押旧衣"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "借布草间的灯",
+          "name": "借布草间的灯",
+          "description": "让于灯在前头开门。骆琴带着针线往亮处走。",
+          "target_type": "scene",
+          "preconditions": [
+            "clue:衣服有约"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:布草间"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "布草间",
+      "name": "布草间",
+      "description": "一张铁床被用作裁缝台。晾衣绳上搭着一块透光的旧窗布。外头有雨声，晾衣绳却在向里抖。",
+      "visible_information": [
+        "箱袋的衬里可以从两头翻转。骆琴手边有一枚铜顶针、一只卷尺和一块薄肥皂",
+        "十七号工作服翻着袖口。针箍上有半道焦痕",
+        "窗布后面正对街口。穿雨衣的人一直背朝这边站着"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "十七号柜",
+          "via_action_id": "顺线去十七号柜",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "旧窗布",
+        "卷尺",
+        "针箍",
+        "井字花纹",
+        "布草车",
+        "蓝箱",
+        "领口",
+        "工作服",
+        "铜顶针",
+        "肥皂"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "晾衣绳上的布",
+          "type": "mechanism",
+          "initial_value": "透光窗纱",
+          "allowed_values": [
+            "透光窗纱",
+            "厚帆布"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拆开硬领下的活结",
+          "name": "拆开硬领下的活结",
+          "description": "只解活线，沿领口摸一遍补丁背面。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_旧物",
+            "missing_clue:翻了衣领"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:翻了衣领"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把合照朝灯照",
+          "name": "把合照朝灯照",
+          "description": "透着灯看看这张塑封合照背后写过什么。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_旧物",
+            "missing_clue:见过手势"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:见过手势"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "从窗沿往外瞧",
+          "name": "从窗沿往外瞧",
+          "description": "贴着窗沿找找街口有没有人替他看着。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_来价",
+            "missing_clue:留意过街口"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:留意过街口"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "撑住窗前那块布",
+          "name": "撑住窗前那块布",
+          "description": "把布绷在窗框上，挡住街上的镜子。柜子旁的人都能看见她往袋里搁什么。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_问暗记",
+            "missing_clue:改过外袋"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:改过外袋",
+            "gain_clue:窗布没动",
+            "gain_clue:放了顶针"
+          ],
+          "failure_effects": [
+            "gain_clue:改过外袋",
+            "gain_clue:窗布滑了",
+            "gain_clue:放了顶针",
+            "damage:1"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "把箱子推到床底",
+          "name": "把箱子推到床底",
+          "description": "请骆琴钻到铁床下面改袋，旁人先把手收回来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_问暗记",
+            "missing_clue:改过外袋"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:改过外袋",
+            "gain_clue:床下改线",
+            "gain_clue:放了肥皂"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "顺线去十七号柜",
+          "name": "顺线去十七号柜",
+          "description": "抬起布草车的前轮绕过去，贴着绷紧的线往里走。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:宿_床上|keeper_beat:宿_床下"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:十七号柜"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "十七号柜",
+      "name": "十七号柜",
+      "description": "整道墙都嵌着小木柜，十七号里面有一点橘黄色的灯光。柜门是封死的。只有下端一条送衣缝。",
+      "visible_information": [
+        "白线从木缝底下钻进去。于灯左手食指绕着另一头",
+        "柜外的归还钩旁挂着半张空号牌。架上有拆线刀和一张旧缴费通知",
+        "没人碰过的柜门上慢慢生出五块雾印"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "廊下公话",
+          "via_action_id": "去接公话",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "归还钩",
+        "半张号牌",
+        "缴费单",
+        "白线",
+        "送衣缝",
+        "拆线刀",
+        "针眼"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把线头换到右边",
+          "name": "把线头换到右边",
+          "description": "把白线悄悄移到右边，叫于灯原地拉两下，看看那只手摸向哪边。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_听柜",
+            "missing_clue:试过线头"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试过线头"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把衣领里的票摊开",
+          "name": "把衣领里的票摊开",
+          "description": "让骆琴把硬领翻到最里层，只拆衬线，留下那张票。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_旧账",
+            "missing_clue:问过衣价"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:问过衣价"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把衣服递进右柜",
+          "name": "把衣服递进右柜",
+          "description": "将于河的衣裳整件递到打反结的人手里。请他自己决定要不要并进三一七。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_明价",
+            "missing_clue:柜前已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:柜前已定",
+            "gain_clue:交还旧衣"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "把衣服还给骆琴",
+          "name": "把衣服还给骆琴",
+          "description": "让骆琴拿走工作服，去街面按原来的十七号再试。三一七不添件。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_明价",
+            "missing_clue:柜前已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:柜前已定",
+            "gain_clue:守住整衣"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "割开串号的布条",
+          "name": "割开串号的布条",
+          "description": "认准那张并件单，只切断十七号和三一七中间的布条。宁可先保住同行的人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_明价",
+            "missing_clue:柜前已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:柜前已定",
+            "gain_clue:断开旧票"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "去接公话",
+          "name": "去接公话",
+          "description": "走廊红色电话的铃声盖过了雨。把线留在柜前，去接电话。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:宿_接线|keeper_beat:宿_归她|keeper_beat:宿_剪票"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:廊下公话"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "廊下公话",
+      "name": "廊下公话",
+      "description": "廊下只挂一部红电话。斜对面是客车驾驶室，能看见方向盘和跟座位一样高的雨水。车厢地板却是干的。",
+      "visible_information": [
+        "电话线一股进墙，一股接到了领物窗。话筒上有一圈新鲜的水",
+        "车头被旅社的柱子挡了一半。雨棚下还有一台能打到廊下的投币机",
+        "三一七是房号，领物号在底单的折边里。封底有一方可揭下的薄布"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "发车雨棚",
+          "via_action_id": "把推车带到雨棚",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "红电话",
+        "话筒",
+        "投币机",
+        "薄布",
+        "硬币",
+        "雨棚",
+        "客车",
+        "方向盘"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "问他手套怎么了",
+          "name": "问他手套怎么了",
+          "description": "请来电的人说一说，领手套时柜子里飞出来的是哪一样东西。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_来电",
+            "missing_clue:公话接过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:公话接过",
+            "gain_clue:问了手套"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "答应在雨棚交底",
+          "name": "答应在雨棚交底",
+          "description": "不在电话里说。请来电的人按两下喇叭，带着手套在雨棚见。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_来电",
+            "missing_clue:公话接过"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:公话接过",
+            "gain_clue:约在雨棚"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "隔着车窗贴透字布",
+          "name": "隔着车窗贴透字布",
+          "description": "用透字布给驾驶室看领物号和外袋的实物图，背着雨棚贴。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_递线",
+            "missing_clue:定了递信法"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:定了递信法",
+            "gain_clue:透字传话"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把信夹进雨刷下面",
+          "name": "把信夹进雨刷下面",
+          "description": "请石满把车开近。把答案和号码折进纸里，压在底单背面，让他伸手取。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_底单流转",
+            "missing_clue:定了递信法"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:定了递信法",
+            "gain_clue:纸条递信"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "故意在电话里报错",
+          "name": "故意在电话里报错",
+          "description": "报一个绝不会出现在小兜里的瓶盖，再让于灯去当面跟司机说实情。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_问血|keeper_beat:宿_问扣|keeper_beat:宿_直接|keeper_beat:宿_晃手",
+            "missing_clue:定了递信法"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:定了递信法",
+            "gain_clue:说了瓶盖"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "把推车带到雨棚",
+          "name": "把推车带到雨棚",
+          "description": "从廊下推着蓝箱，走到街和旅社交界的雨棚。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:宿_透字|keeper_beat:宿_纸条|keeper_beat:宿_瓶盖"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:发车雨棚"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "发车雨棚",
+      "name": "发车雨棚",
+      "description": "客车横在雨棚外。旅客只能从柜台一侧看向街面。石满在外头排第二个，最前头的黄雨衣一直没有转身。",
+      "visible_information": [
+        "蓝箱已上铁滚筒，袋口朝天。退还钩上仍有两把三一七的钥匙",
+        "客车的雨刷来回摆，绳结和皮带会随滚筒一起过柜。救生锤还在车窗边",
+        "一支黄铜摇柄能把尚未交付的行李退回半尺。摇第二回就要断齿"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "末班车",
+          "via_action_id": "扶着车窗上车",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "雨棚",
+        "领物窗",
+        "摇柄",
+        "皮带",
+        "蓝箱",
+        "救生锤",
+        "柜顶缝",
+        "铁滚筒"
+      ],
+      "hazards": [
+        "听到交付的铃响，柜缝会开始合拢。"
+      ],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "倒摇半圈再摸袋口",
+          "name": "倒摇半圈再摸袋口",
+          "description": "趁还没报号退回蓝箱，摸到最前面的东西。把外来的杂物挑掉。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_到站",
+            "missing_clue:抢过先手"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:抢过先手",
+            "gain_clue:摸清袋口"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "仔细听对方报号",
+          "name": "仔细听对方报号",
+          "description": "留着摇柄。等他先开口，听他是不是真知道领物号。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_到站",
+            "missing_clue:抢过先手"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:抢过先手",
+            "gain_clue:留了摇柄"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "先给石满看看小兜",
+          "name": "先给石满看看小兜",
+          "description": "向驾驶室举起蓝箱的外袋，等石满看清第一件东西再让他走到窗口。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_报错号|keeper_beat:宿_认错",
+            "missing_clue:交付定了"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:司机领到"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "抓住摇柄退半尺",
+          "name": "抓住摇柄退半尺",
+          "description": "另一头还没接到钥匙。趁这一把机会把半截皮带从滚筒里退出来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_抢得",
+            "clue:留了摇柄",
+            "missing_clue:交付定了"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:强行回滚"
+          ],
+          "failure_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:摇柄脱手",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "拿十七号布条缠轴",
+          "name": "拿十七号布条缠轴",
+          "description": "把连着十七号的旧布条缠上滚筒，借另一宗的分量顶住。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_抢得|keeper_beat:宿_抢摸",
+            "clue:交还旧衣",
+            "missing_clue:交付定了"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:于河拽绳"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "请司机砸断还钥匙的钩",
+          "name": "请司机砸断还钥匙的钩",
+          "description": "让石满用车边的救生锤砸断还钥匙的钩，抢在柜子交付之前。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_抢得|keeper_beat:宿_抢摸",
+            "missing_clue:交付定了"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:司机断钩"
+          ],
+          "failure_effects": [
+            "gain_clue:交付定了",
+            "gain_clue:钩子弯了",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "接下值夜员的工牌",
+          "name": "接下值夜员的工牌",
+          "description": "把于灯的工牌和钩里的钥匙对换，放开皮带。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_差点",
+            "missing_clue:解开轮齿"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:解开轮齿",
+            "gain_clue:于灯留下"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "给石满打倒车手势",
+          "name": "给石满打倒车手势",
+          "description": "先沿车身拍三下提醒人躲开，再让石满把车门倒进滚筒。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_差点",
+            "missing_clue:解开轮齿"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:解开轮齿",
+            "gain_clue:车门挤坏"
+          ],
+          "failure_effects": [
+            "gain_clue:解开轮齿",
+            "gain_clue:撞断门轴",
+            "damage:2"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "把弯把伞撑进衣袖",
+          "name": "把弯把伞撑进衣袖",
+          "description": "把弯把伞横穿两只衣袖，猛地撑开，替同伴挣出上车的空当。失手将错过放行。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_还客",
+            "missing_clue:试过衣架"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试过衣架",
+            "gain_clue:伞骨折了"
+          ],
+          "failure_effects": [
+            "gain_clue:试过衣架",
+            "gain_clue:错过放行",
+            "damage:3"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "松开蓝箱的车闸",
+          "name": "松开蓝箱的车闸",
+          "description": "把雨衣留在箱子上，放开小推车的刹车，任它滑下公路。可能失去找人的凭据。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_还客",
+            "missing_clue:试过衣架"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:试过衣架",
+            "gain_clue:蓝箱下坡"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "扶着车窗上车",
+          "name": "扶着车窗上车",
+          "description": "沿着挤在车阶上的几个旅行包爬进车里。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:宿_换班|keeper_beat:宿_撑开|keeper_beat:宿_下坡|keeper_beat:宿_脱身|keeper_beat:宿_扯住"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:末班车"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "末班车",
+      "name": "末班车",
+      "description": "车厢里一股茶叶味。守路人开始挪开头一道路障，司机把挡风玻璃上的放行条揭开一半。",
+      "visible_information": [
+        "靠门的座位上有一件旅社的旧袖筒，袖筒里还穿着一根白线",
+        "沿路接连有两道杆，第一道抬起时还有一辆车的空当，第二道会紧跟着落下",
+        "车顶的行李架上，有人轻轻敲了两下"
+      ],
+      "exits": [],
+      "interactables": [
+        "放行条",
+        "窗扇",
+        "旧袖筒",
+        "行李架",
+        "白线",
+        "暖水瓶",
+        "路障"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拿袖筒回敲",
+          "name": "拿袖筒回敲",
+          "description": "拿起旧袖筒，学刚才柜墙上的动静，敲一下，停一下，再敲两下。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_上车",
+            "missing_clue:听了尾音"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:听了尾音"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "用白线拉上骆琴",
+          "name": "用白线拉上骆琴",
+          "description": "沿衣领原来的针脚打个反结，让骆琴抓牢。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_缺单",
+            "missing_clue:做了最后决定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:骆琴上车"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "顶开车窗接人",
+          "name": "顶开车窗接人",
+          "description": "把暖水瓶塞进窗框，压住白线。让石满慢开，一起拉上外头的人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_白线|keeper_beat:宿_独领",
+            "missing_clue:做了最后决定"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:于河上车",
+            "gain_clue:骆琴上车"
+          ],
+          "failure_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:只够拉一把",
+            "damage:1"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "让车先过头道杆",
+          "name": "让车先过头道杆",
+          "description": "不再冒整车人的险。把白线放出窗外，留给没能上车的人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "any:keeper_beat:宿_白线|keeper_beat:宿_独领",
+            "missing_clue:做了最后决定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:留下一线"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "把信装在放行条背面",
+          "name": "把信装在放行条背面",
+          "description": "请他写好收信人和住址，替他把信带出这段山路。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_剪开",
+            "missing_clue:做了最后决定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:收了信"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "把窗上的雾擦掉",
+          "name": "把窗上的雾擦掉",
+          "description": "不接受一个不知道寄件人的委托，把手留在车内。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_剪开",
+            "missing_clue:做了最后决定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:做了最后决定",
+            "gain_clue:退了信"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "拉住套顶针的手",
+          "name": "拉住套顶针的手",
+          "description": "握住那根套过顶针的中指，赶在第二道杆落下前把人拉进来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_只够",
+            "missing_clue:有人落座"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:有人落座",
+            "gain_clue:骆琴上车"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "拉住食指蜷着的手",
+          "name": "拉住食指蜷着的手",
+          "description": "顺着那只左手抓牢衣袖，把人拽进车里。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_只够",
+            "missing_clue:有人落座"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:有人落座",
+            "gain_clue:于河上车"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "把急救包往后传",
+          "name": "把急救包往后传",
+          "description": "从驾驶座下面取出车上的急救包，先递给离得最近的人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:宿_到点",
+            "missing_clue:越过山口"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:越过山口"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        }
+      ]
+    }
+  ]
+}

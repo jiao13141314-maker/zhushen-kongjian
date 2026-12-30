@@ -1,45 +1,47 @@
 {
   "schema_version": 1,
-  "world_data_version": "1.0.0",
+  "world_data_version": "2.0.0",
   "world_id": "无光的灯塔",
   "name": "无光的灯塔",
-  "description": "风暴过后，三人守塔小队抵达一座没有灯光的灯塔；潮水只给他们一夜时间。",
+  "description": "鹭岛改了航道。今晚你替邮局收回一台老发报机，顺路搭最后一班邮船离岛。来接你的船停在礁石外，怎么也不肯进港。",
   "world_tier": 1,
-  "max_rounds": 12,
-  "starting_scene_id": "滩头",
+  "max_rounds": 13,
+  "starting_scene_id": "卸货栈桥",
   "world_rules": [
-    "不要凭空制造数据表外的物品",
-    "遇到不确定的情况先观察现场",
-    "每个行动只能声明意图，结果由引擎裁定"
+    "海湾一次只留一通没回完的呼叫。旧港的水下灯跟着发报机里未收到回应的末句亮。",
+    "新呼叫可以盖住旧话。换去远端回路能让船听见旧话并回答。打过招呼的船可以另用自己的灯找路。"
   ],
   "objective_rules": {
     "O01": [
-      "fact:灯室:塔灯=true"
+      "clue:灯位核对"
     ],
     "O02": [
-      "clue:值班日志"
+      "clue:邮船靠岸"
+    ],
+    "O03": [
+      "clue:回了旧灯",
+      "clue:邮船靠岸"
     ]
   },
   "objectives": [
     {
       "objective_id": "O01",
-      "description": "在潮水回落前重新点亮灯塔",
+      "description": "让船长与岸上核对一次灯的位置",
       "hidden": false
     },
     {
       "objective_id": "O02",
-      "description": "查明守塔人最后一晚留下了什么",
+      "description": "让邮船认出新栈桥",
       "hidden": false
     },
     {
       "objective_id": "O03",
-      "description": "带回潮下岩窟的潮纹铜片",
+      "description": "让等了六年的一通话得到回答",
       "hidden": true
     }
   ],
   "ending_conditions": {
     "world_cleared": [
-      "objective:O01",
       "objective:O02"
     ],
     "world_failed": [
@@ -47,536 +49,37 @@
     ]
   },
   "rewards": {
-    "clear_bonus": 120,
     "items": []
   },
   "tags": [
-    "名作改编",
-    "无光灯塔",
-    "解谜"
+    "原创",
+    "入门",
+    "救援",
+    "声音"
   ],
   "scenes": [
     {
-      "scene_id": "滩头",
-      "name": "黑潮滩",
-      "description": "风暴退去后的礁石滩，一条小艇被浪推上岸，灯塔的窗子全黑着。",
+      "scene_id": "卸货栈桥",
+      "name": "卸货栈桥",
+      "description": "鹭岛的邮船在礁外等候。你们受邮局委托回收旧发报机，船长棠姐说旧港有塔灯在引她。退休报务员连伯刚把拆下的灯泡放到手推车上。",
       "visible_information": [
-        "退潮的礁石滩",
-        "搁浅的小艇",
-        "没有灯光的灯塔"
+        "没有电线连着木箱。旧港起雾，水面时亮时暗",
+        "小喇叭和电池盒装在同一根柱上。喇叭每响一下，水面就白一下"
       ],
       "exits": [
         {
-          "to_scene_id": "守望屋",
-          "via_action_id": "走上海堤",
+          "to_scene_id": "旧报务室",
+          "via_action_id": "送电池去报务室",
           "locked": false
         }
       ],
       "interactables": [
-        "搁浅的小艇",
-        "礁石缝"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [
-        {
-          "fact_id": "潮位",
-          "type": "weather_time",
-          "initial_value": 2,
-          "allowed_values": [
-            2,
-            1
-          ],
-          "mutable": true,
-          "visible_to": [
-            "all"
-          ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
-        }
-      ],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "检查小艇",
-          "name": "检查小艇",
-          "description": "翻开小艇的防水舱，找守塔人的遗留物。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "normal",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:小艇名册"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "走上海堤",
-          "name": "走上海堤",
-          "description": "沿湿滑的石堤走向守塔人的小屋。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:守望屋"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "守望屋",
-      "name": "守望屋",
-      "description": "窗玻璃被盐雾糊成白色，桌上的煤油灯早已冷透；墙角有一扇通往灯塔的窄门。",
-      "visible_information": [
-        "冷透的煤油灯",
-        "墙角的电闸箱",
-        "通往灯塔的窄门"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "灯室",
-          "via_action_id": "登上灯塔",
-          "locked": false
-        },
-        {
-          "to_scene_id": "滩头",
-          "via_action_id": "返回黑潮滩",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "守塔人值班日志",
-        "电闸箱",
-        "扳手"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [
-        {
-          "fact_id": "电闸",
-          "type": "switch",
-          "initial_value": false,
-          "allowed_values": [
-            false,
-            true
-          ],
-          "mutable": true,
-          "visible_to": [
-            "all"
-          ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
-        }
-      ],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "读值班日志",
-          "name": "读值班日志",
-          "description": "翻开潮气浸皱的值班日志，找最后一晚的记录。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:值班日志"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "合上电闸",
-          "name": "合上电闸",
-          "description": "将电闸推回原位，看灯塔能否重新配电。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "normal",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "fact:守望屋:电闸=true"
-          ],
-          "failure_effects": [
-            "noise_alert"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "体魄"
-        },
-        {
-          "action_id": "登上灯塔",
-          "name": "登上灯塔",
-          "description": "穿过窄门，沿螺旋梯登塔。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:灯室"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "返回黑潮滩",
-          "name": "返回黑潮滩",
-          "description": "沿石堤回到滩头。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:滩头"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "灯室",
-      "name": "灯室",
-      "description": "巨大的透镜蒙着盐晶，灯座里缺了一块折射片；地板下有潮水拍石的回声。",
-      "visible_information": [
-        "蒙盐的透镜",
-        "空着的灯座",
-        "向下的石阶"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "潮下岩窟",
-          "via_action_id": "下到潮下岩窟",
-          "locked": false
-        },
-        {
-          "to_scene_id": "守望屋",
-          "via_action_id": "返回守望屋",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "透镜",
-        "灯座",
-        "向下的石阶"
-      ],
-      "hazards": [],
-      "local_rules": [],
-      "difficulty_overrides": {},
-      "facts": [
-        {
-          "fact_id": "灯座",
-          "type": "light",
-          "initial_value": false,
-          "allowed_values": [
-            false,
-            true
-          ],
-          "mutable": true,
-          "visible_to": [
-            "all"
-          ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
-        },
-        {
-          "fact_id": "塔灯",
-          "type": "light",
-          "initial_value": false,
-          "allowed_values": [
-            false,
-            true
-          ],
-          "mutable": true,
-          "visible_to": [
-            "all"
-          ],
-          "discovered_by": [
-            "R01",
-            "R02",
-            "R03"
-          ]
-        }
-      ],
-      "legal_actions": [
-        {
-          "action_id": "wait",
-          "name": "等待",
-          "description": "不做任何事，静观其变。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "wait",
-          "success_effects": [],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "observe",
-          "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
-          "target_type": "none",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "reveal_visible_information"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "擦净透镜",
-          "name": "擦净透镜",
-          "description": "擦去镜面上的盐晶，检查透镜是否还能聚光。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "fact:灯室:灯座=true"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "点亮灯塔",
-          "name": "点亮灯塔",
-          "description": "把备用灯芯放进灯座，重新点亮灯塔。",
-          "target_type": "interactable",
-          "preconditions": [
-            "fact:灯室:灯座=true"
-          ],
-          "check_type": "check",
-          "difficulty": "normal",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "fact:灯室:塔灯=true"
-          ],
-          "failure_effects": [
-            "noise_alert"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "体魄"
-        },
-        {
-          "action_id": "下到潮下岩窟",
-          "name": "下到潮下岩窟",
-          "description": "沿灯室地板下的石阶下到潮声最响的地方。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:潮下岩窟"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "返回守望屋",
-          "name": "返回守望屋",
-          "description": "沿螺旋梯回到守望屋。",
-          "target_type": "scene",
-          "preconditions": [],
-          "check_type": "none",
-          "difficulty": "simple",
-          "costs": {},
-          "priority": "move",
-          "success_effects": [
-            "scene:守望屋"
-          ],
-          "failure_effects": [],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        }
-      ]
-    },
-    {
-      "scene_id": "潮下岩窟",
-      "name": "潮下岩窟",
-      "description": "海浪在洞顶来回撞响，石缝里卡着一枚刻着潮纹的铜片；岩壁上还有半行粉笔字。",
-      "visible_information": [
-        "拍岸的潮声",
-        "刻着潮纹的铜片",
-        "岩壁上的半行字"
-      ],
-      "exits": [
-        {
-          "to_scene_id": "灯室",
-          "via_action_id": "返回灯室",
-          "locked": false
-        }
-      ],
-      "interactables": [
-        "铜片",
-        "岩壁字迹"
+        "木箱",
+        "大灯泡",
+        "手推车",
+        "小喇叭",
+        "电池盒",
+        "天线"
       ],
       "hazards": [],
       "local_rules": [],
@@ -586,7 +89,7 @@
         {
           "action_id": "wait",
           "name": "等待",
-          "description": "不做任何事，静观其变。",
+          "description": "等一个能看清动静的空当。",
           "target_type": "none",
           "preconditions": [],
           "check_type": "none",
@@ -604,7 +107,7 @@
         {
           "action_id": "observe",
           "name": "观察",
-          "description": "仔细查看当前场景的可见信息。",
+          "description": "留心现场与刚才有什么不同。",
           "target_type": "none",
           "preconditions": [],
           "check_type": "none",
@@ -622,65 +125,42 @@
           "check_attr": "观察"
         },
         {
-          "action_id": "辨认粉笔字",
-          "name": "辨认粉笔字",
-          "description": "借着手电辨认岩壁上的粉笔字。",
+          "action_id": "让棠姐回一声短笛",
+          "name": "让棠姐回一声短笛",
+          "description": "举手示意船长，看她鸣笛的时候喇叭和水面各有什么动静。",
           "target_type": "interactable",
           "preconditions": [
-            "target_in_scene"
+            "keeper_beat:鹭_灯位",
+            "missing_clue:灯位核对"
           ],
-          "check_type": "check",
-          "difficulty": "normal",
-          "costs": {},
-          "priority": "recon",
-          "success_effects": [
-            "gain_clue:潮下留言"
-          ],
-          "failure_effects": [
-            "no_clue"
-          ],
-          "visibility": "public",
-          "allowed_roles": [
-            "all"
-          ],
-          "check_attr": "观察"
-        },
-        {
-          "action_id": "取出铜片",
-          "name": "取出铜片",
-          "description": "从石缝里取出那枚潮纹铜片。",
-          "target_type": "interactable",
-          "preconditions": [
-            "target_in_scene"
-          ],
-          "check_type": "check",
+          "check_type": "none",
           "difficulty": "simple",
           "costs": {},
           "priority": "recon",
           "success_effects": [
-            "gain_clue:潮纹铜片"
+            "gain_clue:灯位核对"
           ],
-          "failure_effects": [
-            "no_clue"
-          ],
+          "failure_effects": [],
           "visibility": "public",
           "allowed_roles": [
             "all"
           ],
-          "check_attr": "观察"
+          "check_attr": "交际"
         },
         {
-          "action_id": "返回灯室",
-          "name": "返回灯室",
-          "description": "沿石阶回到灯室。",
+          "action_id": "送电池去报务室",
+          "name": "送电池去报务室",
+          "description": "跟着连伯进塔，手电留给最后一个上楼的人。",
           "target_type": "scene",
-          "preconditions": [],
+          "preconditions": [
+            "keeper_beat:鹭_同响"
+          ],
           "check_type": "none",
           "difficulty": "simple",
           "costs": {},
           "priority": "move",
           "success_effects": [
-            "scene:灯室"
+            "scene:旧报务室"
           ],
           "failure_effects": [],
           "visibility": "public",
@@ -688,6 +168,389 @@
             "all"
           ],
           "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "旧报务室",
+      "name": "旧报务室",
+      "description": "旧发报机的纸卷沉甸甸。发话的红键撬坏了，边上有个能扳动的回线开关。",
+      "visible_information": [
+        "纸卷最后夹着一张褪色的交接照，父子俩靠在发报机前",
+        "长线通到海上。短线只回到报务员坐的地方",
+        "桌下两截电缆都沾着海草，贴签的那截还烫手"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "空灯室",
+          "via_action_id": "从铁梯上灯室",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "旧发报机",
+        "纸卷",
+        "交接照",
+        "红键",
+        "回线开关",
+        "送信筒",
+        "电缆"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "回线开关",
+          "type": "mechanism",
+          "initial_value": "只回本机",
+          "allowed_values": [
+            "只回本机",
+            "接通海面"
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "看电报的收发时间",
+          "name": "看电报的收发时间",
+          "description": "拨开卷边，看最后一次发话和回话分别在什么时候。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_旧屋",
+            "missing_clue:查过日期"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:查过日期"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "给电缆松绑",
+          "name": "给电缆松绑",
+          "description": "解开捆在一起的两截电缆，看看它们究竟接到哪儿。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_旧屋",
+            "missing_clue:认过电缆"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:认过电缆"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "把话筒交还连伯",
+          "name": "把话筒交还连伯",
+          "description": "请连伯自己在这通话里回一声，看海面接不接得到。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_交班",
+            "missing_clue:回线已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回线已定",
+            "gain_clue:父亲回话"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "请棠姐改用船上的发信机",
+          "name": "请棠姐改用船上的发信机",
+          "description": "让邮船再发一通新呼叫，盖住指向旧港的那句。旧声音可能再也回不来。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_交班",
+            "missing_clue:回线已定"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回线已定",
+            "gain_clue:邮船呼叫"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "替父子收好鞋垫",
+          "name": "替父子收好鞋垫",
+          "description": "把两只鞋垫卷进报纸，递给连伯。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_转身",
+            "missing_clue:回了旧灯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回了旧灯"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "从铁梯上灯室",
+          "name": "从铁梯上灯室",
+          "description": "拿上箱盖上的红玻璃，去最高一层。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:keeper_beat:鹭_截断|keeper_beat:鹭_留下|clue:回了旧灯"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:空灯室"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ]
+    },
+    {
+      "scene_id": "空灯室",
+      "name": "空灯室",
+      "description": "空灯座底下，写着每一趟邮船该挂什么颜色。玻璃窗开向新栈桥。棠姐把探照灯转向这一边。",
+      "visible_information": [
+        "新栈桥的标志是红色三角。窗前能架起玻璃，门背后还挂着一件红雨披",
+        "棠姐看得到屋顶。她在等岸上给她一个能认的形状"
+      ],
+      "exits": [],
+      "interactables": [
+        "红玻璃",
+        "红雨披",
+        "灯座",
+        "空灯罩",
+        "旗杆",
+        "探照灯"
+      ],
+      "hazards": [],
+      "local_rules": [],
+      "difficulty_overrides": {},
+      "facts": [],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "等一个能看清动静的空当。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "留心现场与刚才有什么不同。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "迎着船灯转动红玻璃",
+          "name": "迎着船灯转动红玻璃",
+          "description": "把红玻璃夹进三角形的灯架，迎着探照灯转动。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_认形",
+            "missing_clue:回过信号"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回过信号",
+            "gain_clue:玻璃反光"
+          ],
+          "failure_effects": [
+            "gain_clue:回过信号",
+            "gain_clue:玻璃脱手"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "把雨披折成三角旗",
+          "name": "把雨披折成三角旗",
+          "description": "把红雨披沿对角折好，在窗前顺着船灯的方向摆动。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_认形",
+            "missing_clue:回过信号"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:回过信号",
+            "gain_clue:挂了红旗"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "举高三角雨披",
+          "name": "举高三角雨披",
+          "description": "解下门背后的红雨披，往两边一抻，折出一个三角。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_失手",
+            "missing_clue:挂了红旗"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:挂了红旗"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "帮忙收下最后一根缆",
+          "name": "帮忙收下最后一根缆",
+          "description": "下楼随连伯接过棠姐抛来的缆绳，把船稳稳系好。",
+          "target_type": "interactable",
+          "preconditions": [
+            "keeper_beat:鹭_拐弯",
+            "missing_clue:邮船靠岸"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:邮船靠岸"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
         }
       ]
     }

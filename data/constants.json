@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "constants_version": "1.4.0",
+  "constants_version": "1.4.1-web06",
   "price_tag": "v0_tentative",
   "interventions": {
     "air_drop": 30,
@@ -17,11 +17,16 @@
   },
   "treasury": {
     "initial_balance": 1000,
-    "run_budget_ratio": 0.70,
+    "run_budget_ratio": 0.7,
     "rounding": "floor"
   },
   "settlement": {
-    "grade_rewards": { "S": 200, "A": 150, "B": 100, "C": 50 },
+    "grade_rewards": {
+      "S": 200,
+      "A": 150,
+      "B": 100,
+      "C": 50
+    },
     "all_alive_bonus": 50,
     "zero_death_bonus": 80,
     "reward_tier_up_threshold": 300,
@@ -30,7 +35,11 @@
   "checks": {
     "dice_count": 3,
     "dice_sides": 6,
-    "difficulty": { "simple": 11, "normal": 14, "hard": 17 },
+    "difficulty": {
+      "simple": 11,
+      "normal": 14,
+      "hard": 17
+    },
     "attr_modifier_base": 2,
     "attr_min": 1,
     "attr_max": 5,
@@ -42,16 +51,21 @@
     "total_modifier_cap_plus": 6,
     "total_modifier_cap_minus": -3,
     "check_attr_default": "观察",
-    "attributes": ["体魄", "观察", "交际", "意志"]
+    "attributes": [
+      "体魄",
+      "观察",
+      "交际",
+      "意志"
+    ]
   },
   "ai_budget": {
     "stage_limits_seconds": {
-      "communication": 25,
-      "private_reply": 25,
-      "action": 35
+      "communication": 45,
+      "private_reply": 45,
+      "action": 50
     },
-    "round_deadline_seconds": 90,
-    "request_timeout_seconds": 20,
+    "round_deadline_seconds": 150,
+    "request_timeout_seconds": 40,
     "network_retries": 0,
     "structure_retries_max": 2,
     "max_tokens": 800,
@@ -59,7 +73,7 @@
     "logical_calls_per_role_per_round": 3,
     "input_tokens_per_run": null,
     "output_tokens_per_run": null,
-    "warning_threshold_ratio": 0.80
+    "warning_threshold_ratio": 0.8
   },
   "context": {
     "recent_public_rounds": 2,
@@ -74,12 +88,21 @@
   "fixture": {
     "epoch": 1,
     "hard_key": [
-      "role_id", "world_id", "round", "call_type",
-      "call_seq", "fixture_epoch", "character_card_version"
+      "role_id",
+      "world_id",
+      "round",
+      "call_type",
+      "call_seq",
+      "fixture_epoch",
+      "character_card_version"
     ],
     "soft_key": [
-      "prompt_hash", "world_data_version", "rules_version",
-      "system_prompt_version", "model_name", "model_parameters"
+      "prompt_hash",
+      "world_data_version",
+      "rules_version",
+      "system_prompt_version",
+      "model_name",
+      "model_parameters"
     ]
   }
 }

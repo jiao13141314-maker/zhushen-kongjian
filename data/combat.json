@@ -1,11 +1,32 @@
 {
   "schema_version": 1,
-  "combat_version": "1.0.0",
+  "combat_version": "2.0.0",
   "base_attack": 2,
   "attack_skill": "强袭",
   "base_defense": 1,
   "defense_body_divisor": 2,
   "min_damage": 1,
   "formula": "命中后伤害 = max(1, 攻击力 - 目标防御力)。攻击力 = 2 + 体魄 + 强袭等级 + 装备伤害加成 + 血统/天赋伤害加成；防御力 = 1 + floor(体魄/2) + 装备护甲 + 血统/天赋护甲。伤害不掷骰；命中由既有 3D6 检定决定。",
-  "enemies": []
+  "enemies": [
+    {
+      "enemy_id": "城根纸手",
+      "name": "压在脚上的纸手",
+      "description": "借走灯下人的手脚，贴在自己的白袖口上。一旦脱离光就不得不松开。",
+      "world_id": "沉城第九站",
+      "scene_id": "城根站",
+      "max_hp": 10,
+      "attack": 6,
+      "defense": 2
+    },
+    {
+      "enemy_id": "红角响靶",
+      "name": "红角响靶",
+      "description": "铁壳里压了根推杆，打穿前每次命中都会回撞。",
+      "world_id": "锈海擂台",
+      "scene_id": "双角拳台",
+      "max_hp": 9,
+      "attack": 6,
+      "defense": 1
+    }
+  ]
 }
