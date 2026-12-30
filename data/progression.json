@@ -6,9 +6,7 @@
       "level": 1,
       "title": "初入空间",
       "character_slots": 3,
-      "worlds": [
-        "无光的灯塔"
-      ],
+      "worlds": [],
       "unlock": "基础试玩与 1 个世界",
       "upgrade_cost": 400,
       "required_counters": {}
@@ -17,10 +15,7 @@
       "level": 2,
       "title": "熟悉规则",
       "character_slots": 4,
-      "worlds": [
-        "无光的灯塔",
-        "闹鬼屋"
-      ],
+      "worlds": [],
       "unlock": "永久天赋槽 1、招募与下一部剧本",
       "upgrade_cost": 600,
       "required_counters": {
@@ -31,10 +26,7 @@
       "level": 3,
       "title": "记忆归档",
       "character_slots": 5,
-      "worlds": [
-        "无光的灯塔",
-        "闹鬼屋"
-      ],
+      "worlds": [],
       "unlock": "永久天赋槽 2 与记忆体继承",
       "upgrade_cost": 800,
       "required_counters": {
@@ -46,10 +38,7 @@
       "level": 4,
       "title": "空间管理者",
       "character_slots": 6,
-      "worlds": [
-        "无光的灯塔",
-        "闹鬼屋"
-      ],
+      "worlds": [],
       "unlock": "永久天赋槽 3 与空投回收",
       "upgrade_cost": 1000,
       "required_counters": {
@@ -61,10 +50,7 @@
       "level": 5,
       "title": "神域雏形",
       "character_slots": 8,
-      "worlds": [
-        "无光的灯塔",
-        "闹鬼屋"
-      ],
+      "worlds": [],
       "unlock": "永久天赋槽 4 与血脉传承",
       "upgrade_cost": 0,
       "required_counters": {
