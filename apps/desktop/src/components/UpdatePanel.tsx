@@ -137,6 +137,13 @@ export function UpdatePanel({
             </a>{" "}
             手动下载安装包；手动安装同样会保留双槽存档。
           </div>
+          <div className="muted small">
+            下载镜像节点由{" "}
+            <a href="https://mihsian77.github.io/MirrorHub/" target="_blank" rel="noreferrer">
+              MirrorHub
+            </a>{" "}
+            提供；无论走直连还是镜像，更新包都由内置公钥验签。
+          </div>
         </div>
       </div>
     </div>
