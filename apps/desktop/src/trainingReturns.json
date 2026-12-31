@@ -1,0 +1,879 @@
+{
+  "healthy": [
+    {
+      "attributes": {
+        "交际": 3,
+        "体魄": 2,
+        "意志": 3,
+        "观察": 4
+      },
+      "bill": {
+        "after": 50,
+        "before": 80,
+        "character_id": "R01",
+        "name": "沈九",
+        "purchases": [
+          {
+            "character_id": "R01",
+            "item_id": "SHOP_SCOPE",
+            "kind": "equipment",
+            "name": "勘测镜",
+            "points_after": 50,
+            "points_before": 80,
+            "price": 30
+          }
+        ],
+        "reason": "线索越早看出来，后面要冒的险就越少。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "survey_room"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I01",
+          "modifier": 0,
+          "name": "卷尺"
+        },
+        {
+          "applicable_actions": [
+            "scan_signal"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I02",
+          "modifier": 1,
+          "name": "旧手机"
+        },
+        {
+          "applicable_actions": [
+            "survey_room",
+            "observe",
+            "inspect_panel",
+            "read_chart"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "SHOP_SCOPE",
+          "modifier": 1,
+          "name": "勘测镜"
+        }
+      ],
+      "hp": 10,
+      "max_hp": 10,
+      "personal_talents": [],
+      "skills": {
+        "情报搜集": 2,
+        "谈判": 2
+      },
+      "talent": {
+        "blocker": "",
+        "can_promote": true,
+        "clears": 1,
+        "decision": {
+          "after": 3,
+          "before": 3,
+          "choice": "reserve",
+          "effect": "保留全部个人印记",
+          "rank_after": "D",
+          "rank_before": "D",
+          "reason": "这趟平安回来，下一趟会遇到什么还不知道。我想留点余地。",
+          "spent": 0,
+          "talent_id": null
+        },
+        "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+        "earned": 3,
+        "history": [],
+        "marks": 3,
+        "motto": "一条消息不值钱，能对上另一条才值钱。",
+        "name": "见微知著",
+        "next": {
+          "checks": 1,
+          "cost": 1,
+          "description": "观察检定 +2，每处 1 次。",
+          "guards": 0,
+          "heals": 0,
+          "name": "明察秋毫",
+          "rank": "C",
+          "required_clears": 1
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "见微知著",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "观察检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "明察秋毫",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "观察检定 +2，自己已有线索时其他检定 +1，每处 2 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "寻隙之眼",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队观察检定 +2，自己已有线索时自身其他检定 +1，每处 2 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "因果蛛网",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队任意检定 +2，每处 3 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "万象真瞳",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "D",
+        "status": "本局结束",
+        "talent_id": "IT_TRACE"
+      }
+    },
+    {
+      "attributes": {
+        "交际": 2,
+        "体魄": 4,
+        "意志": 4,
+        "观察": 2
+      },
+      "bill": {
+        "after": 40,
+        "before": 80,
+        "character_id": "R02",
+        "name": "大孟",
+        "purchases": [
+          {
+            "character_id": "R02",
+            "item_id": "SHOP_GAUNTLET",
+            "kind": "equipment",
+            "name": "加厚护腕",
+            "points_after": 40,
+            "points_before": 80,
+            "price": 40
+          }
+        ],
+        "reason": "我习惯先动手。每一拳重一点，就少挨一次反击。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "strike",
+            "force_door"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 1,
+          "id": "I03",
+          "modifier": 1,
+          "name": "短棍"
+        },
+        {
+          "applicable_actions": [],
+          "armor_bonus": 0,
+          "damage_bonus": 2,
+          "id": "SHOP_GAUNTLET",
+          "modifier": 0,
+          "name": "加厚护腕"
+        }
+      ],
+      "hp": 12,
+      "max_hp": 12,
+      "personal_talents": [],
+      "skills": {
+        "威压": 1,
+        "强袭": 2
+      },
+      "talent": {
+        "blocker": "还需存活通关 1 次",
+        "can_promote": false,
+        "clears": 1,
+        "decision": {
+          "after": 2,
+          "before": 3,
+          "choice": "promote",
+          "effect": "神赐 D·一力破局 → C·铁骨开山",
+          "rank_after": "C",
+          "rank_before": "D",
+          "reason": "路得自己打通。先把神赐练强，下一场由我开路。",
+          "spent": 1,
+          "talent_id": "IT_BREACH"
+        },
+        "description": "体魄、意志检定 +2，每处 1 次。自身攻击 +1。",
+        "earned": 3,
+        "history": [],
+        "marks": 2,
+        "motto": "往后站。砸不开，我就扛过去。",
+        "name": "铁骨开山",
+        "next": {
+          "checks": 2,
+          "cost": 2,
+          "description": "体魄、意志检定 +2，每处 2 次。自身攻击 +2，自身防御 +1。",
+          "guards": 0,
+          "heals": 0,
+          "name": "摧城之力",
+          "rank": "B",
+          "required_clears": 2
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "体魄、意志检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "一力破局",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "体魄、意志检定 +2，每处 1 次。自身攻击 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "铁骨开山",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "体魄、意志检定 +2，每处 2 次。自身攻击 +2，自身防御 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "摧城之力",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队体魄、意志检定 +2，每处 2 次。自身攻击 +3，自身防御 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "不动明王",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队体魄、意志检定 +2，每处 3 次。自身攻击 +4，自身防御 +2，同场队友防御 +2。",
+            "guards": 0,
+            "heals": 0,
+            "name": "镇狱神躯",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "C",
+        "status": "本局结束",
+        "talent_id": "IT_BREACH"
+      }
+    },
+    {
+      "attributes": {
+        "交际": 4,
+        "体魄": 3,
+        "意志": 3,
+        "观察": 3
+      },
+      "bill": {
+        "after": 10,
+        "before": 80,
+        "character_id": "R03",
+        "name": "阿岚",
+        "purchases": [
+          {
+            "character_id": "R03",
+            "item_id": "PT_FIELD_MEDIC",
+            "kind": "talent",
+            "name": "战地缝合",
+            "points_after": 10,
+            "points_before": 80,
+            "price": 70
+          }
+        ],
+        "reason": "队友倒下时，手上稳一分，就能多救一个人。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "treat_injury"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I04",
+          "modifier": 1,
+          "name": "随身药包"
+        }
+      ],
+      "hp": 12,
+      "max_hp": 12,
+      "personal_talents": [
+        "PT_FIELD_MEDIC"
+      ],
+      "skills": {
+        "安抚": 2,
+        "急救": 2
+      },
+      "talent": {
+        "blocker": "",
+        "can_promote": true,
+        "clears": 1,
+        "decision": {
+          "after": 1,
+          "before": 3,
+          "choice": "train",
+          "effect": "意志 2 → 3",
+          "rank_after": "D",
+          "rank_before": "D",
+          "reason": "我的意志只有 2，先把这块补上，别让同伴再为我分心。",
+          "spent": 2,
+          "talent_id": null
+        },
+        "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+        "earned": 3,
+        "history": [],
+        "marks": 1,
+        "motto": "看着我。吸气，慢慢来，我们再试一次。",
+        "name": "定心",
+        "next": {
+          "checks": 1,
+          "cost": 1,
+          "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 1 次。",
+          "guards": 0,
+          "heals": 0,
+          "name": "安魂曲",
+          "rank": "C",
+          "required_clears": 1
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "定心",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "安魂曲",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。",
+            "guards": 0,
+            "heals": 1,
+            "name": "引魂灯",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队检定 +1，目睹失手后或受益人已受伤时改为 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+            "guards": 0,
+            "heals": 1,
+            "name": "同命之契",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队检定 +2，每处 3 次。自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 2 次。",
+            "guards": 0,
+            "heals": 2,
+            "name": "长明不灭",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "D",
+        "status": "本局结束",
+        "talent_id": "IT_RALLY"
+      }
+    }
+  ],
+  "hurt": [
+    {
+      "attributes": {
+        "交际": 3,
+        "体魄": 2,
+        "意志": 3,
+        "观察": 4
+      },
+      "bill": {
+        "after": 30,
+        "before": 80,
+        "character_id": "R01",
+        "name": "沈九",
+        "purchases": [
+          {
+            "character_id": "R01",
+            "item_id": "SHOP_VEST",
+            "kind": "equipment",
+            "name": "旧式防弹背心",
+            "points_after": 30,
+            "points_before": 80,
+            "price": 50
+          }
+        ],
+        "reason": "这趟只剩 1 点生命，下次得先保住命。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "survey_room"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I01",
+          "modifier": 0,
+          "name": "卷尺"
+        },
+        {
+          "applicable_actions": [
+            "scan_signal"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I02",
+          "modifier": 1,
+          "name": "旧手机"
+        },
+        {
+          "applicable_actions": [],
+          "armor_bonus": 2,
+          "damage_bonus": 0,
+          "id": "SHOP_VEST",
+          "modifier": 0,
+          "name": "旧式防弹背心"
+        }
+      ],
+      "hp": 1,
+      "max_hp": 11,
+      "personal_talents": [],
+      "skills": {
+        "情报搜集": 2,
+        "谈判": 2
+      },
+      "talent": {
+        "blocker": "",
+        "can_promote": true,
+        "clears": 1,
+        "decision": {
+          "after": 1,
+          "before": 3,
+          "choice": "reinforce",
+          "effect": "生命上限 10 → 11",
+          "rank_after": "D",
+          "rank_before": "D",
+          "reason": "回来时只剩 1/10 点生命。我想多扛一下，活着才有下次。",
+          "spent": 2,
+          "talent_id": null
+        },
+        "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+        "earned": 3,
+        "history": [],
+        "marks": 1,
+        "motto": "一条消息不值钱，能对上另一条才值钱。",
+        "name": "见微知著",
+        "next": {
+          "checks": 1,
+          "cost": 1,
+          "description": "观察检定 +2，每处 1 次。",
+          "guards": 0,
+          "heals": 0,
+          "name": "明察秋毫",
+          "rank": "C",
+          "required_clears": 1
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "观察检定 +1，自己已有线索时改为 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "见微知著",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "观察检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "明察秋毫",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "观察检定 +2，自己已有线索时其他检定 +1，每处 2 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "寻隙之眼",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队观察检定 +2，自己已有线索时自身其他检定 +1，每处 2 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "因果蛛网",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队任意检定 +2，每处 3 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "万象真瞳",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "D",
+        "status": "本局结束",
+        "talent_id": "IT_TRACE"
+      }
+    },
+    {
+      "attributes": {
+        "交际": 2,
+        "体魄": 4,
+        "意志": 4,
+        "观察": 2
+      },
+      "bill": {
+        "after": 30,
+        "before": 80,
+        "character_id": "R02",
+        "name": "大孟",
+        "purchases": [
+          {
+            "character_id": "R02",
+            "item_id": "SHOP_VEST",
+            "kind": "equipment",
+            "name": "旧式防弹背心",
+            "points_after": 30,
+            "points_before": 80,
+            "price": 50
+          }
+        ],
+        "reason": "这趟只剩 1 点生命，下次得先保住命。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "strike",
+            "force_door"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 1,
+          "id": "I03",
+          "modifier": 1,
+          "name": "短棍"
+        },
+        {
+          "applicable_actions": [],
+          "armor_bonus": 2,
+          "damage_bonus": 0,
+          "id": "SHOP_VEST",
+          "modifier": 0,
+          "name": "旧式防弹背心"
+        }
+      ],
+      "hp": 1,
+      "max_hp": 13,
+      "personal_talents": [],
+      "skills": {
+        "威压": 1,
+        "强袭": 2
+      },
+      "talent": {
+        "blocker": "",
+        "can_promote": true,
+        "clears": 1,
+        "decision": {
+          "after": 1,
+          "before": 3,
+          "choice": "reinforce",
+          "effect": "生命上限 12 → 13",
+          "rank_after": "D",
+          "rank_before": "D",
+          "reason": "回来时只剩 1/12 点生命。我想多扛一下，活着才有下次。",
+          "spent": 2,
+          "talent_id": null
+        },
+        "description": "体魄、意志检定 +2，每处 1 次。",
+        "earned": 3,
+        "history": [],
+        "marks": 1,
+        "motto": "往后站。砸不开，我就扛过去。",
+        "name": "一力破局",
+        "next": {
+          "checks": 1,
+          "cost": 1,
+          "description": "体魄、意志检定 +2，每处 1 次。自身攻击 +1。",
+          "guards": 0,
+          "heals": 0,
+          "name": "铁骨开山",
+          "rank": "C",
+          "required_clears": 1
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "体魄、意志检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "一力破局",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "体魄、意志检定 +2，每处 1 次。自身攻击 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "铁骨开山",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "体魄、意志检定 +2，每处 2 次。自身攻击 +2，自身防御 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "摧城之力",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队体魄、意志检定 +2，每处 2 次。自身攻击 +3，自身防御 +1。",
+            "guards": 0,
+            "heals": 0,
+            "name": "不动明王",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队体魄、意志检定 +2，每处 3 次。自身攻击 +4，自身防御 +2，同场队友防御 +2。",
+            "guards": 0,
+            "heals": 0,
+            "name": "镇狱神躯",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "D",
+        "status": "本局结束",
+        "talent_id": "IT_BREACH"
+      }
+    },
+    {
+      "attributes": {
+        "交际": 4,
+        "体魄": 3,
+        "意志": 2,
+        "观察": 3
+      },
+      "bill": {
+        "after": 30,
+        "before": 80,
+        "character_id": "R03",
+        "name": "阿岚",
+        "purchases": [
+          {
+            "character_id": "R03",
+            "item_id": "SHOP_VEST",
+            "kind": "equipment",
+            "name": "旧式防弹背心",
+            "points_after": 30,
+            "points_before": 80,
+            "price": 50
+          }
+        ],
+        "reason": "这趟只剩 1 点生命，下次得先保住命。"
+      },
+      "bloodline": null,
+      "equipment": [
+        {
+          "applicable_actions": [
+            "treat_injury"
+          ],
+          "armor_bonus": 0,
+          "damage_bonus": 0,
+          "id": "I04",
+          "modifier": 1,
+          "name": "随身药包"
+        },
+        {
+          "applicable_actions": [],
+          "armor_bonus": 2,
+          "damage_bonus": 0,
+          "id": "SHOP_VEST",
+          "modifier": 0,
+          "name": "旧式防弹背心"
+        }
+      ],
+      "hp": 1,
+      "max_hp": 12,
+      "personal_talents": [],
+      "skills": {
+        "安抚": 2,
+        "急救": 2
+      },
+      "talent": {
+        "blocker": "",
+        "can_promote": true,
+        "clears": 1,
+        "decision": {
+          "after": 1,
+          "before": 3,
+          "choice": "reinforce",
+          "effect": "生命上限 11 → 12",
+          "rank_after": "D",
+          "rank_before": "D",
+          "reason": "回来时只剩 1/11 点生命。我想多扛一下，活着才有下次。",
+          "spent": 2,
+          "talent_id": null
+        },
+        "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+        "earned": 3,
+        "history": [],
+        "marks": 1,
+        "motto": "看着我。吸气，慢慢来，我们再试一次。",
+        "name": "定心",
+        "next": {
+          "checks": 1,
+          "cost": 1,
+          "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 1 次。",
+          "guards": 0,
+          "heals": 0,
+          "name": "安魂曲",
+          "rank": "C",
+          "required_clears": 1
+        },
+        "path": [
+          {
+            "checks": 1,
+            "cost": 0,
+            "description": "目睹同场检定失败后，接下来一次同场检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "定心",
+            "rank": "D",
+            "required_clears": 0
+          },
+          {
+            "checks": 1,
+            "cost": 1,
+            "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 1 次。",
+            "guards": 0,
+            "heals": 0,
+            "name": "安魂曲",
+            "rank": "C",
+            "required_clears": 1
+          },
+          {
+            "checks": 2,
+            "cost": 2,
+            "description": "目睹失手后，或受益人已受伤时，同场检定 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 1 点生命，每处 1 次。",
+            "guards": 0,
+            "heals": 1,
+            "name": "引魂灯",
+            "rank": "B",
+            "required_clears": 2
+          },
+          {
+            "checks": 2,
+            "cost": 4,
+            "description": "同场全队检定 +1，目睹失手后或受益人已受伤时改为 +2，每处 2 次。自己或同场队友受非致命伤后，恢复至多 2 点生命，每处 1 次。",
+            "guards": 0,
+            "heals": 1,
+            "name": "同命之契",
+            "rank": "A",
+            "required_clears": 3
+          },
+          {
+            "checks": 3,
+            "cost": 7,
+            "description": "同场全队检定 +2，每处 3 次。自己或同场队友受非致命伤后，恢复至多 3 点生命，每处 2 次。",
+            "guards": 0,
+            "heals": 2,
+            "name": "长明不灭",
+            "rank": "S",
+            "required_clears": 4
+          }
+        ],
+        "pending": false,
+        "rank": "D",
+        "status": "本局结束",
+        "talent_id": "IT_RALLY"
+      }
+    }
+  ]
+}

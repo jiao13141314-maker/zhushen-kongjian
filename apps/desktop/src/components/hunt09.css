@@ -1,0 +1,54 @@
+/* The hunt is a standalone night shift. Keep the exit signs clear behind the title. */
+.hunt-edition .mall-menu::before{left:8%;background-position:65% 62%;filter:contrast(1.07) saturate(.92)}
+.hunt-edition .mall-menu::after{
+  background:linear-gradient(90deg,#030e16 6%,#03111bf2 19%,#041218ca 34%,#03101638 57%,transparent 80%),
+    linear-gradient(0deg,#020a12ee 1%,transparent 32%,transparent 70%,#020b12e3)
+}
+.hunt-edition .mall-story{max-width:min(50%,38em);width:100%}
+.hunt-edition .mall-actions{gap:14px}
+.hunt-edition .mall-actions button.primary{min-width:0;gap:15px}
+.hunt-edition .mall-actions button.primary small{opacity:1;font-weight:600}
+.hunt-edition .mall-actions button.secondary{
+  color:#f1fffc;background:#14343d;border:1px solid #7bb9b4;font-weight:600
+}
+.hunt-edition .mall-actions button.secondary:is(:hover:enabled,:focus-visible){
+  color:#fff;background:#21505a;border-color:#b1f5e4
+}
+.hunt-edition .mall-actions button.secondary:disabled{
+  color:#bdd4d5;background:#162831;border-color:#526f79;opacity:1
+}
+.hunt-edition .mall-incident{margin-top:9px;max-width:27em}
+.hunt-edition .mall-tip{line-height:1.7;text-wrap:pretty}
+.hunt-edition .mall-story .hunt-last{margin-top:12px}
+.hunt-edition .arrival-stage .hunt-warning{
+  margin-top:14px;padding:10px 13px;line-height:1.65;border-left:3px solid #ffad76;
+  background:#391e1cc9;color:#ffe0c7;font-size:clamp(14px,1.05vw,17px)
+}
+.hunt-edition .hunt-warning strong{color:#ffd09a;font-weight:700}
+.hunt-edition .arrival-stage .arrival-help{overflow-wrap:anywhere}
+.hunt-edition .mall-lead{font:600 clamp(18px,1.45vw,27px)/1.55 var(--serif);margin-top:clamp(16px,3svh,36px)}
+.hunt-edition .mall-edition{letter-spacing:.13em}
+.hunt-edition .mall-menu .mall-spec{gap:16px}
+.hunt-edition .mall-actions button.large{padding-inline:clamp(12px,1.83vw,36px)}
+@media(max-width:960px) and (min-width:761px){
+ .hunt-edition .mall-story{max-width:54%}
+ .hunt-edition .mall-actions{gap:9px}
+ .hunt-edition .mall-actions button.primary{gap:8px}
+}
+@media(max-width:760px){
+ .hunt-edition .mall-menu::before{left:0;background-position:64% center}
+ .hunt-edition .mall-menu::after{background:linear-gradient(0deg,#030d15 2%,#030d15e8 16%,#030d1538 49%,#030d1566 75%,#030d15e6)}
+ .hunt-edition .mall-story{max-width:100%;margin-top:clamp(70px,calc(36svh - 80px),350px)}
+ .hunt-edition .mall-story h1{font-size:clamp(45px,13.5vw,75px)}
+ .hunt-edition .mall-edition{gap:8px;letter-spacing:.09em}
+ .hunt-edition .mall-edition i{width:24px}
+ .hunt-edition .mall-lead{margin-top:15px;font-size:17px}
+ .hunt-edition .mall-incident{font-size:15px;line-height:1.63;margin-top:5px}
+ .hunt-edition .mall-actions{gap:8px}
+ .hunt-edition .mall-actions button.primary{gap:8px}
+}
+@media(max-height:715px) and (max-width:760px){
+ .hunt-edition .mall-story{margin-top:clamp(55px,calc(36svh - 120px),145px)}
+ .hunt-edition .mall-incident{font-size:14px}
+ .hunt-edition .mall-menu::before,.hunt-edition .mall-menu::after{height:51svh}
+}

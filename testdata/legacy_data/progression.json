@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "progression_version": "1.0.0",
+  "space_levels": [
+    {
+      "level": 1,
+      "title": "初入空间",
+      "character_slots": 3,
+      "worlds": ["W01"],
+      "unlock": "基础试玩与 1 个世界",
+      "upgrade_cost": 400,
+      "required_counters": {}
+    },
+    {
+      "level": 2,
+      "title": "熟悉规则",
+      "character_slots": 4,
+      "worlds": ["W01", "W02"],
+      "unlock": "永久天赋槽 1、招募与世界 W02「断线的诊疗舱」",
+      "upgrade_cost": 600,
+      "required_counters": { "worlds_cleared": 1 }
+    },
+    {
+      "level": 3,
+      "title": "记忆归档",
+      "character_slots": 5,
+      "worlds": ["W01", "W02"],
+      "unlock": "永久天赋槽 2 与记忆体继承",
+      "upgrade_cost": 800,
+      "required_counters": { "worlds_cleared": 2, "inheritance_applied": 1 }
+    },
+    {
+      "level": 4,
+      "title": "空间管理者",
+      "character_slots": 6,
+      "worlds": ["W01", "W02"],
+      "unlock": "永久天赋槽 3 与空投回收",
+      "upgrade_cost": 1000,
+      "required_counters": { "worlds_cleared": 3, "zero_death_times": 1 }
+    },
+    {
+      "level": 5,
+      "title": "神域雏形",
+      "character_slots": 8,
+      "worlds": ["W01", "W02"],
+      "unlock": "永久天赋槽 4 与血脉传承",
+      "upgrade_cost": 0,
+      "required_counters": { "worlds_cleared": 5, "achievements_unlocked": 3 }
+    }
+  ],
+  "talents": [
+    {
+      "talent_id": "T_CHECK_PLUS1",
+      "name": "检定直觉",
+      "trigger": "check",
+      "effect": { "check_modifier": 1 },
+      "limit": "每次检定最多生效 1 次，须已激活且仅作用于持有者本人",
+      "min_space_level": 2
+    },
+    {
+      "talent_id": "T_FIRST_DEATH_EXEMPTION",
+      "name": "首次死亡豁免",
+      "trigger": "death",
+      "effect": { "first_death_hp": 1, "cost": 100 },
+      "limit": "每名角色跨局生涯仅触发 1 次，且需金库与本局可用均不少于 100",
+      "min_space_level": 3
+    },
+    {
+      "talent_id": "T_AIRDROP_RECOVERABLE",
+      "name": "空投回收",
+      "trigger": "air_drop",
+      "effect": { "recoverable": true },
+      "limit": "仅可回收本局空投且尚未被任何角色发现的物品",
+      "min_space_level": 4
+    }
+  ],
+  "talent_slots_by_level": { "1": 0, "2": 1, "3": 2, "4": 3, "5": 4 },
+  "memory": {
+    "max_bodies_per_run": 8,
+    "frozen_fields": ["experiences", "skills", "attributes", "relationships", "key_memories"]
+  },
+  "inheritance": {
+    "copies_per_inheritance": 1,
+    "attribute_cap": 5,
+    "skill_cap": 3,
+    "cost": 100,
+    "max_per_character": 1,
+    "require_memory_body": true
+  },
+  "recruitment": {
+    "cost": 100,
+    "candidates_per_recruit": 3,
+    "max_refreshes_per_run": 1,
+    "tendencies": ["cautious", "aggressive", "empathetic"],
+    "attribute_ranges": {
+      "cautious": { "体魄": [2, 3], "观察": [3, 4], "交际": [2, 4], "意志": [3, 4] },
+      "aggressive": { "体魄": [3, 5], "观察": [1, 3], "交际": [1, 3], "意志": [3, 5] },
+      "empathetic": { "体魄": [2, 3], "观察": [2, 4], "交际": [3, 5], "意志": [2, 4] }
+    },
+    "required_boundary_severity": "absolute"
+  },
+  "achievements": {
+    "worlds_cleared": { "threshold": 1, "label": "完成首个世界" },
+    "zero_death_times": { "threshold": 1, "label": "零死亡通关" },
+    "inheritance_applied": { "threshold": 1, "label": "首次记忆体继承" },
+    "recruited_characters": { "threshold": 1, "label": "首次招募轮回者" },
+    "achievements_unlocked": { "threshold": 3, "label": "空间成就累计 3 项" }
+  },
+  "world_tiers": {
+    "reward_tier_up_threshold": 300,
+    "max_tier": 5
+  }
+}

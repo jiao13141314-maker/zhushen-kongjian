@@ -1,0 +1,162 @@
+/* Title art has its own stage. The lobby remains a separate, functional party picker. */
+.realm-menu{position:relative;isolation:isolate;display:flex;align-items:center;min-height:100%;box-sizing:border-box;
+  background:#071017;overflow:hidden;padding:clamp(44px,7vh,100px) 0 clamp(64px,9vh,118px) 8.6vw;color:#ffedcd}
+.realm-paint,.realm-dust{position:absolute;inset:0;pointer-events:none;z-index:-2}
+.realm-paint{background:linear-gradient(0deg,#02091196,transparent 14%),
+  linear-gradient(90deg,#06101840 0%,#06101845 31%,transparent 58%),url("../art/sanctum.png") 61% 53%/cover no-repeat}
+.realm-dust{overflow:hidden;z-index:-1}
+.realm-dust i{position:absolute;display:block;width:3px;height:3px;border-radius:50%;background:#ffe4a9;
+  box-shadow:0 0 7px 1px #ffa536;animation:realm-rise 9s ease-in-out infinite both}
+.realm-dust i:nth-child(2n){width:1.5px;height:1.5px}
+@keyframes realm-rise{0%,100%{opacity:0;transform:translate(0,16px)}15%{opacity:.83}60%{opacity:.4;transform:translate(var(--drift),-60px)}94%{transform:translate(8px,-105px);opacity:0}}
+.realm-wrap{width:clamp(336px,30.7vw,536px);max-width:92%;text-align:center;position:relative;
+  animation:realm-appear .58s ease-out both}
+@keyframes realm-appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.realm-seal{height:clamp(33px,5.8vh,60px);max-width:90%;color:#d8aa68}
+.realm-title h1{margin:clamp(10px,1.6vh,22px) 0 0;font:900 clamp(67px,6.3vw,109px)/1.19 var(--serif);
+  letter-spacing:.115em;text-indent:.115em;white-space:nowrap;text-shadow:0 4px 22px #02060a,0 0 44px #f5c98324;
+  color:#ffebc1}
+.realm-menu .realm-choice.featured small{font-weight:600}
+.realm-title p{font-size:clamp(14px,1.1vw,19px);color:#c8d6d6;letter-spacing:.15em;line-height:1.75;
+  margin:clamp(12px,2.15vh,32px) 0 clamp(30px,6vh,74px);text-shadow:0 1px 6px #000}
+.realm-actions{margin:auto;width:92%;display:grid;gap:clamp(10px,1.7vh,20px)}
+.realm-menu button.realm-choice{display:grid;grid-template-columns:28px max-content 1fr 16px;align-items:center;
+  gap:14px;text-align:left;border:1px solid #b4ae8969;border-radius:4px;color:#eddcc1;
+  min-height:clamp(56px,7.95vh,82px);padding:8px clamp(16px,1.6vw,31px);box-shadow:inset 0 0 0 3px #07131880,0 4px 26px #0003;
+  background:linear-gradient(104deg,#172b34eb,#0c1c25de);position:relative;
+  transition:transform .2s,background-color .2s,filter .2s,box-shadow .2s}
+.realm-choice>span{font:700 clamp(19px,1.48vw,28px)/1.45 var(--serif);letter-spacing:.12em}
+.realm-choice>small{font-size:clamp(12px,.91vw,16px);color:#bdc9c8;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.realm-choice>svg{color:#deb577}
+.realm-menu .realm-choice.featured{color:#271e15;border-color:#faddac;
+  background:linear-gradient(108deg,#ffe5b2,#f0c680 72%,#dca760);box-shadow:inset 0 0 0 3px #fedca3,inset 0 0 0 4px #86622f9e,0 4px 28px #eda24c1c}
+.realm-choice.featured small,.realm-choice.featured svg{color:#593c20}
+.realm-menu .realm-choice:enabled:is(:hover,:focus-visible){transform:translateX(5px);filter:brightness(1.15);border-color:#ffe0a3;box-shadow:0 0 28px #ecc28222}
+.realm-menu .realm-choice:active{transform:translateX(2px) scale(.99)}
+.realm-tools{display:flex;justify-content:center;align-items:center;gap:clamp(12px,1.6vw,30px);margin-top:clamp(16px,3.1vh,40px)}
+.realm-menu .realm-tools button{display:flex;align-items:center;gap:7px;color:#bbc9c9;font-size:clamp(13px,1vw,17px);padding:9px 3px;white-space:nowrap;border:0}
+.realm-menu .realm-tools button:hover{color:#ffdfa1}
+.realm-foot{position:absolute;bottom:3.5%;left:4%;display:flex;align-items:center;gap:11px;color:#b0c8cb;letter-spacing:.12em;font-size:12px;text-shadow:0 1px 4px #000}
+.realm-foot i{width:6px;height:6px;background:#81d3be;transform:rotate(45deg);box-shadow:0 0 9px #7ed1bd}
+.realm-message:not(:empty){margin:12px auto 0;width:96%}
+.realm-message .session-status{max-height:none;background:#0b2028db;border:1px solid #29444d;border-radius:4px;line-height:1.6}
+.lobby .menu-return{display:flex;align-items:center;color:var(--accent);gap:5px;white-space:nowrap;font-size:15px;padding:9px 5px}
+.lobby .menu-return:hover{color:#fff4de}
+@media(max-aspect-ratio:4/3) and (min-width:721px){
+ .realm-menu{padding-left:5vw}.realm-wrap{width:clamp(330px,39vw,440px)}
+ .realm-paint{background-position:50% 50%,50% 50%,62% 50%}
+}
+@media(min-aspect-ratio:2/1){
+ .realm-paint{background-size:cover,cover,auto 100%;background-position:center,center,100% 50%}
+ .realm-paint:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#071017 max(0px,100% - 175vh),transparent max(37%,100% - 127vh))}
+ .realm-title h1{font-size:clamp(60px,11vh,105px)}
+}
+@media(max-width:720px),(max-aspect-ratio:4/5){
+ .realm-menu{padding:clamp(190px,36svh,440px) 14px 52px;justify-content:center;align-items:end}
+ .realm-wrap{width:min(90vw,420px);max-width:100%}
+ .realm-paint{background:linear-gradient(0deg,#071017 0%,#071017 43%,#07101799 59%,transparent 78%),
+    url("../art/sanctum.png") 80% 0%/auto max(60svh,340px) no-repeat}
+ .realm-dust{bottom:55%}.realm-seal{height:26px}.realm-title h1{font-size:clamp(49px,13vw,78px);line-height:1.2;margin:4px 0}
+ .realm-title p{font-size:13px;letter-spacing:.05em;margin:6px 0 22px}
+ .realm-actions{gap:10px;width:100%}.realm-menu button.realm-choice{min-height:52px;padding:7px 16px;gap:8px}
+ .realm-choice>span{font-size:18px}.realm-choice>small{font-size:12px}
+ .realm-tools{margin-top:11px;gap:16px}.realm-menu .realm-tools button{gap:5px;font-size:13px}
+ .realm-foot{bottom:10px;left:50%;width:94%;justify-content:center;text-align:center;transform:translateX(-50%);letter-spacing:.02em;text-wrap:balance;font-size:11px}
+ .realm-foot i{flex:none}
+ .realm-menu button.realm-choice{grid-template-columns:22px max-content minmax(0,1fr) 14px}
+ .realm-menu .realm-choice.featured small{white-space:normal;text-wrap:balance}
+}
+@media(max-height:620px) and (min-width:721px){
+ .realm-menu{padding-block:24px 48px}.realm-title h1{font-size:clamp(46px,11vh,66px);margin-top:6px}
+ .realm-title p{margin:8px 0 20px}.realm-seal{height:27px}.realm-menu button.realm-choice{min-height:46px}
+ .realm-tools{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){.realm-dust{display:none}.realm-wrap{animation:none}.realm-menu .realm-choice{transition:none}}
+
+.seed-picker{display:flex;gap:10px;align-items:flex-end}
+.seed-picker>label{flex:1;min-width:100px}
+.seed-picker button{margin-bottom:1px}
+@media(max-width:1270px){.session-head .run-controls .next-beat span{display:none}}
+@media(max-width:890px){.session-head .run-controls .next-beat{padding-inline:7px}}
+/* 07 · A single story. The guard and his torch stay clear of the type. */
+.night-patrol{--scene:url("../art/s07-patrol.webp");--mall-light:#9ce5d4}
+.realm-menu.mall-menu{
+  --gutter:max(5vw,calc((100vw - 1680px)/2));
+  position:relative;min-height:100%;display:flex;align-items:stretch;justify-content:flex-start;
+  flex-direction:column;isolation:isolate;padding:0 var(--gutter);color:#edf6ed;background:#030d15;
+}
+.mall-menu::before,.mall-menu::after{content:"";position:absolute;z-index:-2;inset:0;pointer-events:none}
+.mall-menu::before{left:15%;background:var(--scene) 49% 60%/cover no-repeat}
+.mall-menu::after{z-index:-1;background:
+  linear-gradient(90deg,#030d15 0%,#030d15 15%,#061621f2 22%,#07141cba 36%,#06151b26 61%,transparent 83%),
+  linear-gradient(0deg,#030d15ef,transparent 23%,transparent 76%,#030d158f 93%,#030d15ea)}
+.mall-header,.mall-header nav,.mall-header button,.mall-foot,.mall-spec,.mall-spec>span,.mall-edition,.mall-actions{display:flex;align-items:center}
+.mall-header{justify-content:space-between;min-height:clamp(72px,11vh,115px);border-bottom:1px solid #b5e3db36;padding-right:115px}
+.mall-header .identity svg{width:39px;height:43px}
+.mall-header .identity strong{font-size:26px;letter-spacing:.18em}
+.mall-header nav{gap:clamp(14px,2vw,42px)}
+.mall-header nav button{color:#d4e1de;gap:7px;font-size:14px;padding:10px 0;text-shadow:0 2px 6px #03141b}
+.mall-header nav button:hover{color:#ffdcaa}
+.mall-menu.realm-menu>.bgm-control{right:var(--gutter);top:clamp(15px,calc(5.5vh - 21px),36px);z-index:4}
+.mall-story{padding:clamp(33px,5vh,110px) 0;margin-block:auto;max-width:43%;width:560px;text-shadow:0 2px 12px #06121a}
+.mall-edition{color:var(--mall-light);font:500 clamp(14px,1.1vw,19px)/1.5 "Microsoft YaHei",sans-serif;letter-spacing:.19em;gap:15px}
+.mall-edition span{width:9px;height:9px;background:currentColor;transform:rotate(45deg);box-shadow:0 0 18px #89fdd4}
+.mall-edition i{width:45px;height:1px;background:#b5e8d689}
+.mall-story h1{font:900 clamp(66px,min(7.68vw,14vh),147px)/1.24 var(--serif);letter-spacing:.085em;
+   color:#fff2d3;margin:clamp(9px,1.5vh,22px) 0 15px -.02em;text-shadow:0 3px 13px #07141c,0 0 60px #6bbda33d}
+.mall-spec{gap:20px;flex-wrap:wrap;font-size:clamp(14px,1.1vw,19px);color:#d5e2e1}
+.mall-spec strong,.issue-setup .world-facts .difficulty{font-size:.94em;color:#ffc39c;border:1px solid #f6a67a66;
+  line-height:1.7;background:#47211f80;padding:0 8px;border-radius:4px;letter-spacing:.09em}
+.mall-spec>span{gap:7px}.mall-spec svg{color:var(--mall-light)}
+.mall-lead,.mall-incident{max-width:25em;font-size:clamp(16px,1.35vw,24px);line-height:1.86;color:#d1e0de;letter-spacing:.035em;text-wrap:pretty}
+.mall-lead{margin:clamp(20px,4.1vh,56px) 0 6px;color:#ffeed0}
+.mall-actions{gap:16px;margin-top:clamp(24px,5.4vh,78px);flex-wrap:wrap}
+.mall-actions button.primary{min-width:min(265px,100%);min-height:56px;font-size:18px;letter-spacing:.14em;gap:24px}
+.mall-actions button.secondary{min-height:56px}
+.mall-actions button small{display:block;font-size:14px;letter-spacing:0;border-left:1px solid #34230f66;padding-left:16px}
+.mall-tip{color:#aac2c4;margin-top:14px;font-size:14px}
+.mall-story .session-status{margin-top:14px;max-height:none;border:1px solid #50bbab50;justify-content:space-between;border-radius:5px}
+.mall-foot{gap:12px;min-height:clamp(54px,8.5vh,98px);border-top:1px solid #b5e3db29;color:#bdd1cf;font-size:13px;line-height:1.65}
+.mall-foot i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--mall-light);box-shadow:0 0 9px #7ed1bd}
+@media(min-width:1500px){.mall-story{padding-left:2vw;width:min(42vw,700px)}}
+@media(max-width:1150px){
+ .mall-menu.realm-menu{--gutter:4vw}
+ .mall-story{max-width:48%}
+ .mall-actions{gap:10px}.mall-actions button.primary{min-width:195px;font-size:16px;gap:14px;padding-inline:16px}
+ .mall-actions button.secondary{padding-inline:14px;font-size:15px}
+ .mall-header nav svg{display:none}
+}
+@media(max-height:700px) and (min-width:761px){
+ .mall-header{min-height:60px}
+ .mall-menu.realm-menu>.bgm-control{top:10px}
+ .mall-story{padding:18px 0}.mall-story h1{font-size:clamp(58px,6.6vw,85px);margin-block:8px}
+ .mall-actions{margin-top:22px}.mall-lead{margin-top:16px}
+ .mall-lead,.mall-incident{font-size:16px;line-height:1.68}
+ .mall-actions button.large{min-height:46px}
+ .mall-foot{min-height:42px}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5) {
+  .mall-menu.realm-menu{--gutter:5vw;min-height:100%;justify-content:flex-start;align-items:stretch}
+  .mall-menu::before{left:0;bottom:auto;height:clamp(310px,58svh,650px);background-position:58% 56%}
+  .mall-menu::after{bottom:auto;height:clamp(310px,58svh,650px);background:linear-gradient(0deg,#030d15 0%,#030d15d4 13%,#030d1509 52%,#030d1557 72%,#030d15ea)}
+  .mall-header{padding:11px 0 0;display:block;border:0;min-height:0}
+  .mall-header .identity svg{width:32px;height:34px}
+  .mall-header .identity strong{font-size:21px}
+  .mall-menu.realm-menu>.bgm-control{top:9px}
+  .mall-header nav{justify-content:space-between;max-width:500px;margin-top:7px;gap:4px}
+  .mall-header nav button{font-size:13px;gap:4px;padding:6px 0}
+  .mall-story{margin:clamp(130px,calc(41svh - 78px),426px) 0 auto;padding:0 0 16px;max-width:100%;width:100%}
+  .mall-edition{font-size:12px;gap:10px}
+  .mall-story h1{font-size:clamp(48px,14vw,82px);margin:7px 0}
+  .mall-spec{font-size:13px;gap:11px}
+  .mall-lead,.mall-incident{font-size:15px;line-height:1.67;max-width:34em;letter-spacing:0}
+  .mall-lead{margin:16px 0 4px}.mall-actions{margin-top:19px;gap:8px}
+  .mall-actions button.large{min-height:46px;padding:10px;letter-spacing:.05em;flex:1;gap:6px;min-width:0}
+  .mall-actions button.secondary{flex:0 0 auto;font-size:14px}
+  .mall-actions button small{font-size:12px;padding-left:7px}
+  .mall-tip{font-size:12px;margin-top:9px}.mall-foot{font-size:12px;padding:10px 0;gap:8px;min-height:42px}
+}
+@media(max-width:370px){
+  .mall-actions button.secondary svg,.mall-actions button.primary:has(small) svg{display:none}
+  .mall-actions button.large{font-size:14px}
+}

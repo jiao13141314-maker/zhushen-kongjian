@@ -1,0 +1,160 @@
+/* Oath of Blood · the office window and skyline are drawn for this edition. */
+.oath-city{--scene:url("./oath-pixel.png");--mall-light:#f2c590}
+.oath-edition{--gold:#ffcb91;--serif:"STZhongsong","Songti SC","SimSun",serif}
+.oath-cover{
+  position:relative;isolation:isolate;min-height:100%;display:flex;flex-direction:column;
+  padding:0 clamp(22px,5.4vw,170px);color:#f3ead9;background:#080e17;
+}
+.oath-cover::before,.oath-cover::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.oath-cover::before{background:var(--scene) 68% center/cover no-repeat}
+.oath-cover::after{
+  background:linear-gradient(90deg,#070e17 0%,#070e17fa 17%,#070e17e8 29%,#070e1780 45%,transparent 60%),
+  linear-gradient(180deg,#060a11c9,transparent 23%,transparent 82%,#060b1399)
+}
+.oath-cover .mall-header{border-bottom-color:#e9c59744;min-height:clamp(66px,10svh,108px)}
+.oath-cover .mall-header nav button{color:#f9e9d7}
+.oath-title{width:min(45%,39rem);margin-block:auto;padding:clamp(26px,5svh,70px) 0;text-shadow:0 2px 10px #030711}
+.oath-locale,.oath-actions,.oath-actions button,.oath-meta{display:flex;align-items:center}
+.oath-locale{gap:14px;font-size:clamp(14px,1.1vw,19px);letter-spacing:.18em;color:#ffcf9b}
+.oath-locale i{width:54px;height:1px;background:#ec9a68}
+
+.oath-edition .oath-title h1{
+  color:transparent;text-shadow:none;overflow:hidden;width:min(100%,476px);aspect-ratio:119 / 32;
+  font-size:0;margin:18px 0 17px;background:url("./oath-lettering.png") left center/contain no-repeat;
+  image-rendering:pixelated
+}
+.oath-cover::before,.oath-edition .oath-city .arrival-light,.oath-edition .chapter-art.oath-city,
+.oath-edition .portrait.oath-face{image-rendering:pixelated}
+.oath-edition .portrait.oath-face{
+  background-image:url("./oath-crew.png");background-size:500% 100%;background-color:#142136;
+  border-radius:0;outline:1px solid #3f4e63
+}
+.oath-edition .oath-city .arrival-roll .oath-face{width:32px;height:32px}
+.oath-edition .oath-city .arrival-member .oath-face{width:48px;height:48px}
+.oath-meta{gap:10px 16px;color:#eddac5;font-size:clamp(13px,1.06vw,18px);line-height:1.65;flex-wrap:wrap}
+.oath-meta b{color:#ffac8f;border:1px solid #c06451aa;border-radius:3px;padding:0 7px;background:#531c1c88}
+.oath-meta span+span{padding-left:15px;border-left:1px solid #e8cba872}
+.oath-title .oath-lead{color:#ffeedb;font:600 clamp(17px,1.42vw,24px)/1.83 var(--serif);margin:clamp(18px,3.3svh,44px) 0 12px;max-width:24em;text-wrap:pretty}
+.oath-you{max-width:31em;line-height:1.8;font-size:clamp(15px,1.12vw,19px);color:#d5dfe0;text-wrap:pretty}
+.oath-you strong{color:#ffcd93}
+.oath-actions{gap:14px;margin-top:clamp(22px,4.3svh,55px);flex-wrap:wrap}
+.oath-cover .oath-actions button{gap:10px;min-height:clamp(52px,6.5svh,72px);padding:0 clamp(18px,2.1vw,42px);font-size:clamp(17px,1.3vw,22px);border-radius:5px;white-space:nowrap;justify-content:center}
+.oath-edition .primary,.oath-edition .oath-actions button.primary{
+  color:#261522;background:#ffcb73;border:2px solid #ffd980;text-shadow:none;
+  box-shadow:inset 0 3px #fff0ae,inset 0 -4px #dc8244,0 3px #68373a;border-radius:0
+}
+.oath-edition .primary:active,.oath-edition .oath-actions button.primary:active{transform:translateY(2px);box-shadow:inset 0 3px #cf7743}
+.oath-edition .oath-actions .secondary,.oath-edition .arrival-buttons .secondary{
+  color:#e1fff9;background:#172c40;border:2px solid #69bcbf;box-shadow:inset 0 -3px #0c172c,0 3px #10202e;border-radius:0
+}
+.oath-edition :is(.squad-member,.chapter-art,.arrival-stage,.lineup-mark,.oath-party button,.oath-dock,.oath-actions-live button:not(.primary)){border-radius:0}
+.oath-edition .oath-city .squad-member[aria-pressed=true]{background:#202d43;border-color:#75e1d7;box-shadow:inset 3px 0 #67d5c9}
+.oath-edition .oath-city .squad-member[aria-pressed=true] .lineup-mark{background:#92eddb}
+.oath-edition .oath-meta b{border-radius:0;color:#ffb785;border-color:#ff735c;background:#452234}
+.oath-edition .oath-locale{color:#99f2e2}
+.oath-edition .oath-locale i{height:3px;background:#66b8ba}
+.oath-edition .oath-lead{font-family:inherit;font-weight:500}
+.oath-edition .oath-you strong{color:#ffda8a}
+.oath-edition .oath-dock{background:#111d33;border-color:#38596c}
+.oath-edition .oath-dock .oath-loss{color:#ff9877}
+@media(min-width:851px) and (max-width:1250px){.oath-edition .oath-title h1{width:min(100%,357px)}}
+@media(max-width:850px){
+  .oath-edition .oath-title h1{width:min(100%,357px);margin-block:12px}
+}
+@media(max-width:460px){
+  .oath-edition .oath-title h1{width:238px;margin-block:12px}
+}
+@media(max-height:640px) and (orientation:landscape){
+  .oath-edition .oath-title h1{width:238px;margin-block:10px}
+}
+.oath-actions .primary:hover{filter:brightness(1.09)}
+.oath-actions button.secondary{background:#131f2de0;color:#fff0d6;border:1px solid #b59879}
+.oath-actions button.secondary:hover{background:#3b3030}
+.oath-actions small{font-size:14px;padding-left:11px;border-left:1px solid #6b39056e;font-weight:500}
+.oath-history,.oath-price,.oath-problem{margin-top:14px;font-size:14px;color:#cdd7dc;line-height:1.55}
+.oath-title .oath-problem{color:#ffb794}
+.oath-cover footer{padding:12px 0 clamp(15px,3svh,32px);color:#cfbbb0;font-size:13px;line-height:1.65;text-shadow:0 1px 4px #050a11}
+.oath-edition .lobby.issue-setup{background:radial-gradient(ellipse at left top,#301b1bd6,transparent 60%),#090f18}
+.oath-edition .issue-setup .chapter-art{background-position:center,70% 48%;border-color:#725749}
+.oath-edition .issue-setup .chapter-copy{padding:clamp(16px,1.9vw,32px)}
+.oath-edition .lobby-main{width:min(94vw,1350px);padding-block:clamp(10px,2.5svh,36px)}
+.oath-edition .issue-setup .world-setup{column-gap:3vw;row-gap:10px}
+.oath-edition .assembly .squad-choice{gap:7px}
+.oath-edition .squad-choice button.squad-member{padding:7px 12px 7px 7px;gap:11px}
+.oath-edition .squad-choice .squad-member .portrait{width:clamp(56px,min(6vw,8svh),84px)}
+.oath-edition .squad-member[aria-pressed=true]{background:linear-gradient(115deg,#3c3029,#19222a);border-color:#bf905e}
+.oath-edition .squad-member[aria-pressed=false] .member-copy{opacity:.9}
+.oath-edition .squad-member[aria-pressed=false] .portrait{filter:grayscale(.7);opacity:.8}
+.oath-edition .arrival-stage .arrival-light{background-position:70% 45%}
+.oath-edition .arrival-stage .arrival-light::before{background:linear-gradient(90deg,#070e17 3%,#0c131ee8 36%,#09111b52 80%),linear-gradient(0deg,#08111c 1%,transparent 52%,#080f19a1)}
+.oath-edition .arrival-kicker,.oath-cast strong,.oath-edition .arrival-prose strong{color:#ffd099}
+.oath-cast,.oath-hook{line-height:1.72;color:#e1e6e7;text-wrap:pretty}
+.oath-cast{background:#101d29c9;border-left:3px solid #fdac76;padding:10px 14px;margin:0 0 1em}
+.oath-hook{margin-top:.9em}
+.oath-edition .arrival-witnesses,.oath-edition .arrival-roll{background:#0c151fee;border-color:#c9976a}
+.oath-edition .arrival-stage.ready .arrival-spread{align-items:start;gap:clamp(25px,5vw,100px)}
+.oath-edition .arrival-member p{font-size:14px}
+.oath-edition .arrival-roll{flex-direction:column;align-items:flex-start;gap:8px}
+.oath-edition .arrival-roll>span{line-height:1.7}
+.oath-edition .arrival-stage.ready .arrival-margin{align-self:start}
+.oath-edition .arrival-question p{text-wrap:balance}
+.oath-edition .arrival-stage .case-orders{line-height:1.68;color:#e0e9e9}
+.oath-edition .arrival-stage .arrival-prose p,.oath-edition .arrival-stage .oath-hook{text-shadow:0 2px 5px #000}
+.oath-edition .arrival-member{padding-block:6px}
+.oath-edition .arrival-stage.ready .arrival-spread{padding-block:20px}
+@media(max-width:1130px){
+  .oath-title{width:52%}
+  .oath-cover .oath-actions button{padding-inline:15px;font-size:16px;gap:8px}
+  .oath-cover::before{background-position:71% center}
+  .oath-edition .lobby .assembly .squad-member .member-title{font-size:16px;gap:2px 7px}
+  .oath-edition .issue-setup .assembly .squad-member .innate-label{font-size:12px}
+}
+@media(max-width:850px),(max-aspect-ratio:1/1){
+  .oath-cover{padding-inline:5%}
+  .oath-cover::before{inset:0 0 auto;height:clamp(350px,65svh,78vw);background-position:72% 51%}
+  .oath-cover::after{background:linear-gradient(0deg,#080e17 0%,#080e17 40%,transparent 70%),linear-gradient(180deg,#060b13dd,transparent 19%),linear-gradient(90deg,#070e17b0,transparent 66%)}
+  .oath-cover .mall-header{min-height:67px}
+  .oath-title{width:100%;margin:auto 0 0;padding:clamp(100px,19svh,265px) 0 16px}
+
+  .oath-title .oath-lead{max-width:31em;font-size:18px;margin:20px 0 8px}
+  .oath-you{max-width:40em}
+  .oath-actions{margin-top:23px}
+  .oath-cover .oath-actions button{padding-inline:24px}
+  .oath-edition .issue-setup .assembly{width:100%}
+  .oath-edition .squad-choice .squad-member .portrait{width:52px}
+  .oath-edition .issue-setup .chapter-art{min-height:154px}
+  .oath-edition .lobby.expedition.issue-setup .chapter-art .chapter-copy{padding:15px 14px 12px}
+  .oath-edition .lobby.issue-setup .lobby-main{padding-block:11px}
+  .oath-edition .lobby.issue-setup .squad-choice .squad-member{padding-block:5px}
+  .oath-edition .lobby.issue-setup .squad-choice .member-copy{gap:2px}
+  .oath-edition .lobby.expedition .world-setup{gap:10px}
+  .oath-edition .arrival-spread{gap:22px}
+}
+@media(max-width:600px){
+  .oath-cover::before{height:44svh;background-position:73% 30%}
+  .oath-cover::after{background:linear-gradient(0deg,#080e17 0%,#080e17 57%,transparent 77%),linear-gradient(180deg,#060b13dc,transparent 25%)}
+  .oath-title{padding-top:clamp(95px,calc(27svh - 75px),255px)}
+
+  .oath-title .oath-lead{font-size:16px;line-height:1.68;margin-top:15px}
+  .oath-you{font-size:14px;line-height:1.65}
+  .oath-actions{gap:9px;margin-top:18px;flex-wrap:nowrap}
+  .oath-cover .oath-actions button{min-height:46px;padding:0 9px;gap:5px;flex:auto;font-size:15px}
+  .oath-actions button small{font-size:12px;padding-left:6px}
+  .oath-meta{gap:8px;font-size:12px}
+  .oath-meta span+span{padding-left:8px}
+  .oath-price,.oath-cover footer{font-size:12px;margin-top:9px}
+  .oath-cover footer{padding:0 0 10px}
+  .oath-edition .arrival-stage .arrival-light::before{background:linear-gradient(0deg,#08111b 38%,#080f19b5 80%,#080f19d4)}
+}
+@media(max-width:365px){
+ .oath-actions button svg{display:none}
+ .oath-cover .oath-locale{letter-spacing:.06em}
+}
+@media(max-height:640px) and (orientation:landscape){
+ .oath-title{width:59%;padding:16px 0}
+
+ .oath-title .oath-lead{font-size:16px;margin-top:10px}
+ .oath-cover footer{font-size:12px;padding-block:6px 12px;color:#d8c9bf}
+ .oath-cover footer,.oath-title .oath-you{text-shadow:0 1px 3px #051022,1px 0 3px #051022}
+ .oath-actions{margin-top:10px}
+}

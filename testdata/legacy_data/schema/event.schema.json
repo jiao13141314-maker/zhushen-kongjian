@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventEntry",
+  "type": "object",
+  "required": ["event_id", "timestamp", "event_type", "payload", "visibility", "source", "round_id", "correlation_id", "parent_event_id", "save_seq"],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string" },
+    "event_type": {
+      "enum": [
+        "CharacterRecruited", "CommunicationSent", "CommunicationRejected",
+        "ActionSubmitted", "ActionRejected", "ActionOrdered", "CheckResolved",
+        "DamageApplied", "CharacterDied", "ItemGranted",
+        "InterventionPrompted", "InterventionDecided", "InterventionTimedOut",
+        "InterventionUsed", "WorldAdvanced", "WorldEnded", "MemoryCreated",
+        "InheritanceApplied", "BoundaryViolation", "WorldFactChanged",
+        "AIRequestDispatched", "AIRequestTimedOut", "AIRequestCancelled", "AIRequestLate",
+        "DuplicateDecisionIgnored", "LogTailTruncated", "FixtureMiss",
+        "SpaceLevelUp", "TalentActivated", "TalentTriggered",
+        "AchievementUnlocked", "ProgressCounterUpdated",
+        "ProgressionCommandRejected", "CycleStarted",
+        "PersonalPointsAwarded", "ShopPurchase", "AutoShopCompleted",
+        "EnemyDamaged", "EnemyDefeated",
+        "KeeperBeatPlayed", "KeeperBeatRejected"
+      ]
+    },
+    "actor_id": { "type": ["string", "null"] },
+    "target_id": { "type": ["string", "null"] },
+    "payload": { "type": "object" },
+    "visibility": { "enum": ["public", "private", "main_god_only"] },
+    "source": { "enum": ["ai_intent", "program", "player_intervention", "system"] },
+    "round_id": { "type": "integer", "minimum": 0 },
+    "correlation_id": { "type": "string" },
+    "parent_event_id": { "type": ["string", "null"] },
+    "save_seq": { "type": "integer", "minimum": 1 }
+  },
+  "additionalProperties": false
+}

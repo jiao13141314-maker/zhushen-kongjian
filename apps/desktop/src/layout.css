@@ -1,0 +1,246 @@
+@import "./overlays.css";
+@import "./board.css";
+
+:root {
+  color-scheme: dark;
+  --bg:#091118; --panel:#101d26; --panel-2:#152531; --border:#2a3e49;
+  --text:#edf2ef; --muted:#a2b6bf; --accent:#f3ce90; --accent-2:#85d3ce;
+  --ok:#80d7bc; --danger:#ff9684; --warn:#ffce84;
+  --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","SimSun","STSong",serif;
+  --page:min(1320px,92vw);
+}
+html { background:var(--bg) }
+body { font:15px/1.62 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif; -webkit-font-smoothing:antialiased }
+#root { isolation:isolate }
+* { scrollbar-color:#354d59 transparent;scrollbar-width:thin }
+button{border:0;background:transparent;padding:0;line-height:1.4;transition:background-color .18s,border-color .18s,color .18s,box-shadow .18s,filter .18s}
+button:disabled{cursor:not-allowed;opacity:.48}
+:focus-visible{outline:2px solid #9ae2e1;outline-offset:3px}
+button.primary,button.secondary,button.link,.head-tools>button,.round-button,.stream-tabs button,.page-tabs button {
+  display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;
+  min-height:38px;font-weight:500;font-size:14px;padding:8px 14px;border-radius:7px;
+}
+button.primary{color:#231b11;background:linear-gradient(110deg,#f7d79a,#e9b970);border:1px solid #f3cb88;font-weight:700}
+button.primary:hover:enabled{filter:brightness(1.07);box-shadow:0 2px 20px #f3c67f20}
+button.secondary{background:#192b37;border-color:#35515e;color:#e0e9e9}
+button.secondary:hover:enabled,.round-button:hover{background:#223a47;color:white;border-color:#7299a0}
+button.link{color:var(--accent-2);padding:4px 7px;min-height:28px;font-size:13px;gap:4px}
+button.link:hover{background:#8fe4df12;color:#b4ffef}
+button.danger-btn{background:#702d31;border-color:#a15451;color:#ffe7dc}
+button.large{font-size:16px;min-height:49px;padding:12px 23px;gap:11px}
+button.large small{font-size:12px;opacity:.8;font-weight:500}
+button.full{width:100%;min-height:43px}
+button.full+.full{margin-top:10px}
+button svg,.ui-icon{flex:none;vertical-align:middle}
+input:not([type=checkbox]),select,textarea{background:#0a141b;border:1px solid #39505b;border-radius:6px;color:#e3eeee;font-size:14px;padding:8px 10px;min-height:36px;min-width:0}
+select{cursor:pointer;max-width:100%;text-overflow:ellipsis}
+select:disabled{opacity:.6;cursor:default}
+input[type=checkbox]{accent-color:#ecc381}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.35}
+b,strong{font-weight:600}
+small,.small{font-size:13px}
+.app {height:100vh;height:100dvh;background:radial-gradient(ellipse at 55% 0,#132b36 0,transparent 70%),var(--bg); font-variant-numeric:tabular-nums; min-width:0}
+.masthead{display:flex;align-items:center;gap:22px;padding:0 max(4vw,calc((100vw - 1320px)/2));flex:none;min-height:78px;border-bottom:1px solid #263a44;background:#0a141ced}
+.identity{display:flex;align-items:center;color:var(--accent);gap:12px;white-space:nowrap}
+.identity strong{color:#f4e9d2;font:700 25px/1.2 var(--serif);letter-spacing:.13em}
+.head-tools{display:flex;align-items:center;gap:12px;margin-left:auto}
+.head-tools>button:not(.primary,.secondary){padding:8px;color:#c6d6dd}
+.head-tools>button:not(.primary,.secondary):hover{background:#20313b;color:#fff}
+.local-note,.demo-badge{color:var(--accent-2);font-size:13px;white-space:nowrap}
+.local-note{padding-left:18px;border-left:1px solid #314751}
+.demo-badge{padding:4px 10px;border-radius:4px;background:#153338;border:1px solid #245155}
+.session-status{display:flex;justify-content:center;align-items:center;gap:12px;flex:none;padding:7px 16px;font-size:14px;max-height:18vh;line-height:1.5}
+.session-status>span{max-width:95%;overflow-wrap:anywhere}
+.session-status button.link{min-height:22px;padding:1px;color:inherit}
+.at-home{overflow:auto}
+.lobby{margin:auto 0;min-height:100%;display:flex;flex-direction:column}
+.lobby-main{width:var(--page);max-width:100%;margin:auto;padding:clamp(18px,3.2vh,38px) 0 14px}
+.beacon{--scene:url("./art/lighthouse.webp")}
+.haunting{--scene:url("./art/house.webp")}
+.snowline{--scene:url("./art/snow.webp")}
+.bridal{--scene:url("./art/paper.webp")}
+.shipyard{--scene:url("./art/ring.webp")}
+.unmapped{--scene:linear-gradient(115deg,#0e2431,#325967)}
+.chapter-art,.scene-heading,.mini-scene{background-image:var(--scene);background-position:center 32%;background-size:cover}
+.chapter-art{
+  min-height:clamp(285px,min(42vh,32vw),490px);border-radius:14px;
+  position:relative;display:flex;align-items:center;border:1px solid #35505c;
+  box-shadow:0 14px 40px #01040740,inset 0 0 0 1px #f0d2960b;
+  background-image:linear-gradient(90deg,#071018de 0%,#07121b66 33%,transparent 61%),linear-gradient(0deg,#04101ca6 0%,transparent 25%),var(--scene);
+  overflow:hidden;
+}
+.chapter-copy{margin-left:clamp(28px,4.1vw,64px);padding:30px 0;max-width:43%}
+.chapter-label,.mission,.section-heading,.section-heading h2,.role-note,.departure,.departure-actions{display:flex;align-items:center}
+.chapter-label{color:#f1cf93;letter-spacing:.19em;font-size:13px;font-weight:600;gap:14px}
+.ornament{display:inline-block;width:32px;height:1px;background:#f1cf93;position:relative;opacity:.9}
+.ornament:after{content:"";position:absolute;height:6px;width:6px;background:inherit;transform:rotate(45deg);right:0;top:-2.5px}
+.suggestion{color:#9ce1d5;background:#103d3c99;border:1px solid #72cfbe54;font-size:12px;padding:2px 9px;border-radius:4px;letter-spacing:.07em}
+.chapter-copy h1{font:700 clamp(42px,4.4vw,68px)/1.3 var(--serif);letter-spacing:.09em;color:#fff3da;text-shadow:0 4px 21px #030a12;margin:15px 0;overflow-wrap:anywhere}
+.chapter-copy p{font-size:clamp(15px,1.17vw,18px);line-height:1.95;letter-spacing:.025em;color:#d6e3e7;max-width:26em;text-shadow:0 2px 8px #000}
+.mission{font-size:14px;color:#f9d9a0;gap:8px;margin-top:26px;letter-spacing:.025em}
+.chapter-picker{position:absolute;bottom:22px;right:24px;display:flex;align-items:center;gap:8px;max-width:59%}
+.chapter-picker button{display:flex;align-items:center;color:#d1dce1;font-size:14px;gap:9px;padding:5px 13px 5px 5px;background:#07131cda;backdrop-filter:blur(9px);border:1px solid #7f9ca970;border-radius:7px}
+.mini-scene{width:52px;aspect-ratio:1.38;border-radius:4px;background-position:78% 40%}
+.chapter-picker button:hover{border-color:#a6b9be}
+.chapter-picker [aria-pressed=true]{background:#221e17ed;border-color:#ebc57e;color:#ffda9c;box-shadow:inset 0 0 0 1px #f1ca8750}
+.chapter-picker label{display:flex;align-items:center;gap:8px;white-space:nowrap;background:#08111bee;padding:6px 13px;border-radius:7px}
+.assembly{margin:clamp(20px,3.3vh,42px) 0 clamp(22px,3.5vh,46px)}
+.section-heading{gap:14px;margin-bottom:15px}
+.section-heading h2,.panel-head h2,.settlement h2{gap:10px;color:#edf3f1;font-weight:600;font-size:19px}
+.section-heading h2 svg,.panel-head h2 svg{color:var(--accent)}
+.count{color:#edc886;font:500 14px/1.2 "Segoe UI",sans-serif;letter-spacing:.06em}
+.assembly-hint{font-size:13px;color:var(--muted);border-left:1px solid #374954;padding-left:15px}
+.section-heading .link{margin-left:auto}
+.squad-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.4vw,22px)}
+.squad-member{position:relative;display:flex;align-items:center;gap:clamp(12px,1.4vw,24px);text-align:left;border-radius:10px;background:#101d25;overflow:hidden;border:1px solid #2e4552;min-height:96px;min-width:0}
+.squad-member[aria-pressed=true]{border-color:#42616b;background:linear-gradient(115deg,#1c3843,#142832 78%)}
+.portrait{--face:50px;display:inline-block;vertical-align:middle;flex:none;border-radius:6px;width:var(--face);aspect-ratio:1;background-image:url("./art/team.webp");background-size:300% 100%;background-repeat:no-repeat;background-position:0 50%;background-color:#213743}
+.portrait.R02{background-position:50% 50%}
+.portrait.R03{background-position:100% 50%}
+.portrait.recruit{background-image:url("./art/recruits.webp");background-size:300% 300%}
+.portrait.unknown{display:inline-grid;place-items:center;background-image:none;color:var(--accent);font-size:22px}
+.squad-member .portrait{--face:clamp(100px,min(14vh,10vw),158px);border-radius:0;align-self:stretch;min-height:100%}
+.squad-member[aria-pressed=false] .portrait{filter:grayscale(.94);opacity:.54}
+.squad-member[aria-pressed=false] .member-copy{opacity:.7}
+.squad-member:enabled:hover{border-color:#8adace;filter:brightness(1.09)}
+.member-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.squad-member .member-copy{padding:12px 22px 12px 0}
+.member-title{display:flex;gap:8px;align-items:baseline;font-size:21px;font-weight:600;color:#f3ebda}
+.specialty{font-size:14px;color:#b4c6cc}
+.health{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}
+.health.critical{color:var(--danger)}
+.life-meter{display:block;height:4px;background:#060e16;border-radius:4px;flex:1;overflow:hidden;max-width:112px;min-width:16px}
+.life-meter i{display:block;height:100%;background:currentColor;border-radius:inherit}
+.lineup-mark{width:21px;height:21px;display:grid;place-items:center;position:absolute;top:14px;right:14px;border:1px solid #607580;border-radius:50%}
+.squad-member[aria-pressed=true] .lineup-mark{background:#8bd6c5;color:#08272a;border-color:transparent}
+.lineup-mark svg{stroke-width:2.8}
+.departure{padding-top:clamp(20px,3.1vh,36px);border-top:1px solid #31444e;gap:20px;justify-content:space-between}
+.role-note{gap:16px}
+.role-note svg{color:#eed099}
+.role-note b{font-size:17px;letter-spacing:.025em;color:#eee6d4}
+.role-note p,.lobby-note{color:var(--muted);font-size:14px;margin-top:4px}
+.departure-actions{gap:12px}
+.lobby-note{text-align:right;font-size:12px;margin-top:13px;color:#8aa3af}
+@media(max-height:800px) and (min-width:901px){
+  .masthead{min-height:64px}
+  .chapter-art{min-height:clamp(242px,40vh,320px)}
+  .chapter-copy{padding:23px 0}
+  .chapter-copy h1{font-size:48px;margin:9px 0}
+  .mission{margin-top:16px}
+  .assembly{margin:20px 0 22px}
+  .section-heading{margin-bottom:12px}
+  .departure{padding-top:18px}
+  .lobby-main{padding-top:16px}
+  .squad-member .portrait{--face:clamp(98px,13.5vh,110px)}
+}
+@media(max-width:1100px){
+  :root{--page:94vw}.masthead{padding:0 3vw;gap:12px}
+  .head-tools{gap:4px}.identity strong{font-size:22px}.identity{gap:8px}
+  .chapter-copy{max-width:50%}.chapter-copy p{max-width:24em}
+  .squad-member .member-copy{padding-right:12px}.squad-member .portrait{--face:88px}
+  .squad-member{min-height:88px}.specialty{font-size:13px}.lineup-mark{top:10px;right:10px}
+  button.large{padding:11px 16px;font-size:15px}
+  .role-note{gap:10px}.role-note p{font-size:13px}
+}
+@media(max-width:900px){
+  .masthead{min-height:62px;padding:9px 3vw;flex-wrap:wrap}
+  .identity svg{width:34px;height:34px}.identity strong{font-size:21px}
+  .head-tools>button:not(.primary,.secondary){font-size:13px;gap:5px}
+  .chapter-art{min-height:300px;align-items:flex-start}.chapter-copy{max-width:56%;padding:26px 0 86px}
+  .chapter-copy h1{font-size:42px;margin:8px 0}.chapter-copy p{font-size:14px}.mission{font-size:13px;margin-top:13px}
+  .chapter-picker{left:26px;right:auto;bottom:22px;max-width:90%}
+  .squad-member .portrait{--face:66px;align-self:center;min-height:0;border-radius:5px}
+  .squad-member{gap:9px;padding:10px}.squad-member .member-copy{padding:0}.member-title{font-size:17px}
+  .lineup-mark{width:17px;height:17px}.squad-member .health .life-meter{display:none}
+  .departure{flex-wrap:wrap}.departure-actions{width:100%}.departure-actions>button{flex:1}
+  .lobby-note{text-align:left}
+}
+@media(max-width:680px){
+  :root{--page:92vw}
+  .masthead{padding:10px 4%;gap:7px}.head-tools{gap:0;flex-wrap:wrap}.head-tools button svg{display:none}
+  .head-tools>button:not(.primary,.secondary){padding:6px;min-height:32px;font-size:12px}
+  .identity{gap:5px}.identity strong{font-size:18px;letter-spacing:.06em}.identity svg{width:30px;height:30px}
+  .local-note{font-size:11px;padding-left:8px;margin-left:5px}
+  .lobby-main{padding-top:14px}
+  .chapter-art{align-items:flex-end;background-position:75% 25%;background-size:cover;
+    background-image:linear-gradient(0deg,#05111bf7 0%,#05111bcf 35%,#07162222 80%),var(--scene);min-height:320px}
+  .chapter-copy{max-width:100%;padding:55px 16px 72px;margin:0}
+  .chapter-copy h1{font-size:34px;margin:5px 0}.chapter-copy p{line-height:1.7;text-shadow:0 1px 6px #000}
+  .mission{font-size:12px}.chapter-picker{bottom:14px;left:15px;max-width:calc(100% - 30px);flex-wrap:wrap}
+  .chapter-picker button{font-size:12px;padding:3px 8px 3px 3px;gap:6px}
+  .chapter-picker button svg{display:none}.mini-scene{width:42px}
+  .section-heading{gap:9px;margin-bottom:10px}.section-heading h2{gap:6px;font-size:17px}.assembly-hint{padding-left:8px;font-size:12px}
+  .section-heading:has(.link) .assembly-hint{display:none}.section-heading .link{font-size:12px;padding:0}
+  .squad-choice{gap:6px}.squad-member{flex-direction:column;gap:6px;padding:0 0 8px;align-items:stretch;text-align:center}
+  .squad-member .portrait{width:100%;border-radius:0}.squad-member .member-title{justify-content:center}
+  .squad-member .member-copy{gap:3px}.squad-member .health{justify-content:center;font-size:11px}
+  .specialty{font-size:11px}.lineup-mark{top:6px;right:6px;box-shadow:0 0 0 2px #12202988;background:#0d202aaa}
+  .assembly{margin:18px 0}.role-note svg{width:24px}.role-note b{font-size:15px}.role-note p{font-size:12px}.departure{padding-top:15px;gap:14px}
+  .departure-actions{gap:8px;flex-wrap:wrap}.departure-actions>button{font-size:14px;gap:6px;padding:9px;min-height:44px}
+  .departure-actions small{display:none}.lobby-note{font-size:11px}
+}
+@media(max-width:500px){
+  .lobby .menu-return+.identity{display:none}
+  .lobby .menu-return{font-size:13px;padding:6px 0}
+  .lobby .masthead{min-height:54px;padding-top:7px;padding-bottom:7px}
+}
+@media(max-height:735px) and (max-width:990px){
+  .lobby-main{padding-top:12px}
+  .chapter-art{min-height:235px}
+  .chapter-copy{padding-top:14px;padding-bottom:69px}
+  .chapter-copy h1{font-size:32px;margin:4px 0}
+  .chapter-copy p{line-height:1.56}
+  .mission{margin-top:9px}
+  .assembly{margin:13px 0}
+  .section-heading{margin-bottom:8px}
+  .departure{gap:8px;padding-top:10px}
+  .role-note p{display:none}
+  .role-note b{font-size:14px}
+  .role-note svg{width:20px;height:20px}
+  .lobby-note{margin-top:7px}
+}
+@media(max-height:735px) and (max-width:680px){
+  .squad-member .portrait{width:min(100%,15vh);align-self:center}
+  .squad-member{gap:4px;padding-bottom:4px}
+  .squad-member .member-title{flex-wrap:wrap;line-height:1.3}
+  .squad-member .innate-label{display:none}
+}
+@media(max-height:660px) and (min-width:991px){
+  .chapter-art{min-height:222px}
+  .chapter-copy{padding:15px 0}
+  .chapter-copy h1{font-size:42px}
+  .chapter-copy p{line-height:1.65}
+  .assembly{margin:12px 0 14px}
+  .departure{padding-top:12px}
+}
+@media(max-height:760px){
+  .lobby .departure{position:sticky;bottom:0;z-index:2;background:linear-gradient(0deg,#091118 60%,#0b171ffa);padding-bottom:10px;box-shadow:0 -8px 17px #08121966}
+}
+.chapter-picker.many{gap:6px;max-width:57%}
+.chapter-picker.many .chapter-tab{font-size:13px;gap:7px;padding:5px 9px 5px 5px;white-space:nowrap}
+.chapter-picker.many .mini-scene{width:37px;aspect-ratio:1.1}
+.chapter-switch{display:none;align-items:center;max-width:100%;gap:5px}
+.chapter-switch label{font-size:13px;min-width:0;padding:5px 9px}
+.chapter-switch select{min-height:34px;padding:5px;max-width:14em}
+.chapter-switch button{width:38px;height:40px;justify-content:center;flex:none;padding:0}
+.chapter-picker.compact .chapter-switch{display:flex}
+@media(max-width:1200px){
+  .chapter-picker.many .mini-scene{display:none}
+  .chapter-picker.many .chapter-tab{padding:9px 11px;font-size:14px}
+}
+@media(max-width:995px){
+  .chapter-picker:not(.many){max-width:calc(100% - 32px)}
+  .chapter-picker.many{max-width:calc(100% - 52px)}
+  .chapter-picker.many .chapter-tab{display:none}
+  .chapter-picker.many .chapter-switch{display:flex}
+  .chapter-switch select{max-width:12em}
+}
+@media(max-width:680px){
+  .chapter-picker.many{max-width:calc(100% - 30px)}
+  .chapter-switch button svg{display:block}
+  .chapter-switch label{padding:3px 6px;font-size:12px;gap:5px}
+  .chapter-switch select{font-size:12px;max-width:min(10em,33vw)}
+  .chapter-switch button{width:34px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

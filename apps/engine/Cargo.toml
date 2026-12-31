@@ -1,0 +1,13 @@
+# Windows 构建未验证（Linux 沙箱，见 docs/DECISIONS.md D-001）
+[package]
+name = "maingodspace-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+maingodspace-core = { path = "../../packages/core" }
+maingodspace-ai = { path = "../../packages/ai" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

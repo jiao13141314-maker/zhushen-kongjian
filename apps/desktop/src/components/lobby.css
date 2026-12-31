@@ -1,0 +1,423 @@
+/* Scenario library and team setup. The two-scenario offline rehearsal keeps its
+   quick switcher inside the cover. Larger collections share one browser view. */
+.expedition .world-setup{min-width:0}
+
+
+.rooftop-post{--scene:url("../art/live-station3.webp")}
+/* The first of the four 1024×384 strips is the public entrance. Always
+   align it to the top edge, including the narrow cards and wide headers. */
+.midnight-checkout{--scene:url("./live/rain-house.webp")}
+:is(.rooftop-post,.midnight-checkout).world-tile::before,:is(.rooftop-post,.midnight-checkout).mini-scene{
+  background-size:auto 405%;background-position:right top;background-repeat:no-repeat
+}
+.stream-panel .scene-heading{
+  background-image:linear-gradient(90deg,#05111bea,#06101a67 81%),linear-gradient(0deg,#06101aba,transparent 64%),var(--scene)
+}
+:is(.rooftop-post,.midnight-checkout).scene-heading,.expedition .chapter-art:is(.rooftop-post,.midnight-checkout),.expedition.has-library .chapter-art:is(.rooftop-post,.midnight-checkout){
+  background-size:cover,cover,auto 405%;background-position:center,center,right top;background-repeat:no-repeat;background-color:#091824
+}
+:is(.rooftop-post,.midnight-checkout).next-scene{background-size:cover,auto 405%;background-position:center,right top;background-repeat:no-repeat;background-color:#091824}
+@media(max-width:680px){
+  .expedition:not(.has-library) .chapter-art:is(.rooftop-post,.midnight-checkout),.expedition.has-library .chapter-art:is(.rooftop-post,.midnight-checkout){
+    background-size:cover,auto 405%;background-position:center,right top
+  }
+}
+.night-rollcall{--scene:url("../art/rollcall.webp")}
+.burning-checkpoint{--scene:url("../art/checkpoint.webp")}
+.final-doubletake{--scene:url("../art/doubletake.webp")}
+.twin-light{--scene:url("../art/twinlight.webp")}
+.starfall-arena{--scene:url("../art/starfall.webp")}
+.fog-bell{--scene:url("../art/fogbell.webp")}
+.expedition .chapter-copy{max-width:54%;padding-block:22px}
+.expedition .chapter-label{letter-spacing:.12em}
+.expedition .chapter-copy h1{font-size:clamp(33px,3.5vw,58px);margin:10px 0}
+.expedition .chapter-copy p{font-size:15px;line-height:1.8;max-width:25em;text-wrap:pretty;text-shadow:0 1px 4px #02080c,0 0 9px #03090f}
+.expedition .mission{margin-top:16px;max-width:29em;line-height:1.65;text-shadow:0 1px 5px #04070c}
+.expedition .world-facts{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px;margin:0 0 14px;font-size:13px;color:#e6eeeb}
+.world-facts>span{display:inline-flex;align-items:center;gap:6px;text-shadow:0 1px 4px #05080a}
+.world-facts svg{color:#bad1d5}
+.world-facts .difficulty{color:#f6d59d;border:1px solid #ffd1875c;border-radius:4px;background:#332818a1;line-height:1.6;padding:0 7px}
+.world-facts .level-简单{color:#98dfce;background:#113330ab;border-color:#65cdb264}
+.world-facts .level-困难,.world-facts .level-极难{color:#ffc5b1;background:#4a2620b3;border-color:#f9967666}
+.expedition .open-library{display:none}
+.expedition .section-heading{min-height:30px}
+.expedition .recommended-size{font-size:13px;border-left:1px solid #324853;color:var(--muted);padding-left:13px}
+.expedition .count{letter-spacing:0}
+.expedition .squad-member .innate-label{display:block;font-size:12px;white-space:normal;line-height:1.5}
+.expedition .squad-member:disabled{opacity:.7}
+.expedition .party-hint{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:9px;line-height:1.45}
+.expedition .party-hint.issue{color:#ffc089}
+
+/* Keep the catalogue visible while inspecting an entry or changing the team. */
+.expedition.has-library .lobby-main{
+  width:min(1480px,94vw);display:grid;align-items:stretch;grid-template-columns:minmax(370px,38.5%) minmax(0,1fr);
+  gap:clamp(20px,2.1vw,36px);padding:clamp(14px,2.6vh,32px) 0;
+}
+.expedition.has-library .masthead{padding-inline:max(3vw,calc((100vw - 1480px)/2))}
+.world-library{min-width:0;display:flex;flex-direction:column}
+.world-browser{display:flex;flex:1;flex-direction:column;min-height:0;gap:13px}
+.world-browser-head,.world-browser-head h2,.world-filters,.world-tiles .tile-facts,.world-tiles .tile-check{display:flex;align-items:center}
+.world-browser-head{justify-content:space-between;height:31px}
+.world-browser-head h2{font-size:20px;gap:11px;font-weight:600;color:var(--text)}
+.world-browser-head svg{color:var(--accent)}
+.world-browser-head>span{font-size:13px;color:var(--muted)}
+.world-filters{gap:3px;background:#08151ec9;padding:3px;border:1px solid #263b46;border-radius:9px;flex:none}
+.world-filters button{flex:1;border-radius:6px;min-height:34px;white-space:nowrap;padding:5px 3px;font-size:14px;color:#b9cbd4}
+.world-filters button:hover{background:#20343d;color:white}
+.world-filters button[aria-pressed=true]{background:#29414a;color:#ffe0a7;box-shadow:inset 0 0 0 1px #4f6971;font-weight:600}
+.world-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:10px;flex:1 0 0;height:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 4px 2px 1px}
+.world-tiles .world-tile{
+  --tile-height:clamp(91px,13.7vh,132px);
+  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+  padding:10px 13px;min-height:var(--tile-height);overflow:hidden;border:1px solid #344b58;
+  border-radius:9px;text-align:left;background:#10212d;box-shadow:0 3px 9px #020a101f;
+  color:#f6f3e8;text-shadow:0 1px 5px #020409;transition:border-color .2s,box-shadow .2s
+}
+.world-tile::before,.world-tile::after{content:"";position:absolute;inset:0;z-index:-1}
+.world-tile::before{background:var(--scene) 69% 44%/cover no-repeat;transition:filter .22s ease}
+.world-tile::after{background:linear-gradient(90deg,#05111be6 0%,#07121a90 39%,#06131e04 90%),linear-gradient(0deg,#040b13bf,transparent 75%)}
+.world-tiles .world-tile:hover{border-color:#a0b8bc}
+.world-tiles .world-tile:hover::before{filter:brightness(1.18)}
+.world-tiles .world-tile[aria-pressed=true]{border-color:#facd81;box-shadow:0 0 0 1px #facd81}
+.world-tiles .world-tile:focus-visible{outline:2px solid #94ffdf;outline-offset:-4px}
+.world-tile .tile-type{margin-bottom:auto;color:#c0dbe1;font-size:12px;letter-spacing:.02em}
+.world-tile.beacon .tile-type{color:#91ead4}
+.world-tile .tile-name{font:700 clamp(17px,1.36vw,21px)/1.4 var(--serif);letter-spacing:.05em;overflow-wrap:anywhere;margin-block:4px 3px}
+.world-tile[aria-pressed=true] .tile-name{color:#ffdda2}
+.world-tile .tile-facts{font-size:12px;color:#d5e2e7;gap:8px;line-height:1.4}
+.world-tile .tile-facts i{width:3px;height:3px;border-radius:50%;background:#99aeb8}
+.world-tile .tile-check{justify-content:center;width:21px;height:21px;position:absolute;top:9px;right:9px;border-radius:50%;background:var(--accent);color:#182324;box-shadow:0 1px 8px #020a1066}
+.tile-check svg{stroke-width:3}
+.expedition.has-library .world-setup{display:flex;flex-direction:column;min-height:clamp(570px,calc(100vh - 162px),870px)}
+.expedition.has-library .chapter-art{
+  flex:1;min-height:clamp(247px,38vh,476px);
+  background-image:linear-gradient(90deg,#06111bec,#06111ba3 45%,#06111b3a 70%,transparent 85%),linear-gradient(0deg,#06101bc9 0%,transparent 54%),var(--scene);
+}
+.expedition.has-library .chapter-copy{margin-left:clamp(21px,2.2vw,37px);padding-block:24px;max-width:65%}
+.expedition.has-library .chapter-copy h1{font-size:clamp(32px,3.25vw,53px);letter-spacing:.065em;line-height:1.24}
+.expedition.has-library .mission{font-size:14px;letter-spacing:0}
+.expedition.has-library .assembly{margin:clamp(14px,2.6vh,28px) 0 clamp(14px,2vh,22px)}
+.expedition.has-library .section-heading{margin-bottom:10px;gap:12px}
+.expedition.has-library .squad-choice{gap:10px}
+.expedition.has-library .squad-member{min-height:108px;gap:10px;padding:10px;align-items:center}
+.expedition.has-library .squad-member .portrait{--face:clamp(55px,5.35vw,84px);border-radius:6px;align-self:center;min-height:0}
+.expedition.has-library .squad-member .member-copy{padding:0;gap:4px}
+.expedition.has-library .squad-member .member-title{font-size:17px;line-height:1.35;row-gap:1px}
+.expedition.has-library .squad-member .innate-label{width:100%;font-size:12px}
+.expedition.has-library .squad-member .specialty{font-size:12px;line-height:1.4}
+.expedition.has-library .squad-member .health{font-size:11px;gap:6px;line-height:1.4}
+.expedition.has-library .lineup-mark{top:9px;right:9px;width:18px;height:18px}
+.expedition.has-library .departure{padding-top:15px;gap:8px;flex-wrap:wrap}
+.expedition.has-library .role-note{gap:10px}
+.expedition.has-library .role-note b{font-size:14px}
+.expedition.has-library .role-note svg{width:23px}
+.expedition.has-library .role-note p{font-size:12px;margin-top:1px}
+.expedition.has-library .departure-actions{gap:8px;margin-left:auto}
+.expedition.has-library .departure-actions button{padding:10px 14px;font-size:15px;min-height:46px;gap:7px}
+.expedition.has-library .departure-actions small{display:none}
+.expedition.has-library .lobby-note{margin-top:9px}
+@media(min-width:861px) and (max-width:1150px) {
+  .expedition.has-library .lobby-main{grid-template-columns:minmax(320px,37%) minmax(0,1fr);gap:16px}
+  .expedition.has-library .chapter-copy{max-width:77%}
+  .expedition.has-library .squad-member{padding:8px;gap:7px}
+  .expedition.has-library .squad-member .portrait{--face:47px}
+  .expedition.has-library .squad-member .health .life-meter{display:none}
+  .expedition.has-library .squad-member .innate-label{font-size:11px}
+  .expedition.has-library .lineup-mark{width:16px;height:16px;right:6px;top:6px}
+  .expedition.has-library .role-note p{display:none}
+  .expedition.has-library .role-note svg{display:none}
+  .world-tiles .world-tile{padding:9px 10px}
+}
+.expedition .game-dialog.world-picker{width:min(620px,96vw)}
+.expedition .world-picker .dialog-body{height:min(86dvh,770px);min-height:0;padding:18px;overflow:hidden}
+.expedition .world-picker .world-browser{flex:1 1 auto}
+.expedition .world-picker .world-tiles{flex:auto}
+.expedition .world-picker .world-tiles:has(.world-tile:only-child){
+  grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(min-content,1fr)
+}
+.expedition .world-picker .world-tile:only-child{padding:clamp(14px,4vw,24px);min-height:0}
+.world-picker .world-tile:only-child::after{background:linear-gradient(0deg,#040e18fa 0%,#06101be0 39%,#06111b40 88%,#05111b85)}
+.world-picker .world-tile:only-child .tile-type{margin-bottom:auto;font-size:14px;color:#ffe1a5}
+.world-picker .world-tile:only-child .tile-name{font-size:23px;margin:28px 0 8px}
+.world-picker .world-tile:only-child .tile-facts{flex-wrap:wrap}
+.world-picker .tile-overview{margin-top:14px;line-height:1.75;font-weight:400;font-size:14px;text-wrap:pretty}
+@media(max-width:860px){
+  .expedition.has-library .world-library{display:none}
+  .expedition.has-library .lobby-main{display:block;width:var(--page)}
+  .expedition.has-library .world-setup{min-height:0}
+  .expedition.has-library .chapter-art{align-items:flex-end}
+  .expedition.has-library .chapter-copy{padding:24px 0}
+  .expedition .open-library{display:inline-flex;align-items:center;gap:5px;position:absolute;right:14px;top:14px;padding:9px 11px;border-radius:6px;color:#ffe0ac;border:1px solid #fed39185;background:#06121dde;font-size:13px;line-height:1.4;z-index:1}
+  .expedition .open-library:hover{background:#273c49}
+  .expedition:not(.has-library) .chapter-copy{padding:22px 0 78px;max-width:75%}
+  .expedition.has-library .role-note p{display:none}
+  .expedition.has-library .role-note svg{height:19px}
+  .expedition.has-library .departure-actions>button{flex:1}
+}
+@media(max-width:680px){
+  .expedition .world-picker .dialog-body{padding:13px;gap:10px}
+  .expedition .world-picker .world-browser{gap:9px}
+  .world-filters{gap:2px;padding:2px}
+  .world-filters button{font-size:12px;padding:6px 2px}
+  .world-tiles{gap:8px}
+  .world-tiles .world-tile{padding:9px 10px;min-height:100px}
+  .world-tile .tile-name{font-size:16px;letter-spacing:.02em}
+  .expedition.has-library .chapter-art,.expedition:not(.has-library) .chapter-art{background-position:72% 30%;background-image:linear-gradient(0deg,#06111bfa,#071623bb 50%,#05121c1e 98%),var(--scene)}
+  .expedition.has-library .chapter-copy,.expedition:not(.has-library) .chapter-copy{max-width:100%;padding:72px 17px 18px;margin:0}
+  .expedition:not(.has-library) .chapter-copy{padding:40px 17px 71px}
+  .expedition .chapter-copy h1,.expedition.has-library .chapter-copy h1{font-size:30px;margin:7px 0}
+  .expedition .chapter-copy p,.expedition.has-library .mission,.expedition .mission{font-size:13px;line-height:1.6;max-width:none;letter-spacing:0}
+  .expedition .mission{margin-top:11px}
+  .expedition .world-facts{font-size:12px;gap:6px 12px;margin-bottom:9px}
+  .expedition.has-library .squad-choice{gap:6px}
+  .expedition.has-library .squad-member,.expedition:not(.has-library) .squad-member{padding:0 0 8px;gap:6px;min-height:0}
+  .expedition.has-library .squad-member .portrait,.expedition:not(.has-library) .squad-member .portrait{border-radius:0;align-self:center;width:min(100%,14vh)}
+  .expedition .squad-member .innate-label,.expedition.has-library .squad-member .innate-label{width:100%;font-size:11px;line-height:1.35}
+  .expedition .squad-member .member-title{flex-wrap:wrap;font-size:16px}
+  .expedition .squad-member .specialty,.expedition.has-library .squad-member .specialty{font-size:11px}
+  .expedition .party-hint{font-size:12px}
+  .expedition .section-heading,.expedition.has-library .section-heading{gap:8px}
+  .expedition .count,.expedition .recommended-size{font-size:12px}
+  .expedition .recommended-size{padding-left:8px}
+  .expedition .section-heading:has(.link) .recommended-size{display:none}
+  .expedition .departure-actions button,.expedition.has-library .departure-actions button{font-size:14px;padding:10px;gap:6px}
+}
+@media(max-height:700px) and (min-width:861px){
+  .expedition.has-library .lobby-main{padding:12px 0}
+  .expedition.has-library .world-setup{min-height:0}
+  .expedition.has-library .chapter-art{min-height:218px}
+  .expedition.has-library .chapter-copy{padding:14px 0;max-width:73%}
+  .expedition.has-library .chapter-copy h1{font-size:34px;margin:6px 0}
+  .expedition.has-library .chapter-copy p{font-size:14px;line-height:1.6;max-width:28em}
+  .expedition.has-library .world-facts{margin-bottom:8px}
+  .expedition.has-library .mission{font-size:13px;margin-top:9px}
+  .expedition.has-library .assembly{margin:11px 0}
+  .expedition.has-library .section-heading{margin-bottom:7px}
+  .expedition.has-library .squad-member{padding-block:6px;min-height:0}
+  .expedition.has-library .squad-member .member-copy{gap:2px}
+  .expedition.has-library .party-hint{margin-top:6px}
+  .expedition.has-library .departure{padding-top:9px;padding-bottom:2px}
+  .expedition.has-library .departure-actions button{min-height:40px}
+  .expedition.has-library .lobby-note{margin-top:6px;font-size:11px}
+  .world-browser{gap:8px}
+  .world-tiles{gap:8px}
+}
+
+/* The full collection fits in seven rows, with the recommended chapter spanning
+   both columns. Filtering gives each remaining cover more room. */
+.world-library .world-tiles{scrollbar-gutter:auto;padding:2px}
+.world-tiles.full-catalogue{grid-auto-rows:minmax(50px,1fr);gap:clamp(6px,1vh,10px)}
+.full-catalogue .world-tile{
+  display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:center;align-items:center;
+  gap:3px 9px;min-height:0;padding:3px clamp(9px,1vw,16px)
+}
+.full-catalogue .world-tile:first-child:nth-last-child(odd){grid-column:1/-1}
+.full-catalogue .world-tile:first-child:nth-last-child(odd)::before{background-size:66% auto;background-position:100% 39%;mask-image:linear-gradient(90deg,transparent 33%,#000 65%)}
+.full-catalogue .tile-name{grid-column:1/-1;grid-row:1;line-height:1.3;margin:0}
+.full-catalogue .tile-type,.full-catalogue .tile-facts{line-height:1.35;margin:0;font-size:12px}
+.full-catalogue .tile-type{grid-column:1;grid-row:2}
+.full-catalogue .tile-facts{grid-column:2;grid-row:2;border-left:1px solid #9baeb172;padding-left:9px}
+.full-catalogue .tile-check{height:18px;width:18px;right:8px;top:8px}
+.full-catalogue .world-tile::after{background:linear-gradient(90deg,#05111bf2,#07121a86 45%,#06131e02 98%),linear-gradient(0deg,#040b1394,transparent 55%)}
+.world-tiles.by-category{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(84px,1fr);gap:10px}
+.by-category:has(.world-tile:only-child){grid-auto-rows:minmax(146px,min(65%,240px))}
+.library-note{border-top:1px solid #324751;padding:16px 5px 0;max-width:100%;color:#b7cbd2}
+.library-note h3{display:flex;gap:8px;align-items:center;color:var(--accent);font-weight:500;font-size:15px}
+.library-note p{font-size:13px;line-height:1.8;margin-top:6px}
+@media(max-height:670px){
+  .library-note{padding-top:10px}
+  .library-note p{margin-top:3px;font-size:12px}
+}
+.by-category .world-tile{min-height:0;padding-inline:20px;justify-content:center}
+.by-category .tile-type{margin-bottom:0}
+.by-category .tile-name{font-size:21px}
+.by-category .tile-facts{font-size:13px}
+@media(min-width:861px) and (max-width:1120px) {
+  .full-catalogue .world-tile{gap:3px 6px}
+  .full-catalogue .tile-facts{padding-left:6px}
+  .full-catalogue .tile-facts>span,.full-catalogue .tile-facts>i{display:none}
+}
+@media(min-width:861px) and (max-width:995px) {
+  .expedition.has-library .squad-member{gap:6px;padding-inline:6px}
+  .expedition.has-library .squad-member .portrait{--face:38px}
+  .expedition.has-library .squad-member .specialty{font-size:11px}
+  .expedition.has-library .squad-member .innate-label{font-size:11px}
+  .expedition.has-library .squad-choice{gap:6px}
+  .expedition.has-library .departure-actions{width:auto}
+  .expedition.has-library .departure-actions button{padding-inline:9px;font-size:14px}
+  .expedition.has-library .role-note b{font-size:13px}
+}
+@media(max-height:710px) and (min-width:861px){
+  .world-tiles.full-catalogue{gap:5px 7px}
+  .full-catalogue .world-tile{gap:2px 8px}
+  .full-catalogue .tile-name{font-size:16px}
+  .full-catalogue .tile-type,.full-catalogue .tile-facts{font-size:11px}
+}
+@media(max-width:860px){
+  .expedition.has-library .lobby-main{padding:12px 0}
+  .expedition.has-library .assembly{margin:14px 0}
+  .expedition.has-library .departure{padding-top:10px}
+  .expedition.has-library:has(.session-status) .chapter-art{min-height:clamp(205px,29vh,270px)}
+  .expedition.lobby .departure{position:sticky;bottom:0;z-index:2;background:#091118f7;padding-bottom:10px}
+  .expedition.has-library .lobby-note{margin-top:6px}
+  .expedition.has-library .squad-member .portrait{--face:50px}
+}
+@media(min-width:681px) and (max-width:860px){
+  .expedition.has-library .departure-actions{width:auto}
+  .expedition.has-library .chapter-copy{padding-block:18px}
+  .expedition.has-library .squad-member .health .life-meter{display:none}
+}
+@media(max-width:680px) and (max-height:760px){
+  .expedition.has-library .lobby-main,.expedition:not(.has-library) .lobby-main{padding:9px 0}
+  .expedition.has-library .chapter-copy{padding:55px 14px 13px}
+  .expedition .open-library{top:10px;right:11px;padding:7px 10px}
+  .expedition .chapter-copy h1,.expedition.has-library .chapter-copy h1{font-size:27px;margin-block:4px 6px}
+  .expedition .mission{margin-top:7px}
+  .expedition.has-library .assembly,.expedition:not(.has-library) .assembly{margin:9px 0}
+  .expedition .assembly .section-heading,.expedition.has-library .section-heading{margin-bottom:6px}
+  .expedition .squad-choice .squad-member,.expedition.has-library .squad-member,.expedition:not(.has-library) .squad-member{padding-bottom:5px;gap:4px}
+  .expedition.has-library .squad-member .portrait,.expedition:not(.has-library) .squad-member .portrait{width:min(100%,10.5vh)}
+  .expedition.has-library .squad-member .member-copy,.expedition .squad-member .member-copy{gap:2px}
+  .expedition .party-hint{margin-top:5px}
+  .expedition .departure .role-note{display:none}
+  .expedition.has-library .departure,.expedition:not(.has-library) .departure{padding:8px 0}
+  .expedition .lobby-note,.expedition.has-library .lobby-note{margin-top:0}
+}
+
+@media(max-width:375px){
+  .expedition.lobby .masthead{padding-inline:3%;gap:4px;min-height:46px}
+  .expedition .head-tools>button:not(.primary,.secondary){padding-inline:3px}
+  .expedition.lobby .menu-return{font-size:12px;gap:2px}
+}
+@media(max-width:860px) and (max-height:700px){
+  .expedition.has-library .chapter-copy p{line-height:1.6;font-size:13px}
+  .expedition.has-library .chapter-copy .mission{line-height:1.55;font-size:13px;margin-top:8px}
+}
+@media(min-width:861px) and (max-height:730px){
+  .expedition.has-library .chapter-copy{padding-block:17px}
+  .expedition.has-library .lobby-main{padding-block:12px}
+}
+.expedition .world-setup:has(.squad-member:nth-child(4)) .departure{
+  position:sticky;bottom:0;z-index:2;background:#091118f7;padding-bottom:10px
+}
+
+.world-tile .tile-name svg{color:#ffd592;margin-left:6px;vertical-align:0}
+.expedition .omen-trigger{display:inline-flex;align-items:center;gap:5px;color:#ffdc9e;letter-spacing:0;background:#30271bca;border:1px solid #f5bc7166;border-radius:5px;padding:4px 7px;font-size:12px}
+.expedition .omen-trigger:hover{background:#644523;border-color:#edc17c}
+.game-dialog.omen-rules h3{color:var(--accent);font-size:16px;margin-bottom:5px}
+.game-dialog.omen-rules button.primary{min-height:42px;flex:none}
+@media(max-width:400px){
+  .world-tile .tile-name svg{display:none}
+  .expedition .chapter-label:has(.omen-trigger) .ornament{display:none}
+}
+
+/* The compact lobby normally omits the extra role description. Keep the
+   usage notice beside the action that starts a connected game. */
+@media(max-width:1150px){
+  .expedition .departure .role-note.sol-game{display:flex}
+  .expedition .role-note.sol-game :is(svg,b,p>span){display:none}
+  .expedition .departure .role-note.sol-game p{display:block;color:var(--accent);margin:0;font-size:12px}
+}
+@media(max-width:680px){
+  .expedition .departure:has(.sol-game){gap:6px}
+  .expedition .departure .role-note.sol-game{width:100%;justify-content:center}
+}
+
+/* Direct entry to the hotel has no world switcher below the cover copy. */
+@media(max-width:860px){
+  .expedition:not(.has-library) .chapter-art.midnight-checkout:not(:has(.chapter-picker)){min-height:clamp(206px,30vh,280px)}
+  .expedition:not(.has-library) .chapter-art.midnight-checkout:not(:has(.chapter-picker)) .chapter-copy{padding-block:22px}
+}
+@media(max-width:680px){
+  .expedition:not(.has-library) .chapter-art.midnight-checkout:not(:has(.chapter-picker)) .chapter-copy{padding:32px 16px 16px}
+}
+
+/* Season 06 titles and audience notes can be longer than two words. */
+.expedition .story-subtitle{display:inline-block;font:500 clamp(14px,1.1vw,20px)/1.5 var(--serif);color:#efcf9e;
+  letter-spacing:.08em;padding-left:.8em;margin-left:1em;border-left:1px solid #dbbc7b85;vertical-align:middle}
+.expedition .full-catalogue .tile-type{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:9em}
+.expedition .chapter-label{flex-wrap:wrap;row-gap:6px}
+.expedition .mission svg{flex:none}
+.expedition .mission{align-items:flex-start}
+.expedition .mission svg{margin-top:3px}
+@media(max-width:1210px),(max-height:700px){
+  .expedition .story-subtitle{display:none}
+}
+
+/* Direct entry for the night shift. */
+.lobby.expedition.issue-setup{background:radial-gradient(ellipse at left top,#19332f80,transparent 60%),#081117}
+.issue-setup .lobby-main{width:min(92vw,1350px);padding-block:clamp(16px,4vh,55px)}
+.issue-setup .world-setup{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);align-items:start;
+  column-gap:clamp(26px,4vw,80px);row-gap:16px}
+.issue-setup.expedition .chapter-art{grid-column:1;grid-row:1/3;align-self:stretch;align-items:end;border-color:#48716a;
+  min-height:clamp(426px,69svh,795px);border-radius:9px;background-color:#06131c;
+  background-image:linear-gradient(0deg,#051019 0%,#04121bee 21%,#071723b5 42%,transparent 69%),var(--scene);
+  background-size:cover,cover;background-position:center,56% 45%}
+.issue-setup.expedition .chapter-copy{max-width:100%;margin:0;padding:clamp(20px,2.5vw,46px);text-shadow:0 2px 7px #000}
+.issue-setup .chapter-label{color:var(--mall-light)}
+.issue-setup .chapter-copy p{max-width:31em;font-size:clamp(15px,1.21vw,22px)}
+.issue-setup.expedition .assembly{margin:0;align-self:end;min-width:0}
+.issue-setup.expedition .section-heading{gap:12px;flex-wrap:wrap}
+.issue-setup.expedition .squad-choice{grid-template-columns:1fr;gap:10px}
+.issue-setup.expedition .squad-member{min-height:0;padding:9px 15px 9px 9px;gap:16px;align-items:center}
+.issue-setup.expedition .squad-member .portrait{width:clamp(64px,min(7.2vw,10.5vh),106px);border-radius:5px;align-self:center;min-height:0}
+.issue-setup .squad-member .member-copy{padding:0;gap:4px;min-width:0}
+.issue-setup .squad-member .member-title{flex-wrap:wrap;gap:4px 12px;padding-right:19px}
+.issue-setup .squad-member .innate-label{width:auto}
+.issue-setup .squad-member[aria-pressed=true]{border-color:#488979}
+.issue-setup .squad-member[aria-pressed=true] .lineup-mark{background:#9de9ce}
+.issue-setup .departure{flex-direction:column;align-items:stretch;gap:11px;padding-top:15px;min-width:0}
+.issue-setup .departure>p{font-size:14px;color:#cad9d9}
+.issue-setup .departure-actions{width:100%;gap:10px}
+.issue-setup .departure-actions button{flex:1}
+@media(min-width:821px) and (max-height:725px){
+ .issue-setup .lobby-main{padding-block:14px}
+ .issue-setup.expedition .squad-member{padding:6px}
+ .issue-setup.expedition .squad-member .portrait{width:65px}
+ .issue-setup .squad-member .member-copy{gap:1px}
+ .issue-setup .squad-choice{gap:6px}
+ .issue-setup .world-setup,.issue-setup .departure{row-gap:8px}
+ .issue-setup .departure{padding-top:10px}
+}
+@media(max-width:760px),(max-width:820px) and (min-height:740px){
+ .issue-setup .lobby-main{width:min(94vw,615px);padding-top:10px}
+ .issue-setup .world-setup{display:flex;flex-direction:column;align-items:stretch;gap:13px}
+ .issue-setup.expedition .chapter-art{min-height:clamp(220px,32vh,350px)}
+ .lobby.expedition.issue-setup .chapter-art .chapter-copy{margin:0;max-width:100%;padding:64px 16px 14px}
+ .issue-setup.expedition .chapter-copy p{max-width:100%;font-size:14px;line-height:1.68}
+ .issue-setup .chapter-label{font-size:12px}
+ .issue-setup.expedition .assembly{align-self:stretch}
+ .issue-setup.expedition .section-heading{gap:7px;margin-bottom:8px}
+ .issue-setup.expedition .squad-member{flex-direction:row;text-align:left;gap:12px;padding:7px;justify-content:flex-start}
+ .issue-setup .squad-member .member-copy{align-items:flex-start;gap:3px;width:auto}
+ .issue-setup .squad-member .member-title{justify-content:flex-start;gap:3px 8px;font-size:16px}
+ .issue-setup.expedition .squad-member .innate-label{width:auto}
+ .issue-setup.expedition .squad-member .portrait{width:59px}
+ .issue-setup.expedition .squad-member .health{display:flex;width:auto;gap:10px}
+ .issue-setup.expedition .squad-member .health .life-meter{display:block;flex:none;width:60px}
+ .issue-setup .departure>p{font-size:12px;text-align:center;text-wrap:balance}
+ .issue-setup .departure-actions button{min-height:44px}
+ .issue-setup.expedition.lobby .departure{gap:6px;padding:8px 0;background:#081117fa}
+}
+@media(max-width:390px){
+ .issue-setup .squad-member .lineup-mark{right:6px;top:6px}
+ .issue-setup.expedition .squad-member .portrait{width:50px}
+ .issue-setup .squad-member .member-title{padding-right:12px}
+}
+@media(max-width:760px) and (max-height:740px){
+ .lobby.expedition.issue-setup .chapter-art .chapter-copy{padding:32px 13px 12px}
+ .lobby.expedition.issue-setup .chapter-art{min-height:180px}
+ .lobby.expedition.issue-setup .chapter-art p{font-size:13px;line-height:1.56}
+ .lobby.expedition.issue-setup .world-setup{gap:8px}
+ .issue-setup.expedition .squad-member .portrait{width:47px}
+ .issue-setup.expedition .squad-choice{gap:6px}
+ .issue-setup.expedition .squad-member{padding-block:5px}
+ .issue-setup.expedition .member-copy{gap:0}
+ .issue-setup.expedition .squad-member .health{font-size:11px}
+ .issue-setup.expedition .assembly .section-heading{margin-bottom:4px}
+}
+@media(min-width:1160px){
+ .issue-setup.expedition .squad-choice:has(.squad-member:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .issue-setup.expedition .squad-choice:has(.squad-member:nth-child(4)) .squad-member{gap:9px;padding:9px}
+ .issue-setup.expedition .squad-choice:has(.squad-member:nth-child(4)) .portrait{width:clamp(44px,4.6vw,68px)}
+}

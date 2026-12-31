@@ -1,0 +1,16 @@
+.speech-sight{margin-top:4px;font-size:13px;line-height:1.6;min-width:0;color:#c3d7dd;overflow-wrap:anywhere}
+.speech-sight summary{display:list-item;width:fit-content;max-width:100%;overflow-wrap:anywhere;color:#9cd7d2;font-size:12px;cursor:pointer;padding:3px 5px 3px 0}
+.speech-sight summary span{margin-left:9px;color:#a0bbc5}
+.speech-sight summary:focus-visible{outline:1px solid #f0c887;outline-offset:2px;border-radius:3px}
+.speech-sight[open] summary{color:#ffdb9a}
+.speech-sight section{margin:2px 0 8px;background:#0b1a23;padding:10px 13px;border-left:2px solid #5b948e;border-radius:1px 6px 6px 1px}
+.speech-sight h5{margin:8px 0 4px;padding:0;color:#a2e3d7;font-size:13px;letter-spacing:.04em;font-weight:600}
+.speech-sight h5:first-child{margin-top:0}
+.speech-sight section ul{margin:0;padding:0;list-style:none;display:block}
+.speech-sight section ul>li{display:block;position:relative;border:0;background:none;padding:1px 0 3px 13px;color:#d4e2ea;margin:0;font-size:13px;line-height:1.65}
+.speech-sight section ul>li:before{position:absolute;left:0;content:"·";color:#6fa8ae;font-weight:700}
+.speech-sight .sight-proof{margin:6px 0}
+.speech-sight .sight-proof small{font-size:12px;color:#b4bfc7}
+.jr-tools .jr-speakers{min-width:96px;max-width:135px;height:34px;border-radius:6px;font-size:13px;padding:4px 6px;background:#0d1c25;color:#b5e7de;border:1px solid #365660;cursor:pointer}
+.jr-tools .jr-speakers:focus-visible{outline:1px solid #f0c887}
+@media(max-width:780px){.jr-tools .jr-speakers{min-width:90px;max-width:109px;height:32px}.jr-tools .jr-speakers+input[type=search]{min-width:106px;flex:1 1 117px}}

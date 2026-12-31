@@ -1,0 +1,6 @@
+﻿/* Minimal reconstructed stylesheet for the optional "长夜有崖" main menu. */
+.cliff-menu{min-height:100vh;padding:32px;background:radial-gradient(circle at 70% 20%,#172b3e,#090d17 70%);color:#e9eef7}
+.cliff-menu .mall-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:48px}
+.cliff-menu nav{display:flex;gap:8px;flex-wrap:wrap}.cliff-menu nav button{background:#111b2b;color:#dbe5f5;border:1px solid #34465f;border-radius:6px;padding:8px 12px}
+.cliff-menu .cliff-title{max-width:780px}.cliff-menu h1{font-size:42px;margin:10px 0}.cliff-menu .cliff-actions{display:flex;gap:10px;margin-top:20px}
+.cliff-menu .primary{background:#e1b46f;color:#1b150d;border:0;border-radius:8px;padding:12px 20px;font-weight:700}.cliff-menu .secondary{background:#142236;color:#e6eefe;border:1px solid #3a506d;border-radius:8px;padding:12px 20px}

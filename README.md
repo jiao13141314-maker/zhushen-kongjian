@@ -1,58 +1,33 @@
-﻿主神空间　·　v0.16.0 便携版（剧本已清空）
-【注意】原 13 本剧本已全部删除，当前 data/worlds/ 为空；下文的剧本介绍与攻略已不适用。
+﻿# 主神空间 v0.16.1 · 网页源码版（开局编队 / AI 接入）
 
-第一次玩
-1　需要 64 位 Windows 10 或 11。先把压缩包完整解压到自己的电脑，请勿直接在压缩包中打开。
-2　双击「01-开始游戏.cmd」。不安装额外 Node，不需要登录。
-3　浏览器先打开「选择版本」页：
-　　· 本地版：本地剧本和规则，不调用线上模型、无需登录；
-　　· Sol 版（接 AI）：在「AI 接入设置」选择服务商，填写 OpenAI 兼容的接口地址、模型和 API Key，会消耗该服务商的额度。
-4　选择后自动进入对应页面；没有自动弹出时访问 http://127.0.0.1:5271/ 选择。
-　 选 Sol 版时会先进入「AI 接入设置」：可选 DeepSeek、OpenAI、OpenRouter、Kimi、硅基流动、阿里百炼、智谱、Ollama 或自定义 OpenAI 兼容接口；可测试连接、读取模型列表。API Key 只保存在本机 APPDATA\MainGodSpaceWebTrial\ai_config.json。
-5　保留启动窗口，用 Edge 或 Chrome 游玩。两个版本的存档彼此独立，请勿转发登录文件或存档。
+这是 v0.16.1 桌面安装包对应的修改源码快照。
 
-建议先这样看
+## 这一版包含
 
+- 任意人数开局（1–32），按所选人数随机生成角色
+- 每名角色可单独重新随机；可改名字、四维（1–5）、性格、说话风格、先天天赋、神赐天赋
+- 10 个内置头像 + 上传头像
+- 每名队员独立 API；旁白 / 环境独立 API；未配置者走本地策略
+- 「测试连接」成功后可保存这组 API 配置；同一角色可保存多组（不同 Key / 模型），下次自动填入
+- 已移除独立「本地版」入口（每个角色仍可选择「本地策略」）
+- 所有旧剧本已清空：`data/worlds/` 为空，把同名格式的剧本 JSON 放进去即可识别
+- 桌面壳 `apps/desktop-shell` 恢复了「游戏设置 → 检查更新」，从 GitHub Releases 的 `latest.json` 检查 / 下载 / 安装更新（签名由 Tauri updater 校验）
 
+## 目录
 
-从「零点退房」进去，带沈九和大孟。翻三页序章，最后一页看任务和同行的人。可以回去换人。点「开始行动」之后，才进入现场。
+- `apps/desktop/`：React 网页前端源码（`src/App.tsx`、`src/updater.ts`、`components/UpdatePanel.tsx` 等）
+- `apps/web/`：本机网页服务 `server.mjs`、版本选择入口 `choose.mjs`、开局编队页 `party_setup.mjs`、`open.mjs`
+- `apps/engine/`、`packages/`、`tools/playthrough/`：Rust 引擎与 `web_session` 入口
+- `apps/desktop-shell/src-tauri/`：v0.16.1 桌面壳源码（Tauri，带 updater 插件与远端 localhost 权限）
+- `data/`：清理后的数据，不含旧剧本 / 赛季内容
+- `docs/`、`scripts/`、`testdata/`：上游资料，部分旧脚本仅对应旧版构建流程
 
-看气泡和字幕。于灯是给三一七房办过入住的值夜员，石满是这趟客车的司机。旅客们的包明明已经上车，柜台下却还有人送出一口蓝箱。
+## 构建提示
 
-不用给每个队员点动作。想帮忙，留意右侧的干预机会。也可以一边都不帮。人物说了什么、真正做了什么、结果怎么样，分别在对话、行动和判定里看。
+1. 前端：在 `apps/desktop` 下执行 `npm ci`，`node node_modules/typescript/bin/tsc --noEmit`，再 `node node_modules/vite/bin/vite.js build --outDir <输出>/dist`
+2. Rust：`cargo build --offline --locked --release --manifest-path tools/playthrough/Cargo.toml --target-dir target --bin web_session`
+3. 便携目录组成：`dist/`、清理后的 `data/`、`server.mjs`、`open.mjs`、`party_setup.mjs`、`choose.mjs`、`web_session.exe`、`runtime/node.exe`、`01-开始游戏.cmd`
+4. 桌面壳：把便携目录放到仓库根目录 `portable/`，在 `apps/desktop-shell` 下运行 `npx tauri build --bundles nsis`；签名私钥不入库，用环境变量 `TAURI_SIGNING_PRIVATE_KEY` 提供
+5. `apps/desktop-shell/tauri.conf.json` 的 updater 公钥和 GitHub Releases 地址已配置；发布前把版本号同步到 `apps/desktop-shell` 的 `tauri.conf.json` / `Cargo.toml` / `package.json`（如有）并更新 `latest.json`
 
-队员说话时，展开字幕下的「当时所见」，可以查当时那间屋里的公开信息和他之前亲自查到的至多三条线索。展开只会暂停文字跟随，点「回到最新」继续跟随。想停住整场，请点顶栏「暂停」。
-
-点「回顾」会暂停。可以看序章、按幕找现场、搜人名物件，或点「对话」按发言人查一句话。点「看现场」回到那句话前后。从本来就暂停的画面进入，退出时仍暂停。想知道后续目标，展开标明含剧透的那一行。
-
-默认慢读。读完可以点下一回合，想慢慢看就暂停。直播画面上的配音开关只读旁白和线索，角色和剧中人的对话只显示文字。背景音乐单独控制。需要中文语音可使用系统已安装的中文语音。
-
-长线「沉城第九站」常常超过五十回合。先看开局谁答应了谁什么。出发后可以通过存档管理保留手动档。建议暂停，等到当前片段落盘，再保存、返回大厅。离开时不要强制结束引擎。
-
-首次接触主神操作可进教学。想看完整剧本，从大厅组队入场。教学和自由演练均不触发免死弹窗，也不会让大孟或其他队员阵亡。正式剧本仍然可能有人受伤或死亡。
-
-
-
-角色与额度
-
-
-
-本地版使用本机剧本、角色性格、行动规则和检定，不请求线上模型。Sol 版通过「AI 接入设置」调用你配置的 OpenAI 兼容 API（DeepSeek、OpenAI 等），每个角色在独立请求中拿到自己的经历和视野。普通队员能主动说话、选择沉默、回私信和选行动。公馆及竞技场从当时可行的策略中独立选择。普通本的剧中人、异常和环境按现场条件演出，证词可能不实。
-
-Sol 版开局、读档继续、请求队员投票等会使用你在「AI 接入设置」里配置的 API 额度。看序章不发起角色请求。两人普通回合通常有两次沟通和两次行动请求，另有可能的私信、纠错。长线和多人开销更大。暂停会等待当前在途请求结束。关闭页面后服务可能短暂收尾。
-
-独立角色连接失败时，常规本保留行动接管，缺席的角色不会由程序代说台词或代发私信。可以留意顶部状态和判定里的接管记录。本机登录资料、测试存档和私信记录都没有打包。使用 Sol 时会向模型提交当前角色的游戏信息，勿在角色资料里填写真实隐私。
-
-
-
-存档位置
-
-
-
-本地  %APPDATA%\MainGodSpaceWebTrial\save061-share
-
-Sol   %APPDATA%\MainGodSpaceWebTrial\save061-share-sol
-
-
-
-如需备份，请在保存并退出游戏、关闭本版服务后，复制相应的完整存档目录。不要只替换其中一两个文件。
+`apps/desktop/src-tauri/` 是上游原始桌面工程源码（其中 `session.rs` 被 `tools/playthrough` 引用）；正式 0.16.1 桌面壳使用 `apps/desktop-shell`。

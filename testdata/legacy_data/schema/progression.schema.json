@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProgressionConfig",
+  "description": "永久成长与多周目配置（规格 4.5 / 11.1–11.6）；所有数值与阈值外置，不由 UI 判定。",
+  "type": "object",
+  "required": ["schema_version", "progression_version", "space_levels", "talents", "memory", "inheritance", "recruitment", "achievements", "world_tiers"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "progression_version": { "type": "string", "minLength": 1 },
+    "space_levels": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["level", "title", "character_slots", "worlds", "unlock", "upgrade_cost", "required_counters"],
+        "properties": {
+          "level": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "title": { "type": "string", "minLength": 1 },
+          "character_slots": { "type": "integer", "minimum": 1 },
+          "worlds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "unlock": { "type": "string", "minLength": 1 },
+          "upgrade_cost": { "type": "integer", "minimum": 0 },
+          "required_counters": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+        },
+        "additionalProperties": false
+      }
+    },
+    "talents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["talent_id", "name", "trigger", "effect", "limit", "min_space_level"],
+        "properties": {
+          "talent_id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "trigger": { "type": "string", "minLength": 1 },
+          "effect": { "type": "object", "minProperties": 1 },
+          "limit": { "type": "string", "minLength": 1 },
+          "min_space_level": { "type": "integer", "minimum": 1, "maximum": 5 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "talent_slots_by_level": { "type": "object" },
+    "memory": {
+      "type": "object",
+      "required": ["max_bodies_per_run", "frozen_fields"],
+      "properties": {
+        "max_bodies_per_run": { "type": "integer", "minimum": 1 },
+        "frozen_fields": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "inheritance": {
+      "type": "object",
+      "required": ["copies_per_inheritance", "attribute_cap", "skill_cap", "cost", "max_per_character", "require_memory_body"],
+      "properties": {
+        "copies_per_inheritance": { "const": 1 },
+        "attribute_cap": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "skill_cap": { "type": "integer", "minimum": 0 },
+        "cost": { "type": "integer", "minimum": 0 },
+        "max_per_character": { "type": "integer", "minimum": 1 },
+        "require_memory_body": { "const": true }
+      },
+      "additionalProperties": false
+    },
+    "recruitment": {
+      "type": "object",
+      "required": ["cost", "candidates_per_recruit", "max_refreshes_per_run", "tendencies", "attribute_ranges", "required_boundary_severity"],
+      "properties": {
+        "cost": { "type": "integer", "minimum": 0 },
+        "candidates_per_recruit": { "type": "integer", "minimum": 1 },
+        "max_refreshes_per_run": { "type": "integer", "minimum": 0 },
+        "tendencies": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "attribute_ranges": { "type": "object" },
+        "required_boundary_severity": { "const": "absolute" }
+      },
+      "additionalProperties": false
+    },
+    "achievements": { "type": "object", "minProperties": 1 },
+    "world_tiers": {
+      "type": "object",
+      "required": ["reward_tier_up_threshold", "max_tier"],
+      "properties": {
+        "reward_tier_up_threshold": { "type": "integer", "minimum": 1 },
+        "max_tier": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,143 @@
+/* Dialog surfaces are isolated from the live viewport. */
+.game-dialog {border:1px solid #415765;border-radius:14px;background:#101e29;color:#e4edf0;padding:0;
+  margin:auto;max-height:min(90vh,940px);width:min(93vw,510px);max-width:96vw;box-shadow:0 26px 130px #0009}
+.game-dialog::backdrop,.drawer-mask,.confirm-mask{background:#02080dd1;backdrop-filter:blur(6px)}
+.game-dialog .dialog-body{display:flex;flex-direction:column;padding:23px 26px;gap:16px;max-height:min(89vh,935px);overflow:auto}
+.dialog-heading,.slot-row,.setting,.price-preview>div,.takeaways p,.emergency,.growth-info,.shop-footer,.buyer-list,.category-list,.page-tabs,.buyer-list>button{display:flex;align-items:center;gap:12px}
+.dialog-heading,.setting,.price-preview>div,.shop-footer{justify-content:space-between}
+.dialog-heading{flex:none;padding-bottom:15px;border-bottom:1px solid var(--border);color:#f6e7c9}
+.dialog-heading h2{font-size:21px;letter-spacing:.04em}
+.dialog-body .round-button{min-height:32px;padding:6px;color:#b7c8cf;background:#1b303d}
+.game-dialog p{font-size:14px;line-height:1.8}
+.game-dialog .dialog-lead{font-size:16px;color:#eef5ed}
+.game-dialog .modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;margin:4px 0 0}
+.game-dialog .modal-actions>.link{margin-right:auto}
+.dialog-body>.form{margin-top:0;gap:15px}
+.game-dialog .form label{gap:6px;font-size:14px}
+.game-dialog .form .muted{color:#b4c8ce}
+.price-preview,.takeaways{border-radius:9px;padding:14px 18px;background:#0a161f;border:1px solid #243b47;font-size:14px;line-height:2}
+.price-preview b,.takeaways svg{color:var(--accent)}
+.takeaways{display:grid;gap:10px;text-align:left}
+.success-emblem{flex:none;align-self:center;color:#f1cd88;border:1px solid #675332;background:#392e1e;border-radius:50%;width:66px;height:66px;display:grid;place-items:center}
+.completion .dialog-body>h3,.completion .dialog-body>p{text-align:center}
+.completion .dialog-body>h3{font-size:20px}
+.death-dialog{border-color:#975848}.death-dialog .dialog-heading{color:#ffbb9c}
+.emergency{background:#362525;padding:13px;border:1px solid #593739;border-radius:9px}
+.emergency h3{font-size:18px;color:#ffc3ad;margin-bottom:3px}
+.emergency p{color:#e6c7bc;font-size:13px}
+.emergency .portrait{--face:62px}
+.save-panel.game-dialog{width:min(560px,94vw)}
+.slot-row{padding:13px 16px;border:1px solid #2b444f;background:#122630;border-radius:8px;gap:8px}
+.slot-row>div{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+.slot-row small{display:block;color:#adc1c9;font-size:13px;margin-top:2px}
+.slot-row b{font-size:15px}.slot-row button.secondary{padding:7px 11px}
+.auto-slot b{color:#f1d39f}.auto-slot{border-color:#62573d;background:#252825}
+.setting select{width:auto}.setting>span{color:var(--muted)}
+.settings-panel .advanced .danger-btn{margin-top:10px}
+.game-dialog.wide-dialog{width:min(900px,94vw);max-height:92vh;overflow:hidden}
+.wide-dialog .dialog-body{padding:0;gap:0;max-height:91vh;overflow:hidden}
+.wide-dialog .dialog-heading{padding:18px 24px 12px;border:0}
+.page-tabs,.growth-info{padding:0 24px;flex:none;flex-wrap:wrap}
+.growth-info{font-size:13px;color:#b0c4cd}
+.page-tabs{border-bottom:1px solid #334852;gap:8px}
+.game-dialog .drawer-body,.guide-body{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px}
+.shop-footer{border-top:1px solid #2b414e;background:#142630;padding:15px 24px;flex:none}
+.shop-footer span,.shop-footer small{font-size:13px;color:var(--muted)}
+.game-dialog.handbook{width:min(680px,94vw)}
+.guide-body h3{font-size:23px;color:var(--accent);margin-bottom:8px}
+.guide-body ol{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:16px}
+.guide-body li{display:flex;align-items:flex-start;gap:14px}
+.guide-body li>span{color:#8ad7c6;font:17px/1.5 Georgia,serif}
+.guide-body li p{color:#afc4cd;margin-top:3px}
+.growth-section{padding:19px 0;border-bottom-color:#2d424e}
+.growth-section:first-child{padding-top:0}
+.growth-section:last-child{border:0;padding-bottom:0}
+.game-dialog .growth-section h3,.market h3{font-size:17px;margin:0 0 11px;color:#f2e2c5}
+.growth-section .subhead{font-size:14px;margin:16px 0 9px}
+.growth-section .small,.market .muted{font-size:13px}
+.growth-card{padding:13px;border-radius:7px}
+.growth-card .kv span{flex:auto}
+.growth-card .kv b{flex:none}
+.growth-card button.primary{margin-top:12px}
+.category-list,.buyer-list{flex-wrap:wrap;gap:8px}
+.buyer-list{margin-bottom:12px}
+.buyer-list button{border:1px solid #344d5c;background:#12232d;border-radius:8px;gap:10px;padding:7px 16px 7px 8px;text-align:left}
+.buyer-list button[aria-pressed=true]{background:#1a353b;border-color:#74cbb8}
+.buyer-list small{display:block;color:#f4ce91;margin-top:3px}
+.buyer-list .portrait{--face:44px}
+.category-list{margin:18px 0 12px}
+.category-list button{padding:6px 14px;border-radius:5px;color:var(--muted);font-size:13px}
+.category-list button[aria-pressed=true]{background:#304843;border-color:#579589;color:#a8e6d3}
+.market .shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 0;padding:2px}
+.market .shop-item{border:1px solid #344b58;border-radius:8px;display:flex;flex-direction:column;gap:8px;background:#142732;padding:15px}
+.market .shop-item-head{color:#a0b8c7;font-size:13px;margin:0}
+.market .shop-item-head em{font-size:16px;color:#efca83}
+.market .shop-item b{font-size:17px;color:#eef3f2}
+.market .shop-item p{color:#b8cbd5;font-size:13px;margin-bottom:4px}
+.market .shop-item button{margin-top:auto;min-height:34px;padding:6px 9px}
+.market .shop-item.talent{background:#242337;border-color:#514467}
+.market .shop-item.bloodline{background:#302229;border-color:#60404d}
+.growth-section .lineup-choice{cursor:pointer;padding:8px 11px}
+.chapter-prep{display:flex;align-items:start;flex-wrap:wrap;gap:10px 18px}
+.chapter-prep label{display:grid;flex:1 1 185px;color:var(--muted);font-size:13px;gap:6px}
+.chapter-prep select{width:100%;font-size:15px}
+.pace-warning{color:var(--warn)}
+.next-scene{background-image:linear-gradient(90deg,#061019ed,#0610197a 48%,#060e1909 81%),var(--scene);background-position:center 42%;background-size:cover;isolation:isolate;border-radius:9px;margin:18px 0;min-height:162px;display:flex;flex-direction:column;justify-content:center;padding:19px 24px}
+.game-dialog .next-scene h3{font:700 25px/1.35 var(--serif);letter-spacing:.09em}
+.next-scene p{max-width:min(54%,26em);text-shadow:0 1px 5px #000;color:#e2ecec;line-height:1.72;font-size:14px}
+button.launch-team{margin-top:16px;padding-inline:21px;min-height:43px}
+@media(max-width:620px){
+  .next-scene{min-height:185px;background-position:75% center;background-image:linear-gradient(0deg,#061019f5,#08111ac7 46%,transparent),var(--scene);justify-content:end;padding:46px 14px 12px}
+  .next-scene p{max-width:100%;font-size:13px}.game-dialog .next-scene h3{font-size:20px;margin-bottom:6px}
+  button.launch-team{width:100%}
+}
+.review-row-head,.drawer-tabs,.update-actions{flex-wrap:wrap}
+.review-panel .dialog-body{height:min(820px,89vh)}
+.review-panel .page-tabs{margin-top:6px}.review-panel .page-tabs>span{margin-left:auto}
+.review-panel .review-row{padding:12px 4px;font-size:14px;line-height:1.7}
+.review-panel .review-row-head b{color:var(--accent)}
+.review-panel .source-tag{font-size:12px}
+.review-panel .review-row-body{color:#c9dde4}
+.review-panel .shop-footer .link{margin-right:auto}
+@media(max-width:450px){
+  .review-panel .shop-footer{padding:10px;gap:5px;flex-wrap:wrap}
+  .review-panel .shop-footer button,.review-panel .review-row-head>*{font-size:12px;padding-inline:6px}
+  .review-panel .review-row-head{gap:5px}.review-panel .page-tabs>span{display:none}
+}
+.review-row{font-size:14px}.review-row-body{color:#bdd0d9}
+.drawer-head{align-items:center}
+.drawer .drawer-head h2{font-size:19px}
+.drawer .drawer-head .small{font-size:13px;max-width:90%}
+.drawer-tabs .tab,.drawer .link{font-size:14px}
+@media(max-width:760px){
+ .game-dialog .dialog-body{padding:17px;gap:11px}
+ .game-dialog.wide-dialog .dialog-body{padding:0;gap:0}
+ .game-dialog .dialog-heading{padding-bottom:11px}
+ .wide-dialog .dialog-heading{padding:14px 16px 8px}
+ .game-dialog .drawer-body,.guide-body{padding:14px 16px 18px}
+ .page-tabs,.growth-info{padding:0 13px;gap:6px}
+ .growth-info{font-size:12px}
+ .game-dialog .page-tabs button{padding:7px 5px;font-size:13px}
+ .shop-footer{padding:12px 16px;flex-wrap:wrap}
+ .market .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .market .shop-item{padding:11px}
+ .buyer-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .buyer-list button{padding:6px;gap:7px}
+ .buyer-list .portrait{--face:35px}.buyer-list button b{font-size:14px}
+ .growth-section .inline-form{flex-wrap:wrap;gap:10px}
+ .growth-section .inline-form label{min-width:135px}
+ .slot-row{padding:10px;flex-wrap:wrap}.slot-row>div{flex:1 1 115px}
+}
+@media(max-width:455px){
+ .market .shop-grid{grid-template-columns:1fr}
+ .game-dialog .modal-actions{gap:7px}.game-dialog .modal-actions button{padding:7px 9px;font-size:13px}
+ .buyer-list button{flex-direction:column;text-align:center;gap:3px}
+ .buyer-list .portrait{--face:30px}
+ .buyer-list small{font-size:12px}.category-list button{padding:5px 7px}
+ .game-dialog .page-tabs button{font-size:12px;min-height:34px;padding:7px 4px}
+ .page-tabs{gap:4px}
+ .game-dialog.growth-drawer .page-tabs,.game-dialog.handbook .page-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 8px;gap:0}
+ .game-dialog.growth-drawer .page-tabs button,.game-dialog.handbook .page-tabs button{padding-inline:2px;white-space:normal}
+ .game-dialog.growth-drawer .growth-info{gap:3px 9px;font-size:11px}
+ .completion .dialog-body{gap:11px}.success-emblem{width:48px;height:48px}
+}

@@ -1,0 +1,26 @@
+.guide-overlay,.guide-dimmer{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.guide-overlay{z-index:1200}
+.guide-ring{position:absolute;border-radius:11px;border:2px solid #ffdc8d;box-shadow:0 0 0 150vmax rgba(2,9,16,.48),0 0 26px 5px #ebad42a6,inset 0 0 9px #ffe5a840}
+.header-step .guide-ring{box-shadow:0 0 19px #ffd8799c}
+.guide-ring:after{content:"";position:absolute;inset:-4px;border:2px solid #ffdd96;border-radius:13px;animation:guide-ripple 1.7s ease-out infinite}
+.guide-overlay .guide-note{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:8px;background:linear-gradient(#ffecb6,#ffc86d);color:#30200d;border:1px solid #fff3c5;border-radius:8px;
+  font-weight:800;font-size:16px;white-space:nowrap;padding:10px 14px;box-shadow:0 4px 22px #000a,0 0 16px #f5b34d55;cursor:pointer;isolation:isolate;line-height:1.3}
+.guide-note:hover{filter:brightness(1.09)}
+.guide-note:before{content:"";position:absolute;z-index:-1;width:13px;height:13px;transform:rotate(45deg);background:#ffda8f}
+.guide-note.from-left{transform:translate(-100%,-50%)}.from-left.guide-note:before{right:-6px}
+.guide-note.from-right{transform:translateY(-50%)}.from-right.guide-note:before{left:-6px}
+.guide-note.from-top{transform:translate(-50%,-100%)}.from-top.guide-note:before{left:calc(50% - 7px);bottom:-6px;background:#ffca72}
+.guide-note.from-bottom{transform:translateX(-50%)}.from-bottom.guide-note:before{left:calc(50% - 7px);top:-6px;background:#ffeab0}
+.guide-note svg{animation:guide-tap 1.5s ease-in-out infinite;transform-origin:60% 75%}
+.practice .coach:not(.rehearsal){position:relative;border-color:#8a7851;background:linear-gradient(106deg,#263838,#102636 75%)}
+.practice .lesson-meter{position:absolute;bottom:-1px;left:12px;right:12px;height:3px;display:flex;gap:6px}
+.practice .lesson-meter i{flex:1;background:#38515a}
+.practice .lesson-meter i.done{background:#ffe098;box-shadow:0 0 9px #fdc36b50}
+.practice .coach button.primary{scroll-margin:12px}
+.practice .coach-text h2{color:#ffdc92}
+.practice .guide-target.shop-item button.primary,.practice .guide-confirm{outline:2px solid #ffda8a;outline-offset:3px;animation:guide-confirm 1.6s ease-in-out infinite}
+@keyframes guide-ripple{from{opacity:.92}to{inset:-13px;opacity:0}}
+@keyframes guide-tap{0%,60%,100%{transform:rotate(-14deg)}35%{transform:translateY(-3px) rotate(-5deg)}45%{transform:scale(.85)}}
+@keyframes guide-confirm{50%{box-shadow:0 0 19px #ffcb7277}}
+@media(prefers-reduced-motion:reduce){.guide-ring:after,.guide-note svg,.practice .guide-target.shop-item button.primary,.practice .guide-confirm{animation:none}}
+@media(max-width:610px){.guide-overlay .guide-note{font-size:14px;padding:7px 11px}.guide-overlay .guide-note svg{width:20px;height:22px}}

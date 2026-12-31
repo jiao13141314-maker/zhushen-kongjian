@@ -1,0 +1,22 @@
+.stream-panel .feed-caption{flex-wrap:wrap;gap:4px 10px;padding:5px clamp(8px,1.25vw,20px) 4px}
+.feed-filters{display:flex;align-items:center;gap:2px}
+.feed-filters button{border:1px solid transparent;color:#9eb7c5;background:none;padding:4px 11px;min-height:28px;font-size:13px;line-height:1.3;border-radius:5px;min-width:auto}
+.feed-filters button:hover{color:#e6f9f5;background:#17343e}
+.feed-filters button[aria-pressed=true]{color:#a4eddb;background:#16383e;border-color:#346560}
+.feed-caption .follow-toggle{min-width:auto;font-size:13px;padding:4px 2px;min-height:26px}
+.story-feed .feed-words{min-width:0;flex:1}
+.story-feed .feed-address{margin-left:.8em;color:#99b1bc;font-size:12px;font-weight:normal}
+.story-feed [data-kind="线索"] b,.story-feed [data-kind="线索"] .story-icon{color:#f3c882}
+.story-feed [data-kind="行动"] b,.story-feed [data-kind="行动"] .story-icon{color:#badbff}
+.story-feed [data-kind="行动"] .feed-address{color:#a3c8ef}
+.story-feed [data-kind="私聊"] b,.story-feed [data-kind="私聊"] p{color:#9fb2c2}
+.story-feed .feed-words p{margin:0;white-space:pre-wrap}
+.feed-words .feed-question{font-size:13px;color:#aac4cf;margin:3px 0 4px;line-height:1.6;border-left:2px solid #507786;padding-left:8px}
+.feed-question summary{cursor:pointer;color:#9ac6cb;font-size:12px}
+@media(max-width:560px){.feed-filters button{font-size:12px;padding:4px 8px}.feed-caption .follow-toggle{font-size:12px}.stream-panel .feed-caption{padding-inline:9px}}
+.scene-playback{display:flex;align-items:flex-end;flex-direction:column;gap:9px;flex:none}
+.text-playback{display:flex;align-items:center;gap:4px;background:#081720dc;border:1px solid #2e4554;border-radius:6px;padding:2px 4px;white-space:nowrap}
+.text-playback button.lc-trigger,.text-playback .text-replay{background:none;border:0;display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:5px 8px;color:#dfedef;font-size:13px}
+.text-playback .lc-trigger[data-status="朗读中"]{color:#94e0d1}
+.text-playback .text-replay:hover,.text-playback .lc-trigger:hover{background:#1f3d47}
+@media(max-width:780px){.scene-playback{flex-direction:row;align-items:center;flex-wrap:wrap;flex:auto;max-width:100%}}

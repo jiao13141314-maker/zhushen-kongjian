@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SaveManifest",
+  "description": "双槽存档清单：指向当前有效槽，记录各槽 save_seq 与校验和（规格 12.1 v1.4）。",
+  "type": "object",
+  "required": ["schema_version", "save_seq", "active_slot", "slots", "data_version_lock"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "save_seq": { "type": "integer", "minimum": 1 },
+    "active_slot": { "enum": ["slot_A", "slot_B"] },
+    "slots": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["save_seq", "sha256", "phase"],
+        "properties": {
+          "save_seq": { "type": "integer", "minimum": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "phase": { "enum": ["broadcast", "communication", "private_reply", "action", "resolve", "awaiting_intervention", "round_end", "world_end"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "data_version_lock": {
+      "type": "object",
+      "required": ["world_data_version", "rules_version", "constants_version", "data_hashes", "snapshot_hash"],
+      "properties": {
+        "world_data_version": { "type": "string" },
+        "rules_version": { "type": "string" },
+        "constants_version": { "type": "string" },
+        "data_hashes": { "type": "object" },
+        "snapshot_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "additionalProperties": false
+}

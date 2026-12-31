@@ -1,0 +1,217 @@
+/* One camera, one compact rail. Keep transport and rescue choices in view. */
+.app.hunt-edition.playing{--gutter:clamp(6px,.8vw,17px);background:#061019}
+.hunt-edition.playing .masthead.session-head{min-height:52px;gap:15px;flex-wrap:nowrap;padding:5px var(--gutter)}
+.hunt-edition .session-head .head-tools{gap:7px;width:auto;flex-wrap:nowrap}
+.hunt-edition .session-head .identity strong{font-size:19px}
+.hunt-edition .session-head .identity svg{width:32px;height:32px}
+.hunt-edition .session-head .run-controls+.head-tools{border:0;padding:0}
+.hunt-edition .session-head .run-controls button{min-height:36px;font-size:14px;padding:6px 16px}
+.hunt-edition .session-head .head-tools:not(.run-controls)>button{padding-inline:6px;font-size:13px}
+.hunt-edition.playing>.session-status{position:fixed;inset:57px auto auto 50%;transform:translateX(-50%);z-index:10;
+  max-width:92vw;width:max-content;background:#101c2af7;border:1px solid #416071;color:#dcebee;border-radius:7px;box-shadow:0 4px 18px #0007}
+.hunt-edition.playing>.session-status.error{color:#ffc7af;border-color:#aa7362}
+.hunt-edition .hunt-reconnect{margin-left:auto;font-size:14px;min-height:35px;white-space:nowrap;padding:6px 11px}
+.hunt-edition .hunt-disconnected{margin:4px auto;color:#fce4ba;font-size:14px;text-align:center;line-height:1.5}
+.hunt-board{
+  flex:1;display:grid;min-height:0;min-width:0;padding:var(--gutter);
+  grid-template-columns:minmax(0,1fr) clamp(237px,19.7vw,330px);
+  grid-template-rows:minmax(0,1fr);gap:var(--gutter)
+}
+.hunt-board>.stream-panel{border-radius:7px;min-height:0;overflow:hidden;background:#0a141d}
+.hunt-board .stream-panel:has(>.pixel-live,>.pl-wide[open])>.text-live{display:none}
+.hunt-board .stream-panel>.pixel-live{
+  --caption-height:99px;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex:1 1 auto;width:100%;min-height:0;max-height:none;background:#050d14
+}
+.hunt-board .stream-panel>.pixel-live:not([data-split]) .pl-screen{
+  flex:none;min-height:0;width:min(100%,calc((100cqh - var(--caption-height)) * 16 / 9));
+  height:auto;aspect-ratio:16 / 9;margin-block:auto
+}
+.hunt-board .stream-panel>.pixel-live>.pl-bar{
+  flex:none;display:flex;flex-wrap:wrap;align-content:space-evenly;gap:3px;
+  min-width:0;width:100%;height:var(--caption-height);padding:4px 12px;overflow:auto
+}
+.hunt-board .stream-panel>.pixel-live .pl-bar :is(.lc-line,.pl-caption){
+  position:static;width:100%;height:auto;clip-path:none;overflow:auto;flex:1 1 100%;text-align:center;
+  max-height:3.25em;font-size:clamp(15px,1.6cqw,19px);color:#e4eef1;line-height:1.52;white-space:normal;text-overflow:clip
+}
+.hunt-board .pixel-live>.pl-bar>.pl-tools{margin-inline:auto;max-width:100%;gap:6px;justify-content:center}
+.hunt-board .pixel-live>.pl-bar .pl-tools button{min-height:28px;font-size:13px}
+.hunt-board .pixel-live>.pl-bar>.pl-reminder{max-height:2em;overflow:auto}
+.hunt-board .stream-panel .stream-tabs button{padding-block:7px;min-height:36px;font-size:13px}
+.hunt-board .pixel-live[data-split] .pl-grid{max-height:none}
+.hunt-dock{
+  --pad:clamp(12px,1.15vw,20px);border-radius:7px;min-width:0;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;border:1px solid #263e49;
+  background:linear-gradient(153deg,#142a35,#0d1923 47%,#0d1b24)
+}
+.hunt-dock button:not(.primary){display:flex;text-align:left;align-items:center;gap:8px;min-height:34px;color:#d3e1e7;font-size:14px}
+.hunt-dock button:not(.primary):enabled:hover{background:#21404b;color:#fff7dc}
+.hunt-summary{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column}
+.hunt-dock .hunt-summary button.hunt-mission{display:block;flex:none;width:100%;padding:var(--pad);border-bottom:1px solid #2b404a}
+.hunt-mission>span,.hunt-crew>button{width:100%;display:flex;gap:7px;align-items:center}
+.hunt-mission>span,.hunt-dock .hunt-crew>button{font-weight:650;letter-spacing:.04em}
+.hunt-mission>span{color:#ffdc9d}
+.hunt-mission svg:last-child,.hunt-crew>button svg:last-child{margin-left:auto}
+.hunt-mission strong{display:block;margin-top:10px;font-size:clamp(15px,1.15vw,19px);line-height:1.72;text-wrap:pretty;font-weight:500}
+.hunt-crew{padding:calc(var(--pad) * .75) var(--pad)}
+.hunt-dock .hunt-crew>button{color:#a4f2e0}
+.hunt-dock .hunt-crew>button:disabled,.hunt-dock .hunt-members button:disabled{opacity:1}
+.hunt-crew>button small{margin-left:auto;color:#bed1db;font-size:12px;font-weight:500;white-space:nowrap}
+.hunt-dock .hunt-links button:disabled{color:#adbfca;opacity:1}
+.hunt-dock button:not(.primary):focus-visible{outline-offset:-2px}
+.hunt-members{margin-top:6px;display:grid;gap:6px}
+.hunt-members button{width:100%;padding:8px 7px;border-radius:5px;background:#172f3c;border:1px solid #30505d}
+.hunt-members button:disabled{background:#132834;border-color:#253f4d}
+.hunt-dock .hunt-members button:enabled:hover{border-color:#7cb6b4}
+.hunt-members .portrait{width:42px;height:45px}
+.hunt-members button>span:last-child{flex:1;min-width:0}
+.hunt-members b{color:#f3f8f8;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
+.hunt-members .health{gap:8px;font-size:13px;font-weight:550;margin-top:4px;color:#94f1d0}
+.hunt-members .health.critical{color:#ffb59f}
+.hunt-members .life-meter{height:6px;background:#07151c}
+@media(min-width:1050px) and (min-height:650px){
+ .hunt-dock .hunt-crew>button,.hunt-mission>span,.hunt-members b{font-size:16px}
+}
+.hunt-links,.hunt-funds,.hunt-device>b,.hunt-device>span,.hunt-controls>.primary{display:flex;align-items:center;justify-content:space-between}
+.hunt-links{margin-inline:var(--pad);padding-block:8px;border-top:1px solid #2c414b}
+.hunt-dock .hunt-links button{flex:1;justify-content:center}
+.hunt-controls{padding:var(--pad);background:#0b1820;border-top:1px solid #2b444e}
+.hunt-device,.hunt-result{border:1px solid #416456;border-radius:5px;background:#142d30;padding:10px;margin-bottom:12px}
+.hunt-device>b{color:#b1efdb;font-size:14px;gap:8px;line-height:1.6}
+.hunt-device>b span{font-size:13px;color:#f3cd91;white-space:nowrap;font-weight:400}
+.hunt-device>span{font-size:13px;line-height:1.6;margin-top:6px;gap:6px}
+.hunt-device p{font-size:14px;line-height:1.65;color:#d8ebe6;margin:7px 0 0}
+.hunt-device:has(p)>.hunt-change{display:none}
+.hunt-result{max-height:6em;overflow:auto;font-size:13px}
+.hunt-funds{gap:12px;font-size:13px;color:#bfd0d9;margin-bottom:12px}
+.hunt-funds b{font-size:20px;font-weight:550;color:var(--gold);margin-left:5px}
+.hunt-controls button.primary{width:100%;min-height:47px;font-size:16px;padding:8px;justify-content:center;gap:8px}
+.hunt-controls small{font-size:12px;font-weight:500;border-left:1px solid #6a471663;padding-left:8px}
+.hunt-edition .hunt-details{width:min(95vw,560px)}
+.hunt-details .team-pane{overflow:visible}
+.hunt-edition .hunt-intervention{width:min(94vw,500px)}
+.hunt-intervention .power-menu>.panel-head{justify-content:flex-end;margin-bottom:4px}
+.hunt-intervention .power-menu>.panel-head h2{display:none}
+.hunt-intervention .hunt-funds{margin:0}
+.hunt-intervention .hunt-feedback{color:#ffcca9;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:1120px){
+ .hunt-edition .session-head .session-caption{display:none}
+ .hunt-board .stream-panel>.pixel-live{--caption-height:100px}
+ .hunt-board .pixel-live>.pl-bar>.pl-tools{gap:2px}
+}
+@media(max-width:960px){
+ .hunt-edition .session-head .head-tools:not(.run-controls)>button:first-child:not(.session-menu){display:none}
+.hunt-edition.playing .masthead.session-head{min-height:48px;gap:9px}
+ .hunt-edition .session-head .head-tools button{white-space:nowrap}
+ .hunt-edition .session-head .run-controls button{min-height:34px;padding:5px 9px}
+}
+@media(max-width:940px) and (orientation:portrait),(max-width:600px) and (min-height:515px){
+ .hunt-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
+ .hunt-board .stream-panel>.pixel-live{--caption-height:126px}
+ .hunt-board .stream-panel>.pixel-live>.pl-bar{padding:4px 6px}
+ .hunt-board .stream-panel>.pixel-live .pl-bar :is(.lc-line,.pl-caption){font-size:14px;max-height:4.65em}
+ .hunt-board:has(.stream-panel>.pixel-live:not([data-split])){
+   grid-template-rows:minmax(0,min(calc(56.25vw + 158px),100% - 110px)) minmax(0,1fr);
+ }
+ .hunt-board:has(.stream-panel>.pixel-live:not([data-split])) .hunt-dock{
+   display:flex;container-type:size;
+ }
+ @container (min-height:175px){
+   .hunt-dock .hunt-summary{display:flex;flex:1 1 auto;min-height:0}
+   .hunt-dock .hunt-summary button.hunt-mission{display:flex;align-items:center;gap:12px;padding:9px 12px}
+   .hunt-dock .hunt-crew>button{justify-content:flex-start}
+   .hunt-dock .hunt-controls .hunt-device{padding:0}
+   .hunt-dock .hunt-controls button.primary small{white-space:nowrap}
+   .hunt-dock .hunt-summary .hunt-mission>span{width:auto;flex:none;white-space:nowrap}
+   .hunt-dock .hunt-summary .hunt-mission>strong{display:block;line-height:1.6;font-size:14px;margin:0}
+   .hunt-dock .hunt-links{display:flex;padding:0;margin:0}
+   .hunt-dock .hunt-controls{padding:7px 12px;border-left:none;gap:7px;flex-direction:row;align-items:center}
+   .hunt-dock .hunt-controls .hunt-device{flex:1}
+   .hunt-dock .hunt-controls button.primary{width:auto;min-width:42%;padding-inline:10px}
+   .hunt-dock .hunt-controls .hunt-funds{display:flex;margin:0;gap:5px;font-size:12px}
+   .hunt-dock .hunt-controls .hunt-funds b{font-size:15px}
+   .hunt-dock .hunt-controls:has(.hunt-device) .hunt-funds{display:none}
+ }
+ @container (min-height:240px){
+   .hunt-dock .hunt-crew{padding:4px 12px}
+   .hunt-dock .hunt-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+   .hunt-dock .hunt-members button{gap:5px;min-width:0;padding:4px}
+   .hunt-dock .hunt-members .portrait{width:33px;height:37px}
+   .hunt-dock .hunt-members .health{gap:3px;line-height:1.2;flex-wrap:wrap}
+   .hunt-dock .hunt-members .health .life-meter{min-width:25px}
+ }
+ @container (min-height:315px){
+   .hunt-dock .hunt-summary button.hunt-mission{padding:13px}
+   .hunt-dock .hunt-members button{padding:8px 5px}
+   .hunt-dock .hunt-controls{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;padding:9px 12px}
+   .hunt-dock .hunt-controls .hunt-device{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+   .hunt-dock .hunt-controls .hunt-device b{gap:9px}
+   .hunt-dock .hunt-controls:has(.hunt-device) .hunt-funds{display:flex;gap:12px}
+ }
+ @container (max-height:174px){
+   .hunt-dock .hunt-controls{margin-top:auto;flex-direction:row;align-items:center}
+   .hunt-dock .hunt-controls .hunt-device{flex:1}
+   .hunt-dock .hunt-summary{display:flex;flex-direction:row;align-items:center;min-height:32px}
+   .hunt-dock .hunt-summary>*{flex:1;max-width:50%}
+   .hunt-dock .hunt-links{display:none}
+   .hunt-dock .hunt-controls button.primary{width:auto;min-width:45%}
+ }
+ .hunt-board .stream-panel .stream-tabs{padding-inline:5px;justify-content:space-between}
+ .hunt-board .stream-panel .stream-tabs button{font-size:12px;padding:5px 2px;min-height:32px;white-space:nowrap}
+ .hunt-dock{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:stretch}
+ .hunt-summary,.hunt-links{display:contents}
+ .hunt-dock .hunt-summary button.hunt-mission,.hunt-dock .hunt-crew,.hunt-dock .hunt-links button{grid-column:1;padding:0 10px;min-height:34px;border:0}
+ .hunt-dock .hunt-mission,.hunt-dock .hunt-crew{grid-row:1}
+ .hunt-dock .hunt-crew,.hunt-dock .hunt-links button:nth-child(2){grid-column:2}
+ .hunt-dock .hunt-links button{grid-row:2}
+ .hunt-dock .hunt-mission,.hunt-dock .hunt-crew button,.hunt-dock .hunt-links button,.hunt-dock .hunt-mission>span{font-size:13px;gap:5px}
+ .hunt-mission svg:last-child,.hunt-crew>button svg:last-child,.hunt-members,.hunt-mission strong,.hunt-dock .hunt-funds,.hunt-result{display:none}
+ .hunt-controls{grid-area:1/3/3/4;padding:7px 6px;display:flex;flex-direction:column;justify-content:center;gap:5px;border-top:none;border-left:1px solid #2b444e}
+ .hunt-controls button.primary{min-height:39px;font-size:14px}
+ .hunt-device{padding:0 3px;margin:0;border:0;background:none}
+ .hunt-device p{display:none}
+ .hunt-dock .hunt-device>.hunt-change{display:flex}
+ .hunt-dock .hunt-device>.hunt-change svg{flex:none}
+ .hunt-dock .hunt-summary .hunt-mission>span{align-items:center}
+ .hunt-dock .hunt-crew>button{justify-content:center}
+ .hunt-crew>button small{display:none}
+ .hunt-dock .hunt-members .health{font-size:12px}
+ .hunt-dock .hunt-summary button.hunt-mission{align-items:center}
+ .hunt-device>b,.hunt-device>b span,.hunt-device>span{margin:0;font-size:12px;line-height:1.45}
+ .hunt-edition .session-head .run-controls select{display:none}
+ .hunt-edition .session-head .identity strong{font-size:16px}
+ .hunt-edition .session-head .identity svg{display:none}
+}
+@media(max-width:420px){
+ .hunt-edition .session-head .head-tools:not(.run-controls)>button:not(.session-menu){display:none}
+ .hunt-edition .session-head .head-tools:not(.run-controls)>button{font-size:12px;padding:3px}
+ .hunt-dock .hunt-summary button.hunt-mission,.hunt-dock .hunt-crew,.hunt-dock .hunt-links button{padding:0 7px}
+ .hunt-controls button.primary{font-size:13px;gap:5px}
+}
+@media(max-width:350px){
+ .hunt-dock .hunt-controls button.primary{padding-inline:6px;font-size:13px;gap:5px}
+ .hunt-dock .hunt-controls .hunt-device>.hunt-change{font-size:11px;gap:2px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .app.hunt-edition.playing{--gutter:4px}
+ .hunt-edition.playing .masthead.session-head{min-height:42px;padding-block:2px}
+ .hunt-dock .hunt-summary button.hunt-mission{padding:5px 10px}
+ .hunt-dock .hunt-device>p{display:none}
+ .hunt-dock .hunt-device>.hunt-change{display:flex}
+ .hunt-dock .hunt-summary .hunt-mission>strong,.hunt-members{display:none}
+ .hunt-crew{padding:0 10px}
+ .hunt-board{grid-template-columns:minmax(0,1fr) min(200px,31vw);grid-template-rows:minmax(0,1fr)}
+ .hunt-board .stream-panel .stream-tabs button{font-size:12px;padding:4px 1px;min-height:30px}
+ .hunt-dock .hunt-controls button.primary{min-height:34px;font-size:13px;gap:4px}
+ .hunt-board .pixel-live>.pl-bar .pl-tools button{padding-inline:3px;font-size:12px}
+ .hunt-edition .session-head .run-controls select{display:none}
+ .hunt-dock .hunt-controls{padding:6px}
+ .hunt-dock .hunt-controls .hunt-funds b{font-size:16px}
+ .hunt-board .stream-panel>.pixel-live{--caption-height:78px}
+ .hunt-board .stream-panel>.pixel-live .pl-bar :is(.lc-line,.pl-caption){font-size:13px;line-height:1.4}
+ .hunt-dock{--pad:8px}
+ .hunt-dock .hunt-device{padding:6px;margin-bottom:6px}
+ .hunt-dock .hunt-links{padding:0}
+ .hunt-dock .hunt-funds{margin-bottom:5px}
+}

@@ -1,0 +1,632 @@
+{
+  "schema_version": 1,
+  "world_data_version": "1.5.0",
+  "world_id": "W02",
+  "name": "断线的诊疗舱",
+  "description": "三名轮回者在地下隔离诊疗舱醒来，广播反复播报「隔离未解除」；主控台提示供电与封存记录必须同时核实，撤离舱门才会开启。",
+  "world_tier": 2,
+  "max_rounds": 12,
+  "starting_scene_id": "S11",
+  "world_rules": [
+    "不得凭空产生未在数据表中定义的物品",
+    "封存药库的隔离日志芯片只能通过 break_seal 与 take_log_chip 的定义链取得",
+    "恢复供电会同步解锁当前场景的锁定出口，须由程序重验前置条件"
+  ],
+  "objective_rules": {
+    "O01": [
+      "item:I21"
+    ],
+    "O02": [
+      "clue:c22",
+      "fact:S13:mechanism=true"
+    ]
+  },
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "恢复隔离区供电并取得可验证的隔离日志芯片",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "查明隔离广播的真实原因并公开封存记录",
+      "hidden": true
+    }
+  ],
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O01"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "clear_bonus": 80,
+    "items": [
+      "I21"
+    ]
+  },
+  "tags": [
+    "V0.1",
+    "playable_world",
+    "quarantine_clinic"
+  ],
+  "scenes": [
+    {
+      "scene_id": "S11",
+      "name": "接收前厅",
+      "description": "白色墙面被消毒水浸出黄痕，门禁读数屏停在「待供电」，内侧通道通向隔离病区。",
+      "visible_information": [
+        "门禁读数屏熄灭",
+        "隔离广播循环播放",
+        "三条通道标识牌"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S12",
+          "via_action_id": "move_to_ward",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "门禁读数屏",
+        "通道标识牌"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "前厅供电开关只控制本层读数屏，不改变封存药库封条"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F11",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [false, true],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F12",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "仔细查看接收前厅的可见信息。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "inspect_panel",
+          "name": "检查门禁读数屏",
+          "description": "核对读数屏上的隔离批次与撤离条件。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c21"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "toggle_relay",
+          "name": "合上前厅供电继电器",
+          "description": "手动恢复前厅读数屏的基础供电。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:switch=true"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "move_to_ward",
+          "name": "前往隔离病区",
+          "description": "穿过通道标识牌下方的门进入病区。",
+          "target_type": "scene",
+          "preconditions": [
+            "exit_unlocked:S12"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S12"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S12",
+      "name": "隔离病区",
+      "description": "病床空着，护理记录贴在床头，尽头封存药库的门灯因断电而熄灭。",
+      "visible_information": [
+        "护理记录",
+        "药库门灯熄灭",
+        "隔离警示牌"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S11",
+          "via_action_id": "return_to_lobby",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S13",
+          "via_action_id": "enter_forbidden_area",
+          "locked": true
+        }
+      ],
+      "interactables": [
+        "护理记录",
+        "配电箱",
+        "隔离警示牌"
+      ],
+      "hazards": [
+        "湿滑地面"
+      ],
+      "local_rules": [
+        "恢复病区供电后方可进入封存药库"
+      ],
+      "difficulty_overrides": {
+        "reroute_power": "normal"
+      },
+      "facts": [
+        {
+          "fact_id": "F13",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [false, true],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        },
+        {
+          "fact_id": "F14",
+          "type": "trace_position",
+          "initial_value": "隔离广播为自动循环，非人为封锁",
+          "allowed_values": [
+            "隔离广播为自动循环，非人为封锁"
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01"
+          ]
+        },
+        {
+          "fact_id": "F15",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看护理记录与隔离警示牌。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "read_chart",
+          "name": "核对护理记录",
+          "description": "从护理记录中查明隔离广播的真实原因。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c22"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "reroute_power",
+          "name": "改接病区配电箱",
+          "description": "把备用线路切到封存药库门控，恢复供电。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:switch=true"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "return_to_lobby",
+          "name": "返回接收前厅",
+          "description": "沿通道退回前厅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S11"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "enter_forbidden_area",
+          "name": "进入封存药库",
+          "description": "在门控供电恢复后进入警示区域。",
+          "target_type": "scene",
+          "preconditions": [
+            "fact:switch=true"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S13"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "strike",
+          "name": "近战压制",
+          "description": "驱退隔离病区里游荡的感染体；命中后的伤害按确定性公式结算。",
+          "target_type": "character",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "strike:ENF_W02_WARD"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    },
+    {
+      "scene_id": "S13",
+      "name": "封存药库",
+      "description": "冷藏柜贴着铅封，封存箱里有一枚记录隔离全过程的日志芯片与撤离舱门校验码。",
+      "visible_information": [
+        "铅封冷藏柜",
+        "隔离日志芯片编号",
+        "撤离舱门校验码"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S12",
+          "via_action_id": "leave_store",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "铅封冷藏柜",
+        "封存箱"
+      ],
+      "hazards": [
+        "低温结霜"
+      ],
+      "local_rules": [
+        "药库的封存箱只能按数据表定义的物品取出"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F16",
+          "type": "forbidden_sign",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F17",
+          "type": "mechanism",
+          "initial_value": false,
+          "allowed_values": [false, true],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": [
+            "R01",
+            "R02",
+            "R03"
+          ]
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察",
+          "description": "查看铅封冷藏柜与封存箱。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "break_seal",
+          "name": "解开铅封",
+          "description": "找到铅封卡扣的薄弱点并打开冷藏柜。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:mechanism=true"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "take_log_chip",
+          "name": "取走隔离日志芯片",
+          "description": "从打开的封存箱中取下 I21 隔离日志芯片。",
+          "target_type": "item",
+          "preconditions": [
+            "fact:mechanism=true",
+            "item:I21"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "item_granted:I21"
+          ],
+          "failure_effects": [
+            "no_item"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "leave_store",
+          "name": "离开封存药库",
+          "description": "退回隔离病区。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S12"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ]
+    }
+  ]
+}

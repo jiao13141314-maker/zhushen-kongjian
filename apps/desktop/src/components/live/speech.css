@@ -1,0 +1,87 @@
+/* This layer never takes pointer input away from a character or a battle seat. */
+.lv-speech {
+  position:absolute; inset:0 auto auto 0; z-index:5; width:max-content; box-sizing:border-box;
+  --tone:#85e4d4; --paper:#102634; --outline:#6dafad;
+  pointer-events:none; background:var(--paper); color:#fff9ee;
+  border:1.5px solid var(--outline); border-radius:9px; padding:.38em .72em;
+  box-shadow:0 3px 0 #080f1bb0,0 6px 15px #0006,inset 0 1px #ffffff15;
+  font:500 clamp(13px,2.13cqw,21px)/1.46 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  letter-spacing:0; white-space:normal; text-align:left; word-break:break-all; overflow-wrap:anywhere; text-wrap:balance;
+}
+.lv-speech[hidden]{display:none}
+.lv-speech:is([data-source="npc"],[data-source="window"]) { --tone:#ffda94; --paper:#2e241e; --outline:#d3a86e; }
+.lv-speech:is([data-source="cabinet"],[data-source="curtain"],[data-source="lift"]) { --tone:#ffcbaf; --paper:#2d1f27; --outline:#d49278; }
+.lv-speech:is([data-source="phone"],[data-source="radio"],[data-source="intercom"],[data-source="recording"]) { --tone:#cfc0ff; --paper:#211e35; --outline:#a199d5; }
+.lv-speech[data-source="offscreen"] { --tone:#b9c9de; --paper:#161f30; --outline:#708299; }
+.lv-speech strong {
+  display:inline-block; color:var(--tone); padding-right:.52em; margin-right:.52em;
+  line-height:1.05; font-weight:700; font-size:.91em;
+  border-right:1px solid var(--outline); white-space:nowrap; max-width:min(9em,43cqw);
+  overflow:hidden; text-overflow:ellipsis; vertical-align:-.06em;
+}
+.lv-speech small { color:var(--tone); font-size:.77em; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.lv-speech small:not(:empty){ margin-left:.55em }
+.lv-speech:not([data-source="offscreen"])::after {
+  content:""; position:absolute; bottom:-6px; width:10px; height:10px;
+  left:var(--tail); transform:translateX(-50%) rotate(45deg); background:var(--paper);
+  border-bottom:1.5px solid var(--outline); border-right:1.5px solid var(--outline);
+}
+.lv-speech[data-source="phone"] strong::before { content:"☎ "; }
+.lv-speech[data-source="curtain"] strong::before { content:"帘后 · "; }
+.lv-speech[data-source="cabinet"][data-speaker="于河"] strong::before { content:"柜内 · "; }
+.lv-speech[data-source="radio"] strong::before { content:"◖ "; }
+.lv-speech[data-source="recording"] strong::before { content:"▶ "; }
+.pixel-live[data-ensemble] .lv-speech strong { max-width:min(14em,65cqw); }
+.pixel-live[data-ensemble] .lc-line b { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.pixel-live[data-ensemble] .lc-line[data-kind="旁白"] { text-wrap:balance; }
+.lv-speech[data-source="intercom"] strong::before { content:"☎ "; }
+.lv-speech[data-source="pipe"] { --tone:#a6d9ff; --paper:#142335; --outline:#6996cb; }
+.lv-speech[data-source="quilt"] { --tone:#ffceb5; --paper:#321f26; --outline:#c88178; }
+.pl-line-room { font-size:12px; padding-inline:.4em; color:#efdbb9; white-space:normal; overflow-wrap:anywhere; }
+.pl-reminder {
+  flex:1 1 18em; min-width:0; line-height:1.55; color:#c8d6df; font-size:clamp(13px,1.8cqw,17px);
+  border-inline-start:2px solid #668b99; padding-inline-start:.7em;
+  max-height:6.3em; overflow:auto; overflow-wrap:anywhere; scrollbar-width:thin;
+}
+.pl-reminder b { font-size:.93em; color:#93cfc9; margin-inline-end:.65em; white-space:nowrap; }
+.pl-bar:has(.pl-reminder) { flex-wrap:wrap; }
+.pl-screen:has(.lv-speech:not([hidden])) .pl-heading { visibility:hidden }
+.pl-screen:has(.lv-speech:not([hidden])) .pl-enemies { visibility:hidden }
+.pl-labels .is-speaking { box-shadow:0 0 0 1px #8fefda; background:#0b343b; }
+.pl-labels .pl-guest { color:#ffe0a9; background:#2a1d12f0; box-shadow:0 0 0 1px #8b6943; }
+.pl-labels .pl-guest[hidden] { display:none; }
+.lv-chapter { font-weight:500; min-width:0; max-width:31cqw; overflow:hidden; white-space:nowrap;
+  text-overflow:ellipsis; color:#d9e8ef; border-inline-start:1px solid #ffffff68; padding-inline-start:.65em; margin-inline-start:.3em; }
+.pl-world:has(.lv-chapter) { max-width:54cqw; }
+.pixel-live:not(:has(.lv-speech:not([hidden],[data-pages="1"]))) .lv-turn,
+.match-live:not(:has(.lv-speech:not([hidden],[data-pages="1"]))) .lv-turn {display:none;}
+.pl-tools button.lv-turn,.ml-tools button.lv-turn { min-width:22px; padding:1px 5px; font:600 19px/1.15 sans-serif; }
+:is(.pixel-live,.match-live):has(.lv-speech[data-page="1"]) .lv-turn:has(+.lv-hold),
+:is(.pixel-live,.match-live):has(.lv-speech[data-last="true"]) .lv-hold+.lv-turn { opacity:.4;cursor:default; }
+.pl-tools button.lv-hold,.ml-tools button.lv-hold { min-width:24px; padding-inline:4px; }
+.pixel-live:has(.lv-speech:not([hidden])) .pl-bar .lc-line,
+.match-live:has(.lv-speech:not([hidden])) .lc-match-line {
+  position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%);
+}
+.pixel-live:has(.lv-speech:not([hidden])) .pl-bar .pl-tools {margin-inline:auto;}
+.ml-field:has(.lv-speech:not([hidden])) { --talk-height:clamp(64px,9.5cqw,96px); }
+.ml-field:has(.lv-speech:not([hidden])[data-row="top"]) { padding-top:var(--talk-height); }
+.ml-field.ml-free:has(.lv-speech:not([hidden])[data-row="bottom"]) { row-gap:var(--talk-height); }
+.ml-deduction:has(.lv-speech:not([hidden])[data-row="bottom"]) .ml-table { margin-bottom:var(--talk-height); }
+.ml-deduction:has(.lv-speech:not([hidden])) .ml-table { min-height:20px; height:20px; font-size:0; padding:0; }
+@container(max-width:540px){
+  .pixel-live .pl-bar:has(.lc-line) { flex-wrap:wrap; }
+  .pixel-live .pl-tools { margin-inline:auto; flex-wrap:wrap; justify-content:center; }
+  .pixel-live .pl-bar .lc-line { flex-basis:100%; }
+  .pl-reminder { flex-basis:100%; }
+  .pixel-live .pl-screen { min-height:184px; }
+  .lv-speech { border-radius:6px; padding:.29em .58em; }
+  .pl-tools button.lv-turn,.ml-tools button.lv-turn { min-width:20px; padding:1px 3px; }
+}
+@container(max-width:400px){
+  .pl-tools:has(.pl-line-room) { max-width:100%; }
+  .pl-tools:has(.pl-line-room){flex-wrap:wrap;justify-content:center;}
+  .pl-tools:has(.pl-line-room) button{padding-inline:3px;}
+  .match-live .ml-tools:has(.lv-turn) { gap:0; }
+  .match-live .ml-tools button { padding-inline:3px; min-width:22px; }
+}

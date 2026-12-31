@@ -1,0 +1,50 @@
+/* Shared public objectives, recap and handbook */
+.scene-goals .panel-head{gap:7px;flex-wrap:wrap}
+.scene-goals .panel-head h2{font-size:16px;gap:6px}
+.scene-goals .panel-head>span{margin-right:auto;white-space:nowrap;font:14px Georgia,serif}
+.scene-goals .recap-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:4px 8px;min-height:30px;
+  color:#ffde9f;background:#342d21;border:1px solid #86683c;border-radius:6px;font-size:13px;line-height:1.4;white-space:nowrap}
+.handbook .guide-body li>span{flex:0 0 auto;white-space:nowrap}
+.scene-goals .recap-button:hover{background:#544128;border-color:#d4ac6d}
+.scene-goals .objective{text-wrap:balance}
+.scene-goals .objective[aria-current=step]{color:#ffe3b2;font-weight:600}
+.board-jumps button.choice-jump:last-child{
+  background:#f2cc8f;color:#271909;border-color:#ffdda7;font-weight:700
+}
+.scene-goals .objective[aria-current=step]>span{background:#f2cc8f;color:#261c14;border-color:#f2cc8f}
+.scene-goals .objective.done{color:#87ccba}
+.decision-pane .advice.choice{background:#30281a;color:#f2e4ce;border-color:#735431}
+.decision-pane .advice.choice svg{color:#ffda95}
+.settling{padding:12px;color:#b6cbd2;border:1px solid #344b58;border-radius:8px}
+.settling h2{font-size:17px;color:var(--accent);margin-bottom:8px}
+.handbook .guide-body p strong{color:#a6e6db;font-weight:600;white-space:nowrap}
+.handbook .guide-body h3{font-family:var(--serif)}
+@media(max-width:1210px){
+  .scene-goals .panel-head{gap:5px}
+  .scene-goals .panel-head h2{font-size:15px}
+  .scene-goals .panel-head h2 svg{display:none}
+  .scene-goals .recap-button{font-size:12px;gap:4px;padding:4px 6px}
+}
+@media(max-height:690px){
+  .decision-pane .objectives.scene-goals{gap:6px;padding-bottom:10px;margin-bottom:10px}
+}
+@media(max-width:560px){
+  .game-dialog.handbook .page-tabs:has(>button:nth-child(6)){
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;padding:0 10px;gap:0 4px
+  }
+  .game-dialog.handbook .page-tabs:has(>button:nth-child(6)) button{min-height:34px;padding:4px 2px}
+}
+.scene-goals .future-goals summary{color:#a6bdc8;font-size:13px;line-height:1.55;cursor:pointer;padding:4px 2px}
+.scene-goals .future-goals summary:hover{color:#f1d19a}
+.scene-goals .future-goals .objective{margin:7px 0}
+@media(max-width:750px){
+  nav.board-jumps:has(.jump-recap){grid-template-columns:1fr 1fr 1fr minmax(112px,1.7fr)}
+  nav.board-jumps:has(.jump-recap) button{padding-inline:2px}
+  .scene-goals .recap-button{display:none}
+}
+@media(max-width:400px){
+  nav.board-jumps:has(.jump-recap) button svg{display:none}
+}
+@media(max-width:750px){
+  .board-jumps:has(.jump-recap)+.game-board .stream-panel{order:-1}
+}
