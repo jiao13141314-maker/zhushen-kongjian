@@ -126,7 +126,7 @@ export function App() {
       document.title=edition11?huntId+" · 主神空间 11":edition10?huntId+" · 主神空间 10":(active?active.id+" · ":"")+(huntEdition?"主神空间 09 · 追猎篇":"主神空间 08")+(solWeb?" · Sol":"");
       const path=active?.path??(edition11?"/cliff":edition10?"/oath":huntEdition&&featured?"/mall":"/");
       if(!started&&location.pathname!==path)history.replaceState(history.state,"",path+location.search+location.hash);
-     }else if (localWeb) document.title=(edition07?mallId+" · 主神空间 07":(featured?entryWorld+" · ":"")+"主神空间 v0.16.2")+(solWeb?" · Sol":" · 本地");
+     }else if (localWeb) document.title=(edition07?mallId+" · 主神空间 07":(featured?entryWorld+" · ":"")+"主神空间 v0.17.0")+(solWeb?" · Sol":" · 本地");
   },[featured,entryWorld,worldId,preparing,started,view?.world_id]);
   const ended = !!view?.growth.world_ended;
   const hunt=useHuntPlayback(huntEdition?view:null);

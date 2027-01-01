@@ -1,8 +1,7 @@
 import initial from "../../../data/party_sizes.json" with {type:"json"};
-import extra from "../../../data/season07/party_sizes.json" with {type:"json"};
 import type { ScenarioOption } from "./types";
 
-const sizes={...initial,...extra};
+const sizes={...initial};
 type PartyWorld=Pick<ScenarioOption,"world_id"|"party">;
 
 export function partyFor(world?:PartyWorld) {

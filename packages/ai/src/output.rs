@@ -192,26 +192,20 @@ pub fn validate_output(
         ));
     }
 
-    let comm = obj.get("communication");
-    let action = obj.get("action");
     let needs_comm = matches!(spec.call_type, CallType::Communication | CallType::PrivateReply);
     let needs_action = spec.call_type == CallType::Action;
 
-    if needs_comm {
-        if is_null_or_absent(comm) {
-            return Err(OutputValidationError::new("missing_required_field", "communication 必填"));
-        }
-        if !is_null_or_absent(action) {
-            return Err(OutputValidationError::new("unexpected_field", "通讯阶段不得提交 action"));
-        }
+    // 非本阶段的字段一律忽略，不因此判整条输出失败。
+    // 模型常在通讯阶段顺手写一个 action（或反之）；硬拒会让同一角色被反复退避静音，
+    // 而该字段本来也不会被采用——只取本阶段需要的那个字段即可。
+    let comm = if needs_comm { obj.get("communication") } else { None };
+    let action = if needs_action { obj.get("action") } else { None };
+
+    if needs_comm && is_null_or_absent(comm) {
+        return Err(OutputValidationError::new("missing_required_field", "communication 必填"));
     }
-    if needs_action {
-        if is_null_or_absent(action) {
-            return Err(OutputValidationError::new("missing_required_field", "action 必填"));
-        }
-        if !is_null_or_absent(comm) {
-            return Err(OutputValidationError::new("unexpected_field", "行动阶段不得提交 communication"));
-        }
+    if needs_action && is_null_or_absent(action) {
+        return Err(OutputValidationError::new("missing_required_field", "action 必填"));
     }
 
     let communication = if is_null_or_absent(comm) {
@@ -351,6 +345,39 @@ fn spoken_line(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn spec(call_type: CallType) -> OutputSpec {
+        OutputSpec {
+            call_type,
+            role_id: "R01".into(),
+            alive: true,
+            can_act: true,
+            legal_action_ids: vec!["repel_ambush".into()],
+            legal_targets: BTreeMap::new(),
+            known_roles: vec!["R02".into()],
+        }
+    }
+
+    #[test]
+    fn other_stage_field_is_ignored_instead_of_rejected() {
+        let raw = r#"{"communication":{"channel":"public","target_id":null,"body":"我先去看看。"},"action":{"action_id":"repel_ambush","target_id":null,"intent":"迎击"}}"#;
+        let out = validate_output(raw, &spec(CallType::Communication), false)
+            .expect("通讯阶段带着 action 应只忽略 action，不再整条拒绝");
+        assert!(out.communication.is_some());
+        assert!(out.action.is_none());
+
+        let out = validate_output(raw, &spec(CallType::Action), false)
+            .expect("行动阶段带着 communication 应只忽略 communication");
+        assert!(out.action.is_some());
+        assert!(out.communication.is_none());
+
+        // 本阶段必填字段仍然必填。
+        let missing = r#"{"action":{"action_id":"repel_ambush","target_id":null,"intent":"迎击"}}"#;
+        assert_eq!(validate_output(missing, &spec(CallType::Communication), false).unwrap_err().code,
+            "missing_required_field");
+    }
+
     use super::spoken_line;
 
     #[test]

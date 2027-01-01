@@ -42,6 +42,7 @@ fn exercise(mut state: EngineState, r: &CheckRule, personal: bool) {
         Condition::Threat => state.combat_catalog.enemies.push(EnemyDef {
             world_id: state.world.world_id.clone(), scene_id: scene.clone(), enemy_id: "test".into(),
             name: "石像".into(), description: String::new(), max_hp: 99, attack: 8, defense: 2,
+            ..Default::default()
         }),
         Condition::Rallied => {
             state.character_mut("R01").unwrap().innate_talent.as_mut().unwrap().rallied.insert(scene);

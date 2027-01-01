@@ -254,48 +254,22 @@ fn serial_work(ctx: &RoleContext<'_>, actions: &mut [&ActionDef]) -> Vec<String>
     let plan = serial_plan(ctx, actions);
     let shared = crate::drama::local_cast(ctx.state)
         && plan.jobs.iter().any(|(_, group)| group.len() > 1);
-    // 仅在本人的菜单恰好只有一组互斥办法时，直接指向下面的完整菜单。
-    // 多组或另有出口时仍逐项列名，免得把独立的事也说成只能做一件。
+    // 只说明全队共用的机会与互斥分组，不指派负责人、不给个人建议、不改菜单顺序。
     let one_group = shared && plan.jobs.len() == 1 && plan.moves.is_empty();
-    let mut assignments = Vec::new();
     let mut exclusive = Vec::new();
-    let mut personal = Vec::new();
-    for (lead, group) in plan.jobs {
-        let ids = group.iter().map(|a| a.action_id.as_str()).collect::<Vec<_>>();
-        let task = if one_group {
-            "这组行动".to_owned()
-        } else if group.len() == 1 {
-            format!("「{}」", ids[0])
-        } else {
-            format!("「{}」只选其一", ids.join("」或「"))
-        };
-        if let Some(id) = lead {
-            if id == ctx.character_id { personal = ids }
-            assignments.push(format!("{id} 可负责{task}（{}）", super::dialogue::name(ctx.state, id)));
-        } else if group.len() > 1 {
-            exclusive.push(task);
+    if !one_group {
+        for (_, group) in &plan.jobs {
+            if group.len() > 1 {
+                let ids = group.iter().map(|a| a.action_id.as_str()).collect::<Vec<_>>();
+                exclusive.push(format!("「{}」只选其一", ids.join("」或「")));
+            }
         }
     }
     let mut hints = Vec::new();
-    if !assignments.is_empty() {
-        // 此时发言已经结束，且本人看不到同伴将提交什么。只推荐自己能选的动作。
-        let observe = personal.is_empty() && actions.iter().any(|a| a.action_id == "observe");
-        let advice = if one_group {
-            if observe { "本轮建议你选 observe，仍可改选。" } else { "可按现场和约定改选。" }
-        } else if observe {
-            "本轮建议你选 observe，避免和队友重复动手。仍可自行改选。"
-        } else {
-            "按现场和交谈自行判断，避免和队友重复动手。"
-        };
-        hints.push(format!("分工建议（尚未行动）：{}。{advice}", assignments.join("；")));
-        if !personal.is_empty() && pending_choice(ctx) {
-            hints.push("你已等过，这里没再出现新动静。刚才答应查的东西若已没法查，就按现有证据从此刻能做的事中选一种。若决定放弃，请选明确放弃的那项；原地观察无法再做一遍已经结束的试验。".into());
-        }
-        actions.sort_by_key(|a| {
-            let id = a.action_id.as_str();
-            if personal.contains(&id) || (personal.is_empty() && id == "observe") { 0 } else { 1 }
-        });
-    } else if !plan.moves.is_empty() {
+    if pending_choice(ctx) {
+        hints.push("你已等过，这里没再出现新动静。刚才答应查的东西若已没法查，就按现有证据从此刻能做的事中选一种。若决定放弃，请选明确放弃的那项；原地观察无法再做一遍已经结束的试验。".into());
+    }
+    if !plan.moves.is_empty() {
         if crate::drama::local_cast(ctx.state) && plan.moves.len() > 1 {
             let room = &ctx.state.scene(ctx.character_id).scene_id;
             let nearby = ctx.state.lineup.iter().filter(|id| ctx.state.character(id)

@@ -14,17 +14,8 @@ pub struct PartySize {
 pub fn party_size(world_id: &str) -> PartySize {
     static SIZES: OnceLock<BTreeMap<String, PartySize>> = OnceLock::new();
     let sizes = SIZES.get_or_init(|| {
-        let mut values: BTreeMap<String, PartySize> =
+        let values: BTreeMap<String, PartySize> =
             serde_json::from_str(include_str!("../../../data/party_sizes.json")).expect("出战人数配置");
-        let cases: BTreeMap<String, PartySize> =
-            serde_json::from_str(include_str!("../../../data/season07/party_sizes.json")).expect("新案出战人数");
-        let oath: BTreeMap<String, PartySize> =
-            serde_json::from_str(include_str!("../../../data/season10/party_sizes.json")).expect("誓约出战人数");
-        let cliff: BTreeMap<String, PartySize> =
-            serde_json::from_str(include_str!("../../../data/season11/party_sizes.json")).expect("长夜出战人数");
-        for (id, size) in cases.into_iter().chain(oath).chain(cliff) {
-            assert!(values.insert(id.clone(), size).is_none(), "剧本人数重复配置 {id}");
-        }
         assert!(values.values().all(|s| s.min >= 1 && s.min <= s.recommended && s.recommended <= s.max));
         values
     });

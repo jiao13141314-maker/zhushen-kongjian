@@ -57,7 +57,7 @@ fn inn_opening_uses_live_narration_and_parallel_assignments_only() {
         assert!(p.contains("你们哪来的箱子") && p.contains("纱门比了个三"));
         assert!(!p.contains("可负责") && !p.contains("把票对在缺口上") && !p.contains("垫起箱底"));
         let plan = phase_prompt(&s, &src, &log, who, CallType::Action);
-        assert!(plan.contains("R01 可负责「把票对在缺口上」") && plan.contains("R02 可负责「垫起箱底」"));
+        assert!(!plan.contains("可负责") && plan.contains("把票对在缺口上") && plan.contains("垫起箱底"));
         for leak in ["程序内的标记", "没开口的答复", "预排发言", "让司机拿去问", "下行也是三一七",
             "未签的纸联", "没签的纸联", "大堂钟", "镜面里", "验了票口", "宿_开门", "跟上于灯"] {
             assert!(!p.contains(leak), "{who} {leak}");
@@ -75,7 +75,7 @@ fn inn_opening_uses_live_narration_and_parallel_assignments_only() {
     s.keeper_catalog.worlds.get_mut("零点退房").unwrap().beats[1].fallback_narration = "偷偷改写".into();
     assert_eq!(prompt(&s, &src, &log, "R01"), a);
     s.keeper_catalog.worlds.get_mut("零点退房").unwrap().parallel_rooms.clear();
-    assert_eq!(phase_prompt(&s, &src, &log, "R01", CallType::Action).matches("可负责").count(), 1);
+    assert!(!phase_prompt(&s, &src, &log, "R01", CallType::Action).contains("可负责"));
 }
 
 #[test]
@@ -93,8 +93,8 @@ fn choice_has_a_single_handler_and_no_locked_alternatives_or_pending_actions() {
             assert!(!words.contains("让司机拿去问") && !words.contains("把底单揣进内袋"));
         }
         let p = phase_prompt(&s, &src, &log, who, CallType::Action);
-        assert_eq!(p.matches("可负责").count(), 1);
-        assert!(p.contains("R02 可负责「让司机拿去问」或「把底单揣进内袋」只选其一"));
+        assert!(!p.contains("可负责"));
+        assert!(p.contains("「让司机拿去问」或「把底单揣进内袋」只选其一"));
         assert!(!p.contains("幕后选项") && !p.contains("茶盘积水"));
         let ctx = RoleContext::from_events(&s, who, CallType::Action, 0, &log.entries);
         let (_, spec, _) = src.build_request(&ctx).unwrap();
@@ -220,7 +220,7 @@ fn final_death_releases_the_journal_and_the_replacement_starts_empty() {
 
 #[test]
 fn a_missing_gateway_and_a_timed_out_gateway_follow_the_same_exclusive_plan() {
-    let (mut s, src) = inn();
+    let (mut s, _src) = inn();
     let log = opening(&mut s);
     let mut route = RoutedAiSource::new("零点退房", Default::default(), None);
     let local = |route: &mut RoutedAiSource, state: &EngineState, id: &str, err| {
@@ -239,12 +239,10 @@ fn a_missing_gateway_and_a_timed_out_gateway_follow_the_same_exclusive_plan() {
     s.clues.get_mut("R01").unwrap().extend(["验了票口".to_string(), "茶盘积水".into()]);
     for round in 2..=8 {
         s.round = round;
-        let p = phase_prompt(&s, &src, &log, "R01", CallType::Action);
         let mut leads = Vec::new();
         for id in ["R01", "R02", "R03"] {
             if let Some(action) = local(&mut route, &s, id, Some("network_error")) {
                 assert!(matches!(action.as_str(), "让司机拿去问" | "把底单揣进内袋"));
-                assert!(p.contains(&format!("{id} 可负责「让司机拿去问」或「把底单揣进内袋」")));
                 leads.push(id);
                 let other = s.character_mut(if id == "R01" { "R02" } else { "R01" }).unwrap();
                 other.trust_tendency = "信任高".into();
@@ -651,7 +649,7 @@ fn assignment_replaces_the_objective_list_and_speech_never_sees_the_action_menu(
         let p = phase_prompt(&s,&src,&log,"R01",stage);
         assert_eq!(p.matches(task).count(),1);
         assert!(!p.contains("未来的车号") && !p.contains("弄清隔帘领物") && !p.contains("同轮主动发言同时发生"));
-        assert_eq!(p.contains("分工建议"), stage == CallType::Action);
+        assert!(!p.contains("分工建议") && !p.contains("可负责"));
         assert_eq!(p.contains("把票对在缺口上"), stage == CallType::Action);
     }
 }
@@ -903,11 +901,9 @@ fn the_axle_has_one_suggested_handler_but_remains_legal_for_both_teammates() {
         let ctx = RoleContext::from_events(s,who,CallType::Action,0,&log.entries);
         let (req,spec,_) = src.build_request(&ctx).unwrap();
         assert!(spec.legal_action_ids.iter().any(|id| id == axle));
-        assert!(req.user_prompt.contains("R01 可负责「照着拓片念出值夜的代价」或「把邮车的轮轴换到炉边」只选其一"));
-        assert!(!req.user_prompt.contains("R02 可负责") && !req.user_prompt.contains("可提醒风险"));
-        let advise = req.user_prompt.contains("本轮建议你选 observe");
-        assert_eq!(advise, who == "R02" && spec.legal_action_ids.iter().any(|id| id == "observe"));
-        if advise { assert_eq!(spec.legal_action_ids[0],"observe"); }
+        assert!(!req.user_prompt.contains("可负责") && !req.user_prompt.contains("可提醒风险"));
+        assert!(!req.user_prompt.contains("本轮建议你选 observe"));
+        assert!(req.user_prompt.contains("「照着拓片念出值夜的代价」或「把邮车的轮轴换到炉边」只选其一"));
         req.user_prompt
     };
     pair(&s,&log,"R01");

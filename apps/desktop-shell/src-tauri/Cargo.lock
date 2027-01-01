@@ -1774,7 +1774,7 @@ dependencies = [
 
 [[package]]
 name = "maingodspace-desktop"
-version = "0.16.2"
+version = "0.17.0"
 dependencies = [
  "maingodspace-ai",
  "maingodspace-core",
@@ -1796,6 +1796,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "windows",
 ]
 
 [[package]]

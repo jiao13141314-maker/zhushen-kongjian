@@ -47,7 +47,8 @@ fn partial_configuration_keeps_other_players_and_uses_script_for_unconfigured_ro
     }
     let ctx = KeeperContext {
         world_id: "无光的灯塔".into(), world_data_version: String::new(),
-        rules_version: String::new(), round: 2, summary: String::new(), candidates: Vec::new(),
+        rules_version: String::new(), round: 2, summary: String::new(), mode: "opening".into(), script_brief: String::new(),
+recent: Vec::new(), candidates: Vec::new(),
     };
     assert!(route.decide_keeper(&ctx).unwrap().is_none());
 }

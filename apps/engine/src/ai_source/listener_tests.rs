@@ -826,8 +826,8 @@ fn witness_exclusive_choice_uses_the_public_offer_without_seeing_any_pending_mov
     assert!(matches!(speak(&s,&log,"R01",objection,None),ScriptPayload::Communication(c) if c.body==objection));
     crate::events::public_words(&s,&mut log,"R01",objection,"object");
     let action = view(&s,&log,"R01",CallType::Action);
-    assert!(action.contains("全队共用一次机会") && action.contains("本轮建议你选 observe"));
-    assert!(action.contains("R02 可负责") && action.contains("没谈妥换手"));
+    assert!(action.contains("全队共用一次机会") && !action.contains("本轮建议你选 observe"));
+    assert!(!action.contains("可负责") && action.contains("没谈妥换手"));
     assert!(group.iter().all(|id| action.contains(id)));
     s.pending_action_intents.push(crate::command::ActionIntent{
         character_id:"R02".into(),action_id:group[2].into(),target:None,intent_text:"尚未说出的决定".into(),

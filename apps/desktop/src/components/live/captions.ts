@@ -1,4 +1,5 @@
 import type { UiView } from "../../types";
+import { actionNames } from "../../narrative";
 import { bindHunt, publicHunt,rescueLeadIn } from "./huntPlayback.ts";
 import { cycleStart, isCliff, pixelStory, parallelWorld, publicSpeech, roomsAtLine, storySteps } from "./sequence.ts";
 import { addressOathLines } from "./oathLines.ts";
@@ -241,7 +242,8 @@ export function captionsFor(view:UiView): Caption[] {
     const before=result.length;
     if(step){
       const names=step.actors.map(id=>actor(id)??"队员");
-      const action=clean(p.action_name);
+      const rawId=clean(p.action_id);
+      const action=clean(p.action_name) || (rawId?actionNames(view).get(rawId):undefined) || rawId;
       const detail=clean(p.action_description);
       const speaker=names.join("、");
       const text=clean(p.performance) || (!detail || p.walking===true ? action : detail.includes(action) ? detail :

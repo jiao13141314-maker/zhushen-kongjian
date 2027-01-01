@@ -3,6 +3,7 @@ import type { UiView } from "../../types";
 import { scenarioInfo } from "../../scenarioInfo";
 import { Icon, Dialog } from "../Interface";
 import type { FeedLine } from "./conversation";
+import { CheckRoll } from "./CheckRoll";
 import { OnTheScene } from "./OnTheScene";
 import "./novel.css";
 
@@ -15,15 +16,21 @@ type Page = { title:string; room:string; entries:FeedLine[]; id:string; multi:bo
 export function chapters(view:UiView, rows:readonly FeedLine[]):Page[] {
   const cues = new Map(view.events.map(e=>[e.event_id,e]));
   const result:Page[]=[];
+  let currentChapter="";
   for(const row of rows) {
     if (!row.text.trim()) continue;
     const event=cues.get(row.key.replace(/-npc$/,""));
-    const chapter=event?.visibility==="public" && event.payload.content_hidden!==true &&
-      !row.key.endsWith("-npc") && typeof event.payload.chapter==="string" ? event.payload.chapter : "";
+    const explicit = row.chapter || (event?.visibility==="public" && event.payload.content_hidden!==true &&
+      !row.key.endsWith("-npc") && typeof event.payload.chapter==="string" ? event.payload.chapter : "");
+    // 同一章只在开头出现一次；换章（通常是换场景）才另起一节。
+    const chapterCut=!!explicit && explicit!==currentChapter;
+    if(chapterCut)currentChapter=explicit;
     let last=result[result.length-1];
     const room=row.room || last?.room || "";
-    if(!last || (room!==last.room && room) || chapter || (row.split!=null && last.multi!==!!row.split)){
-      last={id:row.key, title:chapter,room,entries:[],multi:!!row.split};
+    // 原开篇没有地点标注、后续同一场景的旁白补上地点：并入原节而不是另起一节。
+    if(last && !last.room && room && !chapterCut && !(row.split!=null && last.multi!==!!row.split)) last.room=room;
+    else if(!last || chapterCut || (room!==last.room && room) || (row.split!=null && last.multi!==!!row.split)){
+      last={id:row.key, title:chapterCut?explicit:"",room,entries:[],multi:!!row.split};
       result.push(last);
     }
     last.entries.push(row);
@@ -31,8 +38,19 @@ export function chapters(view:UiView, rows:readonly FeedLine[]):Page[] {
   return result;
 }
 
-function Words({row,view,pause}:{row:FeedLine;view:UiView;pause:()=>void}) {
+function Words({row,view,pause,fresh}:{row:FeedLine;view:UiView;pause:()=>void;fresh?:boolean}) {
+  if(row.kind==="判定" && row.check) return <CheckRoll row={row} fresh={fresh}/>;
+  if(row.kind==="转场") return <div className="novel-transit">
+    <div className="transit-route">
+      <span>{row.transition?.from||""}</span><i>→</i><span className="transit-to">{row.transition?.to||""}</span>
+    </div>
+    <p className="transit-detail">{row.speaker&&<strong>{row.speaker}　</strong>}{row.text}</p>
+  </div>;
+  if(row.kind==="决策") return <p className="novel-meta">{row.text}</p>;
   const speech=row.kind==="台词",acting=row.kind==="行动",mail=row.kind==="私聊";
+  // 结算类事件是次级信息：伤害用小号浅色条，击倒/倒下用强调色。
+  const settle=row.tone==="DamageApplied"||row.tone==="EnemyDamaged";
+  const fell=row.tone==="EnemyDefeated"||row.tone==="CharacterDied";
   const order=view.characters.findIndex(c=>c.id===row.person);
   const person=row.speaker || (order>=0?view.characters[order].name:"");
   if(mail) return <p className="novel-hush"><Icon name="eye" size={13}/>{person}{row.text}</p>;
@@ -41,14 +59,15 @@ function Words({row,view,pause}:{row:FeedLine;view:UiView;pause:()=>void}) {
     {speak(row.text)}
   </p>{row.sight&&<OnTheScene value={row.sight} speaker={person||"队员"} onRead={pause}/>}</>;
   const lines=row.text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  return <>{lines.map((p,i)=><p key={i} className={acting?"novel-move":row.kind==="线索"?"novel-evidence":!row.kind?"novel-entry":undefined}>
+  return <>{lines.map((p,i)=><p key={i} className={acting?"novel-move":settle?"novel-settle":fell?"novel-fell":
+    row.kind==="线索"?"novel-evidence":!row.kind?"novel-entry":undefined}>
     {acting && !i && person && !p.startsWith(person) ? <strong style={{color:order<0?"#8ed6d2":names[order%names.length]}}>{person}</strong>:null}
     {p}{acting&&!terminal.test(p)?"。":""}
   </p>)}</>;
 }
 
-type Props={view:UiView;rows:readonly FeedLine[];pause:()=>void;full?:boolean};
-export function Novel({view,rows,pause,full}:Props){
+type Props={view:UiView;rows:readonly FeedLine[];pause:()=>void;full?:boolean;fresh?:ReadonlySet<string>};
+export function Novel({view,rows,pause,full,fresh}:Props){
   const sections=useMemo(()=>chapters(view,rows),[view,rows]);
   return <>{sections.map((group,index)=>
     <li key={group.id} className="novel-section" data-location={group.room}>
@@ -59,7 +78,7 @@ export function Novel({view,rows,pause,full}:Props){
       </div>}
       {group.entries.map((row,i)=><div key={row.key} data-kind={row.kind} data-round={row.round}
         className={"novel-paragraph"+(!full&&index===sections.length-1&&i===group.entries.length-1?" active-para":"")}>
-        <Words row={row} view={view} pause={pause}/>
+        <Words row={row} view={view} pause={pause} fresh={!!fresh?.has(row.key)}/>
       </div>)}
     </li>)}</>;
 }

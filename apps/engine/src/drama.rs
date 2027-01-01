@@ -444,6 +444,9 @@ pub(crate) fn crossed_actions(
         return;
     }
     let Some(book) = script(state) else { return };
+    // 旧 serial 行为「慢了一步」只对声明了互斥分组的剧本（choices 非空）生效；
+    // 没有分组数据的剧本里两人碰巧选了同一动作，不当作抢办同一件事。
+    if book.choices.is_empty() { return; }
     let scene = &state.scene(actor).scene_id;
     let group = book.choices.iter().find(|list|list.contains(&action.action_id));
     let prior = events.current_cycle().iter().rev()

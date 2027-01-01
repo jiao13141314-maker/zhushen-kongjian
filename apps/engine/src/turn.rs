@@ -738,8 +738,17 @@ pub fn run_world_with_options(
             crate::drama::interleave(&mut state, &mut events, false);
             keeper::paired_scenes(&mut state, &mut events);
             // D-027：先让受约束的 KP 从当前剧本候选中选一个 beat；它只能选候选并写旁白。
-            if let Some(keeper_ctx) = keeper::context_for(&state) {
-                let decision = if token_cap_reached(state.input_tokens, state.output_tokens, &state.constants.ai_budget) {
+            if let Some(keeper_ctx) = keeper::context_for(&state, events.current_cycle()) {
+                // 混合调度：单候选且已备本地正文（且不需要 KP 拍板时机）→ 直接播本地，不调模型。
+                let auto_local = keeper_ctx.candidates.len() == 1
+                    && keeper_ctx.candidates[0].has_local
+                    && !keeper_ctx.candidates[0].kp_decide;
+                let decision = if auto_local {
+                    Ok(Some(keeper::KeeperChoice {
+                        beat_id: keeper_ctx.candidates[0].beat_id.clone(),
+                        ..Default::default()
+                    }))
+                } else if token_cap_reached(state.input_tokens, state.output_tokens, &state.constants.ai_budget) {
                     Ok(None)
                 } else {
                     source.decide_keeper(&keeper_ctx)
@@ -749,12 +758,19 @@ pub fn run_world_with_options(
                     checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
                 }
             }
+            // 非剧情拍触发的登场（读档、事实条件等）在广播阶段补一次被动察觉；已察觉过的不再重掷。
+            let intel_corr = corr_id(state.round, "intel", "passive");
+            crate::combat::settle_enemy_intel(&mut state, &mut events, &intel_corr);
             if state.phase == Phase::Broadcast {
-                for role_id in state.alive_character_ids() {
-                    let scene = state.scene(&role_id);
-                    events.push("WorldAdvanced", Some(&role_id), None,
-                        serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
-                        "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
+                // 信息总线：场景可见信息改由成功完成观察动作（reveal_visible_information）按人发放，
+                // 不再每回合开头无条件广播。非信息总线剧本保持旧行为。
+                if !crate::drama::serial(&state) {
+                    for role_id in state.alive_character_ids() {
+                        let scene = state.scene(&role_id);
+                        events.push("WorldAdvanced", Some(&role_id), None,
+                            serde_json::json!({"broadcast": scene.visible_information, "scene_id": scene.scene_id}),
+                            "public", "program", state.round, &corr_id(state.round,"broadcast", &role_id), state.save_seq);
+                    }
                 }
                 state.resolve_cursor.clear();
                 state.pending_private_inbox.clear();
@@ -795,6 +811,10 @@ pub fn run_world_with_options(
             };
             let saved = serial.then(||state.scenario_state["story"].get("pending_wave")).flatten();
             let resuming = saved.is_some();
+            // KP 回应循环断点：存在本轮 kp_loop 标记 = 首轮发言已落盘，续跑不再重复。
+            let kp_loop_round = state.scenario_state["story"].get("kp_loop")
+                .and_then(|v| v.get("round")).and_then(serde_json::Value::as_u64).unwrap_or(0) as u32;
+            let kp_resuming = kp_loop_round == state.round;
             if let Some(pending) = saved {
                 let record: OpeningCheckpoint = serde_json::from_value(pending.clone())
                     .map_err(|_|vec!["对话断点不完整，未重复发起请求".to_owned()])?;
@@ -806,6 +826,7 @@ pub fn run_world_with_options(
                 letters = record.letters;
             }
             for (index, group) in [first, rest].iter().enumerate() {
+                if kp_resuming { continue; }
                 if group.is_empty() || (index == 0 && resuming) { continue; }
                 if serial && index == 1 {
                     if let Some(book) = state.scenario_state["story"].as_object_mut() {
@@ -880,6 +901,79 @@ pub fn run_world_with_options(
             }
             for letter in letters { deliver_letter(&mut state,&mut events,letter); }
             respond(&mut state, &mut events, source.as_mut(), started, round_timer);
+            // KP 回应循环：队员说完 → KP 决定是否补话 → 队员可再说。最多 2 轮补话。
+            let mut kp_pass: u32 = if kp_resuming {
+                state.scenario_state["story"].get("kp_loop")
+                    .and_then(|v| v.get("pass")).and_then(serde_json::Value::as_u64).unwrap_or(0) as u32
+            } else {
+                state.scenario_state["story"]["kp_loop"] = serde_json::json!({"round": state.round, "pass": 0});
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                0
+            };
+            while kp_pass < 2 {
+                let Some(reply_ctx) = keeper::context_for_respond(&state, events.current_cycle()) else { break };
+                let decision = if token_cap_reached(state.input_tokens, state.output_tokens, &state.constants.ai_budget) {
+                    Ok(None)
+                } else {
+                    source.decide_keeper_respond(&reply_ctx)
+                };
+                let reply = match decision {
+                    Ok(Some(r)) if r.speak => r,
+                    _ => break,
+                };
+                let narration = reply.narration.trim().to_string();
+                if narration.is_empty() { break; }
+                state.input_tokens = state.input_tokens.saturating_add(reply.input_tokens);
+                state.output_tokens = state.output_tokens.saturating_add(reply.output_tokens);
+                events.push("KeeperBeatPlayed", Some("keeper"), Some("KP_REPLY"),
+                    serde_json::json!({"beat_id": "KP_REPLY", "title": "KP", "narration": narration, "source": "ai"}),
+                    "public", "ai_intent", state.round,
+                    &corr_id(state.round, "keeper-reply", &kp_pass.to_string()), state.save_seq);
+                kp_pass += 1;
+                state.scenario_state["story"]["kp_loop"] = serde_json::json!({"round": state.round, "pass": kp_pass});
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+                // 队员追加发言：每人每轮一次，可沉默；没人接话即收束。
+                let roles_extra = state.alive_character_ids();
+                let max_retries_extra = state.constants.ai_budget.structure_retries_max;
+                let comms_extra = run_call_stage(&mut state, &mut events, &mut report, source.as_mut(),
+                    clock, round_timer, CallType::Communication, &roles_extra, 0, max_retries_extra, None);
+                let mut initiated_extra: BTreeSet<String> = BTreeSet::new();
+                let mut extra_spoke = false;
+                for payload in comms_extra {
+                    let ScriptPayload::Communication(intent) = payload else { continue };
+                    let corr = corr_id(state.round,"communication", &intent.character_id);
+                    if let Err(e) = validate_communication(&state, &intent, &initiated_extra) {
+                        events.push("CommunicationRejected", Some(&intent.character_id), intent.target_id.as_deref(),
+                            serde_json::json!({"reason": e}), "public", "program", state.round, &corr, state.save_seq);
+                        continue;
+                    }
+                    initiated_extra.insert(intent.character_id.clone());
+                    let body = role_line(&state, &intent.body);
+                    match intent.kind {
+                        CommunicationKind::Public => {
+                            let body = if crate::drama::local_cast(&state) {
+                                crate::ai_source::public_local_line(&body)
+                            } else { body };
+                            if body.trim().is_empty() { continue }
+                            let ctx_extra=RoleContext::from_events(&state,&intent.character_id,CallType::Communication,0,events.current_cycle());
+                            if crate::ai_source::redundant_public(&ctx_extra,&body) { continue; }
+                            crate::events::public_words(&state, &mut events, &intent.character_id, &body, &corr);
+                            crate::insight::witness(&mut state, &mut events, &intent.character_id);
+                            extra_spoke = true;
+                        }
+                        CommunicationKind::Private => {
+                            deliver_letter(&mut state,&mut events,
+                                (intent.character_id, intent.target_id.unwrap_or_default(), body, corr));
+                        }
+                    }
+                }
+                if !extra_spoke { break; }
+                respond(&mut state, &mut events, source.as_mut(), started, round_timer);
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+            }
+            if let Some(book) = state.scenario_state["story"].as_object_mut() {
+                book.remove("kp_loop");
+            }
             state.set_phase(Phase::PrivateReply).map_err(|e| vec![e])?;
             checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
         }
@@ -949,6 +1043,19 @@ pub fn run_world_with_options(
             let mut intents: Vec<ActionIntent> = Vec::new();
             for payload in actions {
                 if let ScriptPayload::Action(intent) = payload {
+                    // 自由意图映射：action_id 不在合法集时，先让模型把意图映射到合法动作；
+                    // 映射失败保持原样，走原有的拒绝/重试/落 wait 流程。
+                    let intent = {
+                        let legal_now = state.scene(&intent.character_id).legal_actions.iter()
+                            .any(|a| a.action_id == intent.action_id);
+                        if legal_now { intent } else {
+                            let text = intent.intent_text.clone();
+                            match source.map_action(&state, &intent.character_id, &text) {
+                                Some(mapped) => ActionIntent { action_id: mapped, ..intent },
+                                None => intent,
+                            }
+                        }
+                    };
                     let corr = corr_id(state.round,"action", &intent.character_id);
                     let fallback = ActionIntent {
                         character_id: intent.character_id.clone(),
@@ -1191,6 +1298,14 @@ pub fn run_world_with_options(
                 }
                 // 整组结果产生后才推进游标并落盘（3.4）。
                 state.resolve_cursor.push(cursor_key);
+                checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
+            }
+            // 敌方回合：玩家行动全部结算后，已登场且存活的敌人按配置出手（single/aoe、每轮次数）。
+            // 用游标防重：读档续跑时同一回合的敌方回合只结算一次。
+            if state.phase == Phase::Resolve && !state.resolve_cursor.iter().any(|c| c == "enemy:phase") {
+                let enemy_corr = corr_id(state.round, "enemy", "turn");
+                crate::combat::enemy_phase(&mut state, &mut events, &enemy_corr);
+                state.resolve_cursor.push("enemy:phase".into());
                 checkpoint(&mut state, &events, &mut ctx, &mut report.save_receipts)?;
             }
             // 只处理本队本回合刚刚倒下的人。每次行动后有快照，续跑时最后一次行动

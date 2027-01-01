@@ -852,7 +852,7 @@ fn checkout_introduction_is_the_lobby_people_can_see_and_does_not_supply_the_tim
         let mut s=base.clone();
         s.set_lineup(ids.iter().map(|id|id.to_string()).collect()).unwrap();
         let mut events=EventBuilder::default();
-        let opening=crate::keeper::context_for(&s).unwrap();
+        let opening=crate::keeper::context_for(&s, events.current_cycle()).unwrap();
         assert!(crate::keeper::apply_choice(&mut s,&mut events,&opening,Ok(None),"opening"));
         let desc=&s.scene(ids[0]).description;
         let prop=&s.scene(ids[0]).visible_information;

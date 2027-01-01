@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "starters": {
-    "R01": "IT_TRACE",
-    "R02": "IT_BREACH",
-    "R03": "IT_RALLY"
+    "R01": "IT_MECHANISM",
+    "R02": "IT_BRACE",
+    "R03": "IT_FIRST_AID"
   },
   "recruits": {
     "cautious": [
@@ -60,8 +60,22 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
-            {"scope": "self", "attrs": ["观察"], "when": "clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -73,8 +87,20 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -86,8 +112,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -99,8 +137,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "clue", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -112,7 +162,12 @@
           "checks": 3,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -133,7 +188,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "alone", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "alone",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -145,7 +205,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "few",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -158,7 +223,12 @@
           "heals": 0,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "few",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -172,8 +242,18 @@
           "attack": 1,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "self", "attrs": [], "when": "few", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "few",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -189,7 +269,12 @@
           "heal": 2,
           "heal_scope": "self",
           "rules": [
-            {"scope": "self", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -210,7 +295,16 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","交际","意志"], "when": "clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "交际",
+                "意志"
+              ],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -222,7 +316,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -234,8 +333,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
-            {"scope": "self", "attrs": [], "when": "clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -247,8 +358,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -261,8 +384,20 @@
           "heals": 0,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -283,8 +418,18 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "normal", "bonus": 1},
-            {"scope": "self", "attrs": [], "when": "hard", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "normal",
+              "bonus": 1
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hard",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -296,7 +441,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "challenge", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "challenge",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -308,8 +458,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "self", "attrs": [], "when": "challenge", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "challenge",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -321,8 +481,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "challenge", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "challenge",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -337,8 +507,18 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "challenge", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "challenge",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -359,7 +539,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "no_clue",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -371,7 +556,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "no_clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -383,8 +573,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "no_clue", "bonus": 2},
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "no_clue",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -396,8 +598,20 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "no_clue", "bonus": 2},
-            {"scope": "team", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "no_clue",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -412,8 +626,18 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "no_clue", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "no_clue",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -434,7 +658,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "mechanism",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -446,8 +675,20 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "mechanism",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -459,8 +700,21 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "mechanism", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "mechanism",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -475,8 +729,21 @@
           "guards": 1,
           "guard_scope": "self",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "mechanism", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "mechanism",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -491,8 +758,21 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "mechanism", "bonus": 2},
-            {"scope": "team", "attrs": ["体魄","观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "mechanism",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         }
       ]
@@ -513,7 +793,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "find", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "find",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -525,7 +810,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "find", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "find",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -538,7 +828,12 @@
           "heals": 0,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "find", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "find",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -552,7 +847,12 @@
           "armor": 1,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "find", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "find",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -566,8 +866,18 @@
           "armor": 2,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "find", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "clue", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "find",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 1
+            }
           ]
         }
       ]
@@ -588,7 +898,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -603,7 +918,12 @@
           "guards": 1,
           "guard_scope": "self",
           "rules": [
-            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -618,7 +938,12 @@
           "guards": 1,
           "guard_scope": "self",
           "rules": [
-            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -633,7 +958,12 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -650,7 +980,12 @@
           "ally_armor": 1,
           "armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -671,7 +1006,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "simple", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "simple",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -683,7 +1023,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "simple", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "simple",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -695,8 +1040,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "simple", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "normal", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "simple",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "normal",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -708,8 +1063,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "simple", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "normal", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "simple",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "normal",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -721,9 +1086,24 @@
           "checks": 3,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "simple", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "normal", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "hard", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "simple",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "normal",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hard",
+              "bonus": 1
+            }
           ]
         }
       ]
@@ -745,7 +1125,14 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": ["观察"], "when": "always", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -758,7 +1145,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": ["观察","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [
+                "观察",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -771,8 +1166,23 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": ["观察","意志"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [
+                "观察",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -786,7 +1196,15 @@
           "heals": 0,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": ["观察","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "观察",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -801,8 +1219,21 @@
           "ally_armor": 2,
           "armor": 1,
           "rules": [
-            {"scope": "team", "attrs": ["观察","意志"], "when": "always", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "观察",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -823,7 +1254,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -836,7 +1275,15 @@
           "heals": 0,
           "attack": 1,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -850,7 +1297,15 @@
           "attack": 2,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -864,7 +1319,15 @@
           "attack": 3,
           "armor": 1,
           "rules": [
-            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -879,7 +1342,15 @@
           "armor": 2,
           "ally_armor": 2,
           "rules": [
-            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -900,7 +1371,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -913,7 +1389,12 @@
           "heals": 0,
           "attack": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -926,8 +1407,20 @@
           "heals": 0,
           "attack": 2,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -941,8 +1434,20 @@
           "attack": 2,
           "armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -957,8 +1462,18 @@
           "armor": 1,
           "ally_attack": 2,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -979,7 +1494,14 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄"], "when": "company", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "company",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -992,7 +1514,14 @@
           "heals": 0,
           "attack": 1,
           "rules": [
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1006,7 +1535,14 @@
           "attack": 1,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1020,7 +1556,14 @@
           "attack": 2,
           "armor": 2,
           "rules": [
-            {"scope": "team", "attrs": ["体魄"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1035,7 +1578,15 @@
           "armor": 3,
           "ally_attack": 2,
           "rules": [
-            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1077,7 +1628,12 @@
           "heals": 0,
           "attack": 3,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1090,7 +1646,12 @@
           "heals": 0,
           "attack": 4,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1104,7 +1665,12 @@
           "attack": 5,
           "ally_attack": 2,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1195,7 +1761,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1208,7 +1779,12 @@
           "heals": 0,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1222,7 +1798,12 @@
           "attack": 1,
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1236,8 +1817,18 @@
           "attack": 2,
           "armor": 2,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "strike", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "threat", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "threat",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1252,8 +1843,18 @@
           "armor": 3,
           "ally_attack": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "threat", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "threat",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1310,7 +1911,12 @@
           "heal_scope": "self",
           "armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1325,7 +1931,12 @@
           "heal_scope": "self",
           "armor": 2,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1387,7 +1998,12 @@
           "guard_scope": "self",
           "armor": 2,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "danger", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1404,7 +2020,12 @@
           "armor": 3,
           "ally_armor": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1425,7 +2046,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "交际"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1437,7 +2066,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "交际"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1450,7 +2087,15 @@
           "heals": 0,
           "attack": 1,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "交际"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1463,8 +2108,23 @@
           "heals": 0,
           "attack": 2,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","交际"], "when": "always", "bonus": 2},
-            {"scope": "ally", "attrs": ["交际"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "交际"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "ally",
+              "attrs": [
+                "交际"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1478,7 +2138,16 @@
           "attack": 2,
           "ally_attack": 1,
           "rules": [
-            {"scope": "team", "attrs": ["体魄","交际","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "交际",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1499,7 +2168,14 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄"], "when": "healthy", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "healthy",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1511,7 +2187,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["体魄","意志"], "when": "healthy", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "healthy",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1524,7 +2208,12 @@
           "heals": 0,
           "attack": 1,
           "rules": [
-            {"scope": "self", "attrs": [], "when": "healthy", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "healthy",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1540,8 +2229,20 @@
           "guards": 1,
           "guard_scope": "self",
           "rules": [
-            {"scope": "self", "attrs": [], "when": "healthy", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "healthy",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1558,8 +2259,20 @@
           "guard_scope": "team",
           "ally_attack": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "healthy", "bonus": 2},
-            {"scope": "self", "attrs": ["体魄"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "healthy",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1580,7 +2293,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "rallied",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1592,8 +2310,18 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "rallied",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1607,8 +2335,18 @@
           "heal": 1,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "rallied",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1622,9 +2360,24 @@
           "heal": 2,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "rallied", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "rallied",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1638,7 +2391,12 @@
           "heal": 3,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1659,7 +2417,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "always", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1671,7 +2434,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1683,8 +2451,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": [], "when": "company", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [],
+              "when": "company",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1697,7 +2475,12 @@
           "heals": 0,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1711,7 +2494,12 @@
           "ally_attack": 1,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1767,7 +2555,12 @@
           "heal": 4,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1781,7 +2574,12 @@
           "heal": 5,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         }
       ]
@@ -1803,7 +2601,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "交际",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1816,8 +2622,23 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "self",
+              "attrs": [
+                "交际",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1830,9 +2651,31 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "self", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1},
-            {"scope": "ally", "attrs": ["意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "self",
+              "attrs": [
+                "交际",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            },
+            {
+              "scope": "ally",
+              "attrs": [
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1847,8 +2690,23 @@
           "heal": 1,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": ["交际","意志"], "when": "always", "bonus": 2},
-            {"scope": "self", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [
+                "交际",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            },
+            {
+              "scope": "self",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1863,7 +2721,16 @@
           "heal": 2,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": ["交际","意志","观察"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "交际",
+                "意志",
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -1958,7 +2825,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "three", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "three",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -1970,7 +2842,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "three", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "three",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1982,8 +2859,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "company", "bonus": 1},
-            {"scope": "team", "attrs": [], "when": "three", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "company",
+              "bonus": 1
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "three",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -1996,7 +2883,12 @@
           "heals": 0,
           "ally_attack": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "company", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "company",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2010,7 +2902,12 @@
           "ally_attack": 2,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -2031,7 +2928,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2043,8 +2945,20 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2},
-            {"scope": "ally", "attrs": ["观察"], "when": "always", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            },
+            {
+              "scope": "ally",
+              "attrs": [
+                "观察"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -2056,8 +2970,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "clue", "bonus": 2},
-            {"scope": "ally", "attrs": [], "when": "always", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            },
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -2069,8 +2993,18 @@
           "checks": 2,
           "heals": 0,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -2084,8 +3018,18 @@
           "heal": 2,
           "heal_scope": "ally",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "clue", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "always", "bonus": 1}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "clue",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         }
       ]
@@ -2106,7 +3050,12 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2120,7 +3069,12 @@
           "heal": 1,
           "heal_scope": "ally",
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2134,7 +3088,12 @@
           "heal": 2,
           "heal_scope": "ally",
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2148,7 +3107,12 @@
           "heal": 2,
           "heal_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2165,8 +3129,18 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": [], "when": "danger", "bonus": 2},
-            {"scope": "team", "attrs": [], "when": "hurt", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "danger",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "hurt",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -2187,7 +3161,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -2199,7 +3181,15 @@
           "checks": 1,
           "heals": 0,
           "rules": [
-            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2212,7 +3202,15 @@
           "heals": 0,
           "ally_armor": 1,
           "rules": [
-            {"scope": "ally", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "ally",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2228,7 +3226,15 @@
           "guards": 1,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2244,7 +3250,15 @@
           "guards": 2,
           "guard_scope": "team",
           "rules": [
-            {"scope": "team", "attrs": ["体魄","意志"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄",
+                "意志"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]
@@ -2287,7 +3301,12 @@
           "ally_attack": 2,
           "attack": 1,
           "rules": [
-            {"scope": "ally", "attrs": [], "when": "strike", "bonus": 1}
+            {
+              "scope": "ally",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 1
+            }
           ]
         },
         {
@@ -2301,7 +3320,12 @@
           "ally_attack": 2,
           "attack": 2,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            }
           ]
         },
         {
@@ -2316,8 +3340,20 @@
           "attack": 2,
           "ally_armor": 1,
           "rules": [
-            {"scope": "team", "attrs": [], "when": "strike", "bonus": 2},
-            {"scope": "team", "attrs": ["体魄"], "when": "always", "bonus": 2}
+            {
+              "scope": "team",
+              "attrs": [],
+              "when": "strike",
+              "bonus": 2
+            },
+            {
+              "scope": "team",
+              "attrs": [
+                "体魄"
+              ],
+              "when": "always",
+              "bonus": 2
+            }
           ]
         }
       ]

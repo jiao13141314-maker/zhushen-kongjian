@@ -45,7 +45,7 @@ pub(crate) fn check_boost(
     let strike = effect("strike:");
     let threat = state.combat_catalog.enemies.iter().any(|e|
         e.world_id == state.world.world_id && &e.scene_id == scene
-            && crate::combat::enemy_current_hp(state, &e.enemy_id) > 0);
+            && crate::combat::enemy_engaged(state, &e.enemy_id));
     let context = |holder: &CharacterCard| InnateCheck {
         attr: action.effective_check_attr(),
         difficulty: action.difficulty,

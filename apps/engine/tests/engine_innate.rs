@@ -380,6 +380,7 @@ fn counterattack_stays_deterministic_and_shares_the_scene_aid_limit() {
         enemy_id: "test".into(), name: "哨兵".into(), description: String::new(),
         world_id: state.world.world_id.clone(), scene_id: "滩头".into(),
         max_hp: 24, attack: 6, defense: 2,
+        ..Default::default()
     });
     resolve_strike(&mut state, &mut events, "R02", "test", "strike").unwrap();
     assert_eq!(state.character("R02").unwrap().status.hp, 11);

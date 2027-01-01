@@ -10,3 +10,4 @@ Thumbs.db
 /portable/
 ai_config.json
 roster_meta.json
+apps/desktop-shell/src-tauri/gen/

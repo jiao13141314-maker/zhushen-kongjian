@@ -15,7 +15,7 @@ export function OnTheScene({value,speaker,onRead}:Props){
     const at=panel.getBoundingClientRect();
     if(at.bottom>box.bottom-6)list.scrollTop+=Math.max(0,Math.min(at.bottom-box.bottom+10,at.top-box.top-48));
   }}>
-    <summary aria-label={speaker+"当时所见，"+value.room}>当时所见<span>{value.room}</span></summary>
+    <summary aria-label={speaker+"当时所见"}>当时所见</summary>
     <section>
       <h5>开口时的现场</h5>
       <ul>{value.facts.map(text=><li key={text}>{text}</li>)}</ul>

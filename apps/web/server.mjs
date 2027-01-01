@@ -29,7 +29,7 @@ const binary=path.join(root,process.platform==="win32"?"web_session.exe":"web_se
 const aiConfigPath=path.join(process.env.APPDATA || os.tmpdir(),"MainGodSpaceWebTrial","ai_config.json");
 const rosterMetaPath=path.join(path.dirname(aiConfigPath),"roster_meta.json");
 const homePath=cliff?"/cliff":oath?"/oath":"/";
-const appVersion="v0.16.2";
+const appVersion="v0.17.0";
 const dist=path.join(root,"dist");
 const index=fs.readFileSync(path.join(dist,"index.html"),"utf8")
  .replace("<head>",'<head>'+(survival?'<meta name="mgs-revision" content="survival">':revised?'<meta name="mgs-revision" content="sol-r1">':'')+'<meta name="mgs-edition" content="'+appVersion+'"><meta name="mgs-platform" content="local-web"><meta name="mgs-roles" content="'+(sol?"codex-sol":"local")+'">')

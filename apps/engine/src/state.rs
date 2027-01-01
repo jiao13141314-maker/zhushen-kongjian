@@ -259,8 +259,9 @@ impl EngineState {
         if self.world.ending_conditions.get("world_cleared").is_some_and(|conds| {
             let completed = |c: &String| c.strip_prefix("objective:")
                 .is_some_and(|id| self.objectives_completed.iter().any(|o| o == id));
-            // 首发两本各有两项相连的主线任务。其他剧本仍允许多个独立结局。
-            if crate::classic::supports(&self.world.world_id) {
+            // 首发两本各有两项相连的主线任务。其他剧本声明了 objective_rules 时同样要求全部目标达成；
+            // 未声明规则的老剧本才把多个条目当作可替代的独立结局条件。
+            if crate::classic::supports(&self.world.world_id) || !self.world.objective_rules.is_empty() {
                 !conds.is_empty() && conds.iter().all(completed)
             } else {
                 conds.iter().any(completed)
@@ -353,6 +354,25 @@ impl EngineState {
         false
     }
 
+    /// 记录某角色已亲眼观察过某场景（信息总线下的 reveal_visible_information）。
+    pub fn mark_scene_observed(&mut self, role: &str, scene_id: &str) {
+        let slot = &mut self.scenario_state["observed_scenes"];
+        if !slot.is_object() { *slot = serde_json::json!({}); }
+        let list = &mut slot[role];
+        if !list.is_array() { *list = serde_json::json!([]); }
+        if let Some(arr) = list.as_array_mut() {
+            if !arr.iter().any(|v| v.as_str() == Some(scene_id)) {
+                arr.push(serde_json::json!(scene_id));
+            }
+        }
+    }
+
+    pub fn scene_observed(&self, role: &str, scene_id: &str) -> bool {
+        self.scenario_state.get("observed_scenes").and_then(|v| v.get(role))
+            .and_then(Value::as_array)
+            .is_some_and(|arr| arr.iter().any(|v| v.as_str() == Some(scene_id)))
+    }
+
     /// 执行数据定义的成功/失败效果；任何无合法来源的物品或不可变事实一律拒绝并留痕。
     pub fn apply_effect(
         &mut self,
@@ -365,13 +385,22 @@ impl EngineState {
         let scene_id = self.scene_by_character.get(actor).cloned().unwrap_or_default();
         let mut new_scene: Option<String> = None;
         if let Some(to) = effect.strip_prefix("scene:") {
+            // 战斗未结束不得离场：场上有存活敌人时，任何转场效果一律作废。
             let scene = self.scene(actor);
-            let legal = scene.exits.iter().any(|e| e.to_scene_id == to && !e.locked)
-                && self.world.scenes.iter().any(|s| s.scene_id == to);
-            if legal {
-                new_scene = Some(to.to_string());
+            let enemies_alive = self.combat_catalog.enemies.iter().any(|enemy|
+                enemy.world_id == self.world.world_id
+                    && enemy.scene_id == scene.scene_id
+                    && crate::combat::enemy_engaged(self, &enemy.enemy_id));
+            if enemies_alive {
+                errs.push(format!("效果 {} 被拒：{} 内仍有存活敌人，不能离场", effect, scene.name));
             } else {
-                errs.push(format!("效果 {} 被拒：转场未在数据中定义或已锁定", effect));
+                let legal = scene.exits.iter().any(|e| e.to_scene_id == to && !e.locked)
+                    && self.world.scenes.iter().any(|s| s.scene_id == to);
+                if legal {
+                    new_scene = Some(to.to_string());
+                } else {
+                    errs.push(format!("效果 {} 被拒：转场未在数据中定义或已锁定", effect));
+                }
             }
         } else if let Some(spec) = effect.strip_prefix("night:") {
             match crate::night_shift::resolve(self, actor, spec, events, correlation_id) {
@@ -490,6 +519,13 @@ impl EngineState {
                         "public", "program", round, correlation_id, save_seq);
                 }
             }
+        } else if effect == "reveal_visible_information" && crate::drama::serial(self) {
+            // 信息总线：场景可见信息不再每回合白送，只有成功完成观察类动作才发给观察者本人。
+            self.mark_scene_observed(actor, &scene_id);
+            let lines = self.scene(actor).visible_information.clone();
+            events.push("WorldAdvanced", Some(actor), None,
+                serde_json::json!({"effect": effect, "scene_id": scene_id, "broadcast": lines}),
+                "public", "program", self.round, correlation_id, self.save_seq);
         } else if matches!(effect, "reveal_visible_information" | "noise_alert" | "no_clue" | "no_item") {
             events.push("WorldAdvanced", Some(actor), None,
                 serde_json::json!({"effect": effect}),
@@ -498,9 +534,18 @@ impl EngineState {
             errs.push(format!("效果 {} 未在数据规则中定义，拒绝执行", effect));
         }
         if let Some(to) = new_scene {
+            let from_scene = self.world.scenes.iter().find(|s| s.scene_id == scene_id);
+            let to_scene = self.world.scenes.iter().find(|s| s.scene_id == to);
+            let from_name = from_scene.map(|s| s.name.clone()).unwrap_or_default();
+            let to_name = to_scene.map(|s| s.name.clone()).unwrap_or_default();
+            let chapter = to_scene.map(|s| s.chapter.clone()).unwrap_or_default();
             self.scene_by_character.insert(actor.to_string(), to.clone());
             events.push("WorldAdvanced", Some(actor), None,
-                serde_json::json!({"scene_from": scene_id, "scene_to": to}),
+                serde_json::json!({
+                    "scene_from": scene_id, "scene_to": to,
+                    "scene_from_name": from_name, "scene_to_name": to_name,
+                    "scene_chapter": chapter,
+                }),
                 "public", "program", self.round, correlation_id, self.save_seq);
         }
         self.refresh_objectives();

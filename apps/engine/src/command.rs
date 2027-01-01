@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::schedule::{DispatchResult, RequestClock};
 use crate::state::EngineState;
-use crate::keeper::{KeeperChoice, KeeperContext};
+use crate::keeper::{KeeperChoice, KeeperContext, KeeperRespond};
 
 mod perception;
 
@@ -131,6 +131,11 @@ pub struct LocalDecision {
 pub trait DecisionSource {
     fn decide(&mut self, ctx: &RoleContext<'_>) -> Result<ScriptPayload, String>;
 
+    /// 行动意图映射：模型的自由意图映射到该角色当前场景的合法动作 id。
+    /// 默认不支持（返回 None），走原有拒绝/重试流程。
+    fn map_action(&mut self, _state: &EngineState, _character_id: &str, _intent_text: &str)
+        -> Option<String> { None }
+
     /// 本轮救援全部裁定后释放已死亡角色的临时连接与失败计数。
     fn finish_round(&mut self, _state: &EngineState) {}
 
@@ -181,6 +186,12 @@ pub trait DecisionSource {
 
     /// D-027：可选 KP 舞台。None = 这个世界不启用 AI-KP（或来源不支持）。
     fn decide_keeper(&mut self, _ctx: &KeeperContext) -> Result<Option<KeeperChoice>, String> {
+        Ok(None)
+    }
+
+    /// KP 回应调用：队员发言后 KP 决定是否补话。默认沉默。
+    fn decide_keeper_respond(&mut self, _ctx: &KeeperContext)
+        -> Result<Option<KeeperRespond>, String> {
         Ok(None)
     }
 }
@@ -342,6 +353,12 @@ pub(crate) fn can_offer_action(state: &EngineState, actor: &str, action: &Action
         return false;
     }
     let scene = state.scene(actor);
+    // 场上有存活敌人时禁止离场：战斗没打完就不能推进到下一个场景。
+    if action.success_effects.iter().any(|e| e.starts_with("scene:"))
+        && scene_has_living_enemy(state, &scene.scene_id)
+    {
+        return false;
+    }
     // 部分旧动作没有显式 exit_unlocked / enemy_alive，实际效果仍要求出口和目标有效。
     action.success_effects.iter().all(|effect| {
         if let Some(to) = effect.strip_prefix("scene:") {
@@ -351,7 +368,7 @@ pub(crate) fn can_offer_action(state: &EngineState, actor: &str, action: &Action
         if let Some(enemy_id) = effect.strip_prefix("strike:") {
             return state.combat_catalog.enemies.iter().any(|enemy| {
                 enemy.world_id == state.world.world_id && enemy.scene_id == scene.scene_id
-                    && enemy.enemy_id == enemy_id && crate::combat::enemy_current_hp(state, enemy_id) > 0
+                    && enemy.enemy_id == enemy_id && crate::combat::enemy_engaged(state, enemy_id)
             });
         }
         true
@@ -394,6 +411,14 @@ pub fn validate_action(state: &EngineState, intent: &ActionIntent) -> Result<Act
     Ok(action.clone())
 }
 
+/// 该场景是否有尚未击倒的敌人（跨场景共享血量，以引擎进度为准）。
+pub(crate) fn scene_has_living_enemy(state: &EngineState, scene_id: &str) -> bool {
+    state.combat_catalog.enemies.iter().any(|enemy|
+        enemy.world_id == state.world.world_id
+            && enemy.scene_id == scene_id
+            && crate::combat::enemy_engaged(state, &enemy.enemy_id))
+}
+
 /// 5.6 / 验收 36：结算时重验动态前置条件；前序行动改变状态后失效条件不得强行沿用。
 pub fn check_preconditions(state: &EngineState, action: &ActionDef, actor: &str) -> Result<(), String> {
     if crate::drama::local_cast(state) && crate::night_shift::active(state)
@@ -426,6 +451,7 @@ pub fn check_preconditions(state: &EngineState, action: &ActionDef, actor: &str)
         } else if cond.starts_with("clue:") || cond.starts_with("missing_clue:")
             || cond.starts_with("keeper_beat:") || cond.starts_with("enemy_defeated:")
             || cond.starts_with("enemy_alive:") || cond.starts_with("enemy_wounded:")
+            || cond.starts_with("enemy_fled:")
             || cond.starts_with("missing_beat:") || cond.starts_with("round_gte:")
             || cond.starts_with("at_least:") || cond.starts_with("below:")
             || cond.starts_with("night:") || cond.starts_with("all_here:") || cond.starts_with("round_lt:") || cond.starts_with("any:") || cond.starts_with("elapsed:")

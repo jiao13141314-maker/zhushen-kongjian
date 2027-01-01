@@ -70,7 +70,7 @@ export function buildLedger(input:UiView):Ledger {
       const line=byKey.get(key);
       if(!line||!line.kind||line.kind==="私聊")continue;
       const origin=line.kind==="线索"?owner:undefined;
-      add({key,kind:line.kind,speaker:origin||line.speaker||line.kind,text:line.text,
+      add({key,kind:line.kind as Leaf["kind"],speaker:origin||line.speaker||line.kind,text:line.text,
         question:line.question,relation:line.relation,sight:line.sight,person:line.person??(origin?e.actor_id??undefined:undefined),
         title:line.kind==="旁白"?str(p.title):undefined,pin:line.kind==="线索"||!!p.epilogue});
     }

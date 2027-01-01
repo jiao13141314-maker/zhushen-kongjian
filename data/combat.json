@@ -7,5 +7,38 @@
   "defense_body_divisor": 2,
   "min_damage": 1,
   "formula": "命中后伤害 = max(1, 攻击力 - 目标防御力)。攻击力 = 2 + 体魄 + 强袭等级 + 装备伤害加成 + 血统/天赋伤害加成；防御力 = 1 + floor(体魄/2) + 装备护甲 + 血统/天赋护甲。伤害不掷骰；命中由既有 3D6 检定决定。",
-  "enemies": []
+  "enemy_hit_base": 10,
+  "enemy_formula": "敌方回合：命中 = 3D6 + 敌人攻击力 >= enemy_hit_base + 目标防御力；命中后伤害 = max(min_damage, 敌人攻击力 - 目标防御力)。attack_mode=single 每次攻击按回合轮转选一名同场景存活角色；aoe 每次攻击命中同场景全部存活角色；attacks_per_round 为每轮出手次数。",
+  "enemies": [
+    {
+      "enemy_id": "ENF_GLM_RAIDERS",
+      "name": "逐北会袭击者",
+      "description": "从站台柱影里窜出的黑斗篷武者，弯刀反着微光。目的不是取命，是试探队伍的斤两；女爵一到便会退走。",
+      "world_id": "GLM",
+      "scene_id": "S01",
+      "max_hp": 6,
+      "attack": 3,
+      "defense": 4,
+      "hp": 6,
+      "appears_when": "beat_fired:B01A",
+      "neutral_name": "黑斗篷袭击者",
+      "revealed_when": "any:beat_fired:B01R|beat_fired:B04",
+      "intel_attr": "观察",
+      "intel_difficulty": "hard",
+      "attack_mode": "single",
+      "attacks_per_round": 1
+    },
+    {
+      "enemy_id": "ENF_GLM_PARASITE",
+      "name": "泣血的新娘（神话生物）",
+      "description": "寄生于玛格丽•加兰皮囊之下的东西。现形时粉裙下探出的不是手臂，而是环形的、沾满旧血的指甲。",
+      "world_id": "GLM",
+      "scene_id": "S12",
+      "max_hp": 34,
+      "attack": 8,
+      "defense": 7,
+      "attack_mode": "single",
+      "attacks_per_round": 1
+    }
+  ]
 }

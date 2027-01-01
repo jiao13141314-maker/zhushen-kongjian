@@ -552,6 +552,8 @@ impl SessionState {
                 world_id: world.world_id.clone(),
                 world_data_version: world.world_data_version.clone(),
                 rules_version: state.rules.rules_version.clone(),
+                mode: "opening".into(), script_brief: String::new(),
+recent: Vec::new(),
                 summary: format!("购物已完成。请从下列尚未跑过的剧本里选下一本。只能选候选里的 beat_id；不要编造。候选：{}",
                     candidates.iter().map(|w| w.name.as_str()).collect::<Vec<_>>().join("、")),
                 candidates: candidates.iter().map(|w| KeeperCandidate {
@@ -559,6 +561,9 @@ impl SessionState {
                     title: w.name.clone(),
                     instruction: format!("{}：{}（{} 个场景、{} 个目标）", w.name, w.description,
                         w.scenes.len(), w.objectives.len()),
+                    has_local: false,
+                    kp_decide: false,
+                    local_preview: String::new(),
                 }).collect(),
             };
             let ids: Vec<String> = ctx.candidates.iter().map(|c| c.beat_id.clone()).collect();

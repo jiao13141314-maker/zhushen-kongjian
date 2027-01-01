@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "starters": {
-    "R01": "IN_FIRST_GLANCE",
-    "R02": "IN_RUSH",
-    "R03": "IN_GUIDE"
+    "R01": "IN_ESCAPE",
+    "R02": "IN_TIE",
+    "R03": "IN_LEDGER"
   },
   "recruits": {
     "cautious": [
@@ -49,210 +49,429 @@
       "name": "口供比对",
       "description": "已有线索时，自己的交际、观察检定 +1。",
       "motto": "我记着他上一回开的价。",
-      "rule": {"scope":"self","attrs":["交际","观察"],"when":"clue","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "观察"
+        ],
+        "when": "clue",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_FIRST_GLANCE",
       "name": "过目留影",
       "description": "自己尚无线索时，自己的观察检定 +1。",
       "motto": "第一眼看到的，往往比后来想的更真。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"no_clue","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "no_clue",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SEAM",
       "name": "识缝",
       "description": "操作机关时，自己的观察检定 +1。",
       "motto": "严丝合缝的地方总有一道灰。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"mechanism","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "mechanism",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SOFT_STEP",
       "name": "轻手轻脚",
       "description": "搜取线索或物品时，自己的体魄检定 +1。",
       "motto": "动过的东西，都得摆回原位。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"find","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "find",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_NIGHT_WATCH",
       "name": "独守",
       "description": "独处时，自己的意志检定 +1。",
       "motto": "一个人守夜，就不用分心听别人打鼾。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"alone","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "alone",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_STEADY",
       "name": "稳手",
       "description": "困难难度下，自己的观察检定 +1。",
       "motto": "越是看不清，越不能眨眼。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"hard","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "hard",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_ESCAPE",
       "name": "留条退路",
       "description": "面临受伤或战斗风险时，自己的体魄检定 +1。",
       "motto": "往前走三步，得知道怎么退两步。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"danger","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "danger",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_WARY",
       "name": "听声辨险",
       "description": "面临受伤或战斗风险时，自己的观察检定 +1。",
       "motto": "木头要裂开之前，先会喊一声。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"danger","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "danger",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_LED_BY_FACT",
       "name": "有据不乱",
       "description": "自己已有线索时，自己的意志检定 +1。",
       "motto": "只要有一件事是真的，我就能撑住。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"clue","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "clue",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_VEIL",
       "name": "藏锋",
       "description": "独处时，自己的交际、观察检定 +1。",
       "motto": "只有我们俩，这句话可以说了。",
-      "rule": {"scope":"self","attrs":["交际","观察"],"when":"alone","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "观察"
+        ],
+        "when": "alone",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_GRIT",
       "name": "咬紧牙关",
       "description": "受伤时，自己的意志检定 +1。",
       "motto": "疼归疼，我的手还能动。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"hurt","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "hurt",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_RUSH",
       "name": "抢先手",
       "description": "攻击敌人时，自己的体魄检定 +1。",
       "motto": "给我半步，剩下的我来。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"strike","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "strike",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_DEFIANT",
       "name": "迎敌不惧",
       "description": "生命全满时，自己的意志检定 +1。",
       "motto": "它肯露面，事就好办了。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"healthy","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "healthy",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_FORCE",
       "name": "破门惯手",
       "description": "操作机关时，自己的体魄检定 +1。",
       "motto": "这扇门认得肩膀的分量。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"mechanism","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "mechanism",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_FIT",
       "name": "脚下生根",
       "description": "生命全满时，自己的体魄检定 +1。",
       "motto": "脚跟站稳了，才能替人挡风。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"healthy","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "healthy",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SPARRING",
       "name": "看破架势",
       "description": "受伤后，自己的观察检定 +1。",
       "motto": "吃过第一拳，我就知道第二拳从哪儿来。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"hurt","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "hurt",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_BREATH",
       "name": "孤身突围",
       "description": "独处时，自己的体魄检定 +1。",
       "motto": "我一个人跑得更快。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"alone","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "alone",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_BOLD",
       "name": "临危喝令",
       "description": "面临受伤或战斗风险时，自己的交际、意志检定 +1。",
       "motto": "看着我，照我说的做。",
-      "rule": {"scope":"self","attrs":["交际","意志"],"when":"danger","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "意志"
+        ],
+        "when": "danger",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_UNBENT",
       "name": "硬脾气",
       "description": "困难难度下，自己的体魄、意志检定 +1。",
       "motto": "你说不可能，我偏要试。",
-      "rule": {"scope":"self","attrs":["体魄","意志"],"when":"hard","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄",
+          "意志"
+        ],
+        "when": "hard",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_FEINT",
       "name": "虚晃一招",
       "description": "有活敌在场时，自己的体魄、交际检定 +1。",
       "motto": "先让它看错我的打算。",
-      "rule": {"scope":"self","attrs":["体魄","交际"],"when":"threat","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄",
+          "交际"
+        ],
+        "when": "threat",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_WARMTH",
       "name": "善解人意",
       "description": "同场只有自己和一名队友时，自己的交际、意志检定 +1。",
       "motto": "我听得出来，谁在硬撑。",
-      "rule": {"scope":"self","attrs":["交际","意志"],"when":"pair","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "意志"
+        ],
+        "when": "pair",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_GUIDE",
       "name": "相互照看",
       "description": "有队友在场时，自己的观察检定 +1。",
       "motto": "习惯多回一次头。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"company","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "company",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_ANCHOR",
       "name": "有人同行",
       "description": "有队友在场时，自己的意志检定 +1。",
       "motto": "听见身边的脚步，我就走得动。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"company","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "company",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_LEAN",
       "name": "借把力",
       "description": "有队友在场时，自己的体魄检定 +1。",
       "motto": "你扶一手，我能再抬高半寸。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"company","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "company",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_PEACE",
       "name": "和事佬",
       "description": "同场至少三人时，自己的交际、观察检定 +1。",
       "motto": "你们俩都先坐下。",
-      "rule": {"scope":"self","attrs":["交际","观察"],"when":"three","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "观察"
+        ],
+        "when": "three",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SHARE",
       "name": "换个问法",
       "description": "搜取线索或物品时，自己的交际、意志检定 +1。",
       "motto": "他不想说名字，我们就从天气聊起。",
-      "rule": {"scope":"self","attrs":["交际","意志"],"when":"find","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "意志"
+        ],
+        "when": "find",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_BROKEN",
       "name": "苦中作乐",
       "description": "受伤时，自己的交际、体魄检定 +1。",
       "motto": "还有力气说笑，就还有盼头。",
-      "rule": {"scope":"self","attrs":["交际","体魄"],"when":"hurt","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "交际",
+          "体魄"
+        ],
+        "when": "hurt",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SEARCH",
       "name": "耐心寻物",
       "description": "搜取线索或物品时，自己的观察检定 +1。",
       "motto": "找丢东西，最忌讳催人。",
-      "rule": {"scope":"self","attrs":["观察"],"when":"find","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "观察"
+        ],
+        "when": "find",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_TIE",
       "name": "不丢下谁",
       "description": "同场至少三人时，自己的意志检定 +1。",
       "motto": "数够了人头，我才肯走。",
-      "rule": {"scope":"self","attrs":["意志"],"when":"three","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "意志"
+        ],
+        "when": "three",
+        "bonus": 1
+      }
     },
     {
       "talent_id": "IN_SHELTER",
       "name": "护送本能",
       "description": "同场至少三人时，自己的体魄检定 +1。",
       "motto": "我在后面垫着，放心往前走。",
-      "rule": {"scope":"self","attrs":["体魄"],"when":"three","bonus":1}
+      "rule": {
+        "scope": "self",
+        "attrs": [
+          "体魄"
+        ],
+        "when": "three",
+        "bonus": 1
+      }
     }
   ]
 }

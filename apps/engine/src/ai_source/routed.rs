@@ -25,6 +25,12 @@ impl Backoff {
         self.retry_at = round.saturating_add(1 << self.failures);
     }
 
+    /// 结构化输出格式错误只短暂暂停本阶段：最多隔 1 回合重试，不按指数关到 16 回合。
+    fn extend_format(&mut self, round: u32) {
+        self.failures = (self.failures + 1).min(1);
+        self.retry_at = round.saturating_add(1 << self.failures);
+    }
+
     fn failed(&mut self, round: u32, reason: &str) {
         if reason == "auth_failure" {
             // 该局使用固定凭据，重复发送同一个无效密钥没有意义。
@@ -267,8 +273,8 @@ impl DecisionSource for RoutedAiSource {
         self.bind(id);
         let reason = if let Some(reason) = failure {
             if reason == "structured_output_error" {
-                // 仅暂停出错阶段。通讯格式持续出错时，仍允许同一角色独立提交合法行动。
-                self.format_backoff.entry((id.into(), ctx.call_type)).or_default().extend(ctx.state.round);
+                // 仅短暂暂停出错阶段（最多隔 1 回合）。通讯格式出错时，仍允许同一角色独立提交合法行动。
+                self.format_backoff.entry((id.into(), ctx.call_type)).or_default().extend_format(ctx.state.round);
             } else {
                 self.backoff.entry(id.into()).or_default().failed(ctx.state.round, reason);
             }
@@ -354,5 +360,21 @@ impl DecisionSource for RoutedAiSource {
             Ok(_) => self.keeper_backoff = Backoff::default(),
         }
         result
+    }
+
+    fn decide_keeper_respond(&mut self, ctx: &KeeperContext)
+        -> Result<Option<crate::keeper::KeeperRespond>, String> {
+        let Some(keeper) = &mut self.keeper else { return Ok(None) };
+        let result = keeper.decide_keeper_respond(ctx);
+        match &result {
+            Err(_) => { /* 回应失败按沉默处理，不进 KP 主通道的退避 */ }
+            Ok(_) => {}
+        }
+        result
+    }
+
+    fn map_action(&mut self, state: &crate::state::EngineState, character_id: &str, intent_text: &str)
+        -> Option<String> {
+        self.players.get_mut(character_id)?.map_action_intent(state, character_id, intent_text)
     }
 }

@@ -34,6 +34,24 @@ const END_TEXT: Record<string, string> = {
   round_limit_reached: "回合耗尽，世界结束。",
 };
 
+/** 从事件流收集 action_id→中文名映射（WorldAdvanced/ActionSubmitted 都带 action_name）。 */
+export function actionNames(view: UiView): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const e of view.events) {
+    const p = e.payload ?? {};
+    const id = typeof p.action_id === "string" ? p.action_id : null;
+    const nm = typeof p.action_name === "string" ? p.action_name : null;
+    if (id && nm && !map.has(id)) map.set(id, nm);
+  }
+  return map;
+}
+
+/** 优先用事件流里的中文名，找不到再退回内置标签或原始 id。 */
+function labelFor(view: UiView, id: string | null): string {
+  if (!id) return "行动";
+  return actionNames(view).get(id) ?? actionLabel(id);
+}
+
 function nameOf(view: UiView, id: string | null, fallback = "某人"): string {
   return (id && view.characters.find((c) => c.id === id)?.name) || id || fallback;
 }
@@ -78,7 +96,7 @@ export function narrateEvent(view: UiView, e: EventEntry): StoryLine | null {
       break;
     }
     case "ActionSubmitted":
-      line = `${name}选择了「${str(p, "action_name") || actionLabel(str(p, "action_id") ?? "行动")}」。`;
+      line = `${name}决定「${str(p, "action_name") || labelFor(view, str(p, "action_id") ?? null)}」。`;
       break;
     case "CheckResolved": {
       const rolls = Array.isArray(p.rolls) ? p.rolls.filter((v): v is number => typeof v === "number") : [];
@@ -86,28 +104,26 @@ export function narrateEvent(view: UiView, e: EventEntry): StoryLine | null {
       const total = typeof p.total === "number" ? p.total : 0;
       const target = typeof p.target === "number" ? p.target : 0;
       const ok = p.success === true;
-      line = `${name}检定${ok ? "成功" : "失败"} · ${actionLabel(str(p, "action_id") ?? "检定")}：${rolls.join("+")} ${
-        modifier >= 0 ? "+ " : "- "
-      }${Math.abs(modifier)} = ${total}，目标 ${target}。`;
+      line = `${name}${labelFor(view, str(p, "action_id") ?? null)}检定${ok ? "成功" : "失败"}：${total}/${target}（${rolls.join("+")}${modifier >= 0 ? "+" : "−"}${Math.abs(modifier)}）。`;
       break;
     }
     case "DamageApplied": {
       const isRetaliation = str(p, "source") === "enemy_retaliation";
+      const amount = typeof p.amount === "number" ? p.amount : "?";
       const formula = isRetaliation && typeof p.attack === "number"
-        ? `（${str(p, "enemy_name") ?? "敌人"}反击：${p.attack} − ${p.defense}）`
+        ? `（${str(p, "enemy_name") ?? "敌人"}反击）`
         : "";
-      line = `${name} 受到了 ${typeof p.amount === "number" ? p.amount : "?"} 点伤害${formula}${
-        typeof p.hp_after === "number" ? `，生命 ${p.hp_after}` : ""
+      line = `${name}受伤 −${amount}${formula}${
+        typeof p.hp_after === "number" ? `，生命剩 ${p.hp_after}` : ""
       }。`;
       break;
     }
     case "EnemyDamaged": {
       const enemy = str(p, "enemy_name") ?? target;
-      line = `${name} 击中 ${enemy}：攻击 ${typeof p.attack === "number" ? p.attack : "?"} − 防御 ${
-        typeof p.defense === "number" ? p.defense : "?"
-      } = ${typeof p.damage === "number" ? p.damage : "?"} 点伤害（剩余 ${
-        typeof p.hp_after === "number" ? p.hp_after : "?"
-      }/${typeof p.hp_before === "number" ? p.hp_before : "?"}）。`;
+      line = `${name}击中${enemy} −${typeof p.damage === "number" ? p.damage : "?"}${
+        typeof p.hp_after === "number" && typeof p.hp_before === "number"
+          ? `（剩 ${p.hp_after}/${p.hp_before}）` : ""
+      }。`;
       break;
     }
     case "EnemyDefeated":

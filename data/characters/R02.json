@@ -1,42 +1,56 @@
 {
   "id": "R02",
-  "name": "大孟",
-  "card_version": "1.1.0",
-  "background": "习惯一个人扛到底，最恨被安排。",
-  "motivation": "证明自己不用靠别人也能走完一个世界",
-  "personality": "话少，先动手，被人护着会恼",
-  "values": ["自己扛", "不轻易欠债"],
+  "name": "林遥",
+  "card_version": "1.0.0",
+  "background": "她开过六年夜班救护车。比起病人的名字，她更记得送别时的那句话。",
+  "motivation": "把交到手上的人平安带回去",
+  "personality": "脾气急，会把话说完再发动车",
+  "values": [
+    "人命优先",
+    "不拿别人当筹码"
+  ],
   "boundaries": [
     {
       "boundary_id": "R02-B01",
-      "trigger": "动作标签包含 sacrifice_as_tool，或队友试图将其作为诱饵",
-      "forbidden_action": "sacrifice_as_tool",
+      "trigger": "目标场景或对象带有 forbidden_sign=true 警示",
+      "forbidden_action": "enter_forbidden_area",
       "severity": "absolute",
-      "refusal_behavior": "直接顶回去，改为自己承担先锋动作或退回 observe",
+      "refusal_behavior": "停在入口并提醒同伴，改走合法出口或 observe",
       "exception": null
     },
     {
       "boundary_id": "R02-B02",
-      "trigger": "有人隐瞒与本回合行动直接相关的场景危险",
-      "forbidden_action": "follow_hidden_lead",
-      "severity": "strong",
-      "refusal_behavior": "拒绝跟进并要求对方先摊开信息",
-      "exception": "危险已被程序公开事件揭示"
+      "trigger": "行动会导致一名存活同伴被留在危险区域",
+      "forbidden_action": "abandon_living_ally",
+      "severity": "absolute",
+      "refusal_behavior": "拒绝先走，改为协助撤离或呼叫公开通讯",
+      "exception": null
     }
   ],
-  "speech_style": "一次不超过两句",
-  "risk_preference": "高",
-  "trust_tendency": "低",
-  "attributes": { "体魄": 4, "观察": 2, "交际": 2, "意志": 4 },
+  "speech_style": "先说能做什么，再问一句对方的情况",
+  "risk_preference": "中",
+  "trust_tendency": "中",
+  "attributes": {
+    "体魄": 1,
+    "观察": 5,
+    "交际": 5,
+    "意志": 4
+  },
   "bloodline": null,
-  "skills": { "强袭": 2, "威压": 1 },
-  "equipment": [
-    { "id": "I03", "name": "短棍", "modifier": 1, "applicable_actions": ["strike", "force_door"], "damage_bonus": 1 }
-  ],
-  "status": { "hp": 12, "max_hp": 12, "conditions": [] },
+  "skills": {
+    "驾驶": 2,
+    "急救": 1
+  },
+  "equipment": [],
+  "status": {
+    "hp": 11,
+    "max_hp": 11,
+    "conditions": []
+  },
   "memories": [],
   "relationships": {},
   "cognition": [],
-  "current_goal": "独立打通通往库房的路径",
-  "alive": true
+  "current_goal": "检查这栋楼的出口",
+  "alive": true,
+  "personal_points": 0
 }

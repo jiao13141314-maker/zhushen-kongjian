@@ -1,43 +1,56 @@
 {
   "id": "R01",
-  "name": "沈九",
+  "name": "季川",
   "card_version": "1.0.0",
-  "background": "在旧城区靠倒卖情报活下来的人，习惯先算退路再开口。",
-  "motivation": "活着回大厅，且每次都要带回至少一条能卖的情报",
-  "personality": "谨慎、算账快，习惯先问「你要什么」再决定说不说",
-  "values": ["情报等价交换", "不欠人情"],
+  "background": "她开过六年夜班救护车。比起病人的名字，她更记得送别时的那句话。",
+  "motivation": "把交到手上的人平安带回去",
+  "personality": "脾气急，会把话说完再发动车",
+  "values": [
+    "人命优先",
+    "不拿别人当筹码"
+  ],
   "boundaries": [
     {
       "boundary_id": "R01-B01",
-      "trigger": "场景 fact 标记为 no_exit_route=true，或目标动作标签包含 trade_no_exit",
-      "forbidden_action": "trade_no_exit",
+      "trigger": "目标场景或对象带有 forbidden_sign=true 警示",
+      "forbidden_action": "enter_forbidden_area",
       "severity": "absolute",
-      "refusal_behavior": "先自嘲一句，然后退回 observe 或改用等价交换的合法动作",
+      "refusal_behavior": "停在入口并提醒同伴，改走合法出口或 observe",
       "exception": null
     },
     {
       "boundary_id": "R01-B02",
-      "trigger": "动作要求为他人承担伤害且自身无收益",
-      "forbidden_action": "shield_other",
-      "severity": "strong",
-      "refusal_behavior": "明确拒绝并抛出替代交易条件",
-      "exception": "对方先交付了等价情报且自身退路完整"
+      "trigger": "行动会导致一名存活同伴被留在危险区域",
+      "forbidden_action": "abandon_living_ally",
+      "severity": "absolute",
+      "refusal_behavior": "拒绝先走，改为协助撤离或呼叫公开通讯",
+      "exception": null
     }
   ],
-  "speech_style": "短句，爱用反问，少用感叹",
-  "risk_preference": "低",
-  "trust_tendency": "中（先信一半）",
-  "attributes": { "体魄": 2, "观察": 4, "交际": 3, "意志": 3 },
+  "speech_style": "先说能做什么，再问一句对方的情况",
+  "risk_preference": "中",
+  "trust_tendency": "中",
+  "attributes": {
+    "体魄": 4,
+    "观察": 2,
+    "交际": 2,
+    "意志": 5
+  },
   "bloodline": null,
-  "skills": { "情报搜集": 2, "谈判": 2 },
-  "equipment": [
-    { "id": "I01", "name": "卷尺", "modifier": 0, "applicable_actions": ["survey_room"] },
-    { "id": "I02", "name": "旧手机", "modifier": 1, "applicable_actions": ["scan_signal"] }
-  ],
-  "status": { "hp": 10, "max_hp": 10, "conditions": [] },
+  "skills": {
+    "驾驶": 2,
+    "急救": 1
+  },
+  "equipment": [],
+  "status": {
+    "hp": 11,
+    "max_hp": 11,
+    "conditions": []
+  },
   "memories": [],
   "relationships": {},
   "cognition": [],
-  "current_goal": "带回至少一条能卖的情报",
-  "alive": true
+  "current_goal": "检查这栋楼的出口",
+  "alive": true,
+  "personal_points": 0
 }

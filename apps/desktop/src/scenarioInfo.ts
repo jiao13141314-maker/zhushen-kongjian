@@ -1,10 +1,5 @@
 /// <reference types="vite/client" />
 import type { RosterPreview, ScenarioOption } from "./types";
-import sizes07 from "../../../data/season07/party_sizes.json" with {type:"json"};
-import sizes08 from "../../../data/season08/party_sizes.json" with {type:"json"};
-import sizes11 from "../../../data/season11/party_sizes.json" with {type:"json"};
-import sizes10 from "../../../data/season10/party_sizes.json" with {type:"json"};
-import sizes09 from "../../../data/season09/party_sizes.json" with {type:"json"};
 
 export const scenarioCategories = ["入门", "怪谈", "穿越", "长线", "对抗", "激斗", "其他"] as const;
 export type ScenarioCategory = typeof scenarioCategories[number];
@@ -46,7 +41,7 @@ const hunt09=[{id:mallId,path:"/mall",place:"百货大楼",role:"夜班保安"}]
 const oath10=[{id:oathId,path:"/oath",place:"残梦事务所",role:"残梦帮派成员"}] as const;
 const cliff11=[{id:cliffId,path:"/cliff",place:"501 病房",role:"病人"}] as const;
 const episodes=edition11?cliff11:edition10?oath10:edition09?hunt09:collection08;
-export const cliffParty=sizes11[cliffId];
+export const cliffParty:ScenarioOption["party"]=undefined;
 export function wardMates(cast:ScenarioInfo["cast"],count:number){
   return cast.filter(p=>p.name!=="俞新杰").slice(0,6-Math.min(4,Math.max(2,count)));
 }
@@ -62,11 +57,11 @@ export function recommendedCrew(world:ScenarioOption|undefined,roster:readonly R
 }
 export const entry08=(path:string)=>episodes.find(c=>c.path===path.replace(/\/$/,""))?.id??"";
 export function worlds08(worlds:readonly ScenarioOption[]):ScenarioOption[]{
-  const sizes:Record<string,ScenarioOption["party"]>=edition11?sizes11:edition10?sizes10:edition09?sizes09:sizes08;
+  const sizes:Record<string,ScenarioOption["party"]>={};
   return episodes.flatMap(({id})=>{
     const w=worlds.find(w=>w.world_id===id);
     if(!w)return [];
-    const limits=w.party??(sizes[id]??(id===mallId?sizes07[mallId]:undefined));
+    const limits=w.party??sizes[id];
     // Both collections default to two speakers. Keep the 07 standalone settings intact.
     const party=id===mallId&&limits&&limits.min<=2&&limits.max>=2
       ? {...limits,min:2,recommended:2}:limits;

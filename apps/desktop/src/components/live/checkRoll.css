@@ -1,0 +1,60 @@
+/* 判定块：与小说正文同宽，金色「判定」印记 + 骰子，一眼能看出这里发生了一次判定 */
+.novel-roll .chk-card{
+  margin:.75em 0 .8em;padding:.55em .85em .62em;border-left:3px solid #d7a968;border-radius:8px;
+  background:linear-gradient(90deg,#1c2a32f2,#141f27e6 68%,#131d2590);
+  color:#e9e3d4;font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.5;
+  box-shadow:0 0 0 1px #2b3c46 inset;position:relative;max-width:100%
+}
+.novel-roll .chk-card.is-fresh{animation:chk-in .4s ease both,chk-glow 1.6s ease .05s}
+@keyframes chk-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes chk-glow{
+  0%{box-shadow:0 0 0 1px #4e6773 inset,0 0 0 0 #d7a96800}
+  28%{box-shadow:0 0 0 1px #d7a968 inset,0 0 22px 2px #d7a9686b}
+  100%{box-shadow:0 0 0 1px #2b3c46 inset,0 0 0 0 #d7a96800}
+}
+.chk-head{display:flex;align-items:center;gap:.55em;flex-wrap:wrap}
+.chk-seal{
+  font-weight:700;font-size:.76em;letter-spacing:.2em;padding:.1em .42em .1em .55em;border-radius:4px;
+  color:#1b140b;background:linear-gradient(180deg,#f0cf94,#cfa35f);box-shadow:0 1px 0 #fff3d24d inset,0 2px 5px #0005;
+  white-space:nowrap
+}
+.chk-title{font-weight:600;font-size:.94em;color:#f2e4c6;letter-spacing:.02em}
+.chk-title b{color:#ffe9bd;font-weight:700}
+.chk-verdict{margin-left:auto;font-weight:700;font-size:.92em;letter-spacing:.08em;white-space:nowrap}
+.chk-card.ok .chk-verdict{color:#93e0c1}
+.chk-card.fail .chk-verdict{color:#f2a78f}
+.chk-body{display:flex;align-items:center;gap:.72em;flex-wrap:wrap;margin-top:.45em}
+.chk-dice{display:inline-flex;gap:.42em;align-items:center}
+.chk-die{
+  width:27px;height:27px;border-radius:6px;padding:3px;gap:1px;flex:none;display:grid;
+  grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  background:linear-gradient(145deg,#fbf2df,#e2d0b0);
+  box-shadow:inset 0 -2px 3px #b9a482,inset 0 1px 0 #fffaf0,0 2px 6px #00000073
+}
+.chk-die .pip{display:block;border-radius:50%;background:transparent}
+.chk-die .pip.on{background:#3a2c20;box-shadow:inset 0 1px 1px #0006}
+.chk-die.is-rolling{animation:die-tumble .26s linear infinite}
+@keyframes die-tumble{
+  0%{transform:translateY(0) rotate(-10deg)}
+  25%{transform:translateY(-5px) rotate(8deg)}
+  50%{transform:translateY(1px) rotate(-4deg) scale(1.05)}
+  75%{transform:translateY(-2px) rotate(9deg)}
+  100%{transform:translateY(0) rotate(-10deg)}
+}
+.chk-math{display:inline-flex;align-items:baseline;gap:.38em;flex-wrap:wrap;font-size:.88em;
+  color:#cdbfa6;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.chk-math b{font-size:1.14em;color:#fbe9c4;font-weight:700}
+.chk-eq{color:#8ea0a8}
+.chk-target{color:#9fb4bd}
+.chk-card.intel .chk-members{display:flex;flex-direction:column;gap:.32em;margin-top:.45em}
+.chk-member{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;font-size:.92em;
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.chk-member .chk-who{font-weight:600;color:#e4d7bd;min-width:2.7em}
+.chk-member .chk-mark{font-weight:700;width:1em;text-align:center}
+.chk-member.ok .chk-mark{color:#93e0c1}
+.chk-member.fail .chk-mark{color:#f2a78f}
+.chk-dice.small .chk-die{width:20px;height:20px;padding:2px;border-radius:5px}
+.chk-dice.small{gap:.32em}
+@media(prefers-reduced-motion:reduce){
+  .novel-roll .chk-card.is-fresh,.chk-die.is-rolling{animation:none}
+}

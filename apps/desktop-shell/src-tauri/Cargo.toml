@@ -2,7 +2,7 @@
 # 本 crate 已在工作区 exclude 列表，避免 Linux 沙箱 cargo test --workspace 拉取 Windows 桌面依赖。
 [package]
 name = "maingodspace-desktop"
-version = "0.16.2"
+version = "0.17.0"
 edition = "2021"
 build = "build.rs"
 

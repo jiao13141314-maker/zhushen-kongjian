@@ -25,6 +25,13 @@
 .novel-roll p.novel-hush,.novel-roll p.novel-entry{color:#9aafbb;font-size:.89em}
 .novel-roll .novel-hush svg{margin-right:5px;vertical-align:middle}
 .novel-roll p.novel-evidence{color:#a9e3d6}
+.novel-roll p.novel-settle{font-size:.8em;color:#7e99a6;background:#0e1c26;border:1px solid #1e3140;
+  border-radius:7px;padding:.08em .75em;width:fit-content;max-width:100%;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;line-height:1.7}
+.novel-roll p.novel-fell{color:#e8a883;font-weight:600;letter-spacing:.05em}
+.novel-roll .active-para{animation:novel-in .55s ease both}
+@keyframes novel-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.novel-roll .active-para{animation:none}}
 dialog.game-dialog.novel-dialog{width:min(880px,95vw);max-height:94dvh;background:#111e26;border-color:#4a5960}
 dialog.novel-dialog .dialog-body{gap:0;overflow:hidden;padding:0;max-height:91dvh;height:min(910px,91dvh)}
 .novel-dialog .dialog-heading{margin:0;padding:16px 24px 10px}
@@ -52,3 +59,18 @@ dialog.novel-dialog .dialog-body{gap:0;overflow:hidden;padding:0;max-height:91dv
   .novel-roll .novel-cut small{font-size:11px}
   .stream-panel .feed-caption .novel-expand{margin-inline-end:0}
 }
+
+/* 场景转场：明确写出离开哪里、前往哪里、由谁带路 */
+.novel-roll .novel-transit{
+  margin:.95em 0 .55em;padding:.5em .9em .58em;border-left:3px solid #7fb6c9;border-radius:7px;
+  background:linear-gradient(90deg,#15262ef2,#111e2670);color:#d8e6ea
+}
+.novel-roll .novel-transit .transit-route{display:flex;align-items:center;gap:.55em;flex-wrap:wrap;
+  font:600 .92em/1.6 "Microsoft YaHei","PingFang SC",sans-serif;letter-spacing:.08em;color:#9ad6e6}
+.novel-roll .novel-transit .transit-route i{font-style:normal;color:#eac897;font-size:1.12em}
+.novel-roll .novel-transit .transit-to{color:#ffe1ad}
+.novel-roll .novel-transit .transit-detail{margin:.22em 0 0;font-size:.93em;color:#c5d7dd;line-height:1.75}
+.novel-roll .novel-transit .transit-detail strong{color:#eac897;font-weight:600}
+/* 行动决定、天赋生效等机制附注：弱化显示，不抢正文 */
+.novel-roll p.novel-meta{font-size:.8em;color:#88a2af;letter-spacing:.02em;margin:.28em 0;line-height:1.7}
+@media(prefers-reduced-motion:reduce){.novel-roll .novel-transit{animation:none}}

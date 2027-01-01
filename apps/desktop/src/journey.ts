@@ -38,13 +38,15 @@ export function placeName(view:Pick<Snapshot,"scene_id"|"scene_name">,id:string)
 export function journey(view:Snapshot){
   const {people,events,initial,living}=journeyStart(view);
   const rooms=new Map<string,Place>();
-  function discover(id:string){
-    if(!id||rooms.has(id))return;
-    const label=placeName(view,id);
-    rooms.set(id,{id,name:label,short:label});
+  function discover(id:string,label?:string){
+    if(!id)return;
+    const old=rooms.get(id);
+    if(old && (!label || old.name!==id))return;
+    const shown=label||placeName(view,id);
+    rooms.set(id,{id,name:shown,short:shown});
   }
   const positions=new Map(initial);
-  positions.forEach(discover);
+  positions.forEach(id=>discover(id));
   const visits:Visit[]=[];
   const walks=new Map<string,Visit>();
   let move:Visit|undefined;
@@ -80,8 +82,8 @@ export function journey(view:Snapshot){
       continue;
     }
     const from=name(p.scene_from);
-    discover(from);
-    discover(room);
+    discover(from, name(p.scene_from_name));
+    discover(room, name(p.scene_to_name));
     const action=walking.get(id);
     walking.delete(id);
     const label=action?.round_id===e.round_id&&action.payload.scene_id===from?name(action.payload.action_name):"";
@@ -94,7 +96,7 @@ export function journey(view:Snapshot){
   }
   finish();
   const present=new Map(people.map(c=>[c.id,c.scene_id||positions.get(c.id)||view.scene_id]));
-  present.forEach(discover);
+  present.forEach(id=>discover(id));
   discover(view.scene_id);
   const occupied=new Set(people.filter(c=>c.alive).map(c=>present.get(c.id)));
   const lastMove=[...visits].reverse().find(v=>!!v.from);

@@ -20,3 +20,6 @@
 .text-playback .lc-trigger[data-status="朗读中"]{color:#94e0d1}
 .text-playback .text-replay:hover,.text-playback .lc-trigger:hover{background:#1f3d47}
 @media(max-width:780px){.scene-playback{flex-direction:row;align-items:center;flex-wrap:wrap;flex:auto;max-width:100%}}
+
+.story-feed .meta-row p{font-size:12.5px;color:#8ea7b3}
+.story-feed [data-kind="判定"] .feed-words{min-width:0}

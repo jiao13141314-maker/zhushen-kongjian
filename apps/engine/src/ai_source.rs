@@ -86,9 +86,18 @@ impl AiDecisionSource {
         let scene = state.scene(role_id);
         let mut lines = vec![
             format!("第 {} 回合。世界：{}。", state.round, state.world.name),
-            format!("当前场景：{}（{}）：{}", scene.name, scene.scene_id, scene.description),
-            format!("可见信息：{}", scene.visible_information.join("；")),
         ];
+        // 信息总线：剧本世界里队员对世界的认知只来自 KP 旁白与公开事件。
+        // 场景只给名字；描述、可见信息、敌人名单不再直喂。
+        if crate::drama::serial(state) {
+            lines.push(format!("当前场景：{}。具体所见以 KP 的描述为准。", scene.name));
+            if state.scene_observed(role_id, &scene.scene_id) && !scene.visible_information.is_empty() {
+                lines.push(format!("你已观察过这里：{}", scene.visible_information.join("；")));
+            }
+        } else {
+            lines.push(format!("当前场景：{}（{}）：{}", scene.name, scene.scene_id, scene.description));
+            lines.push(format!("可见信息：{}", scene.visible_information.join("；")));
+        }
         // 序章只给出入场时知道的任务。后续目标可能含有尚未出场的人物、机关或答案。
         let assignment = crate::ensemble::script(state).filter(|_| crate::drama::serial(state))
             .map(|script| script.assignment.trim()).filter(|task| !task.is_empty());
@@ -118,16 +127,27 @@ impl AiDecisionSource {
             if let Some(value) = state.fact_value(&scene.scene_id, &fact.fact_id).filter(|v| !v.is_null()) {
                 if fact.fact_type == "meter" && crate::drama::serial(state) {
                     lines.push(format!("当前仪表（以此为准） {} = {}", fact.fact_id, value));
-                } else {
+                } else if !crate::drama::serial(state) {
                     lines.push(format!("已知事实 {} = {}", fact.fact_id, value));
                 }
             }
         }
+        // 已登场敌人：血条始终给；攻/防数值只有被动察觉成功（全队共享）后才给。
+        // 信息总线开启时同样如此：队员知道谁在袭击，但看不清路数就只能看到体力。
         for enemy in &state.combat_catalog.enemies {
-            if enemy.world_id == state.world.world_id && enemy.scene_id == scene.scene_id {
+            if enemy.world_id == state.world.world_id && enemy.scene_id == scene.scene_id
+                && crate::combat::enemy_engaged(state, &enemy.enemy_id)
+            {
                 let hp = crate::combat::enemy_current_hp(state, &enemy.enemy_id);
-                if hp > 0 {
-                    lines.push(format!("场内敌人：{}（体力 {}/{}）", enemy.name, hp, enemy.max_hp));
+                let name = crate::combat::enemy_display_name(state, enemy);
+                let intel = crate::drama::serial(state)
+                    && crate::combat::enemy_intel_known(state, &enemy.enemy_id);
+                if intel {
+                    lines.push(format!(
+                        "场内敌人：{}（体力 {}/{}；你们已看破它的路数：攻击 {}、防御 {}）",
+                        name, hp, enemy.max_hp, enemy.attack, enemy.defense));
+                } else {
+                    lines.push(format!("场内敌人：{}（体力 {}/{}）", name, hp, enemy.max_hp));
                 }
             }
         }
@@ -154,6 +174,60 @@ impl AiDecisionSource {
             resources.push_str(&hint);
         }
         resources
+    }
+
+    /// 行动意图映射：模型给出自由意图（action_id 非法）时，把意图映射到场景合法动作。
+    /// 没有合适动作返回 None，走原有拒绝流程。
+    fn map_action_intent(&mut self, state: &EngineState, character_id: &str, intent_text: &str)
+        -> Option<String> {
+        let text = intent_text.trim();
+        if text.is_empty() { return None; }
+        let scene = state.scene(character_id);
+        let options: Vec<String> = scene.legal_actions.iter()
+            .map(|a| format!("- {}：{}（{}）", a.action_id, a.name, a.description))
+            .collect();
+        if options.is_empty() { return None; }
+        let system_prompt = "你是行动映射器。把角色的自由行动意图匹配到唯一合法动作 id；\
+            意图与任何动作都不匹配时返回 null。只输出一个 JSON 对象：\
+            {\"action_id\":\"动作id\"} 或 {\"action_id\":null}，不要其他文字。".to_string();
+        let user_prompt = format!("意图：{text}\n可选动作：\n{}", options.join("\n"));
+        let mut hasher = Sha256::new();
+        hasher.update(system_prompt.as_bytes());
+        hasher.update(b"\n--\n");
+        hasher.update(user_prompt.as_bytes());
+        let prompt_hash = format!("{:x}", hasher.finalize());
+        let seed = IdentitySeed {
+            role_id: character_id.to_string(),
+            world_id: state.world.world_id.clone(),
+            round: state.round,
+            call_type: AiCallType::Action,
+            call_seq: 0,
+            character_card_version: "mapper_v1".into(),
+            prompt_hash,
+            world_data_version: state.world.world_data_version.clone(),
+            rules_version: state.rules.rules_version.clone(),
+        };
+        let req = AiRequest {
+            seed,
+            system_prompt,
+            user_prompt,
+            visibility: "private".into(),
+            timeout_seconds: self.gateway.config.timeout_seconds.min(30).max(10),
+            request_id: format!("r{}-{}-mapper", state.round, character_id),
+        };
+        let outcome = self.gateway.call(&req);
+        if outcome.failure.is_some() { return None; }
+        let trimmed = outcome.response_text.trim();
+        let json_text = match (trimmed.find('{'), trimmed.rfind('}')) {
+            (Some(a), Some(b)) if a <= b => &trimmed[a..=b],
+            _ => trimmed,
+        };
+        #[derive(serde::Deserialize)]
+        struct Mapped { #[serde(default)] action_id: Option<String> }
+        let mapped: Mapped = serde_json::from_str(json_text).ok()?;
+        let id = mapped.action_id?;
+        // 映射结果必须真的合法。
+        scene.legal_actions.iter().any(|a| a.action_id == id).then_some(id)
     }
 
     fn build_request(
@@ -207,6 +281,22 @@ impl AiDecisionSource {
             visible.push(format!("只有你知道的当班经历，供自己判断，别照念。{note}"));
         }
         visible.extend(suggestions);
+        // 言行合一：行动阶段回看本人本回合的公开发言，行动不得与发言矛盾。
+        if ctx.call_type == CallType::Action {
+            let own: Vec<String> = ctx.public_events.iter().rev()
+                .take_while(|e| e.round_id == state.round)
+                .filter(|e| e.event_type == "CommunicationSent" && e.visibility == "public"
+                    && e.payload["kind"] == "public"
+                    && e.actor_id.as_deref() == Some(role_id))
+                .filter_map(|e| e.payload["body"].as_str().map(str::to_string))
+                .collect();
+            if !own.is_empty() {
+                visible.push(format!(
+                    "你本回合已公开说过：{}。你的行动必须与这些发言一致；\
+                     若要做未宣告过的重大动作，在 intent 里写明这是临时起意及原因。",
+                    own.join(" / ")));
+            }
+        }
         if let Some(hint) = tactics::correction(ctx) {
             visible.push(hint);
         }
@@ -460,6 +550,55 @@ impl DecisionSource for AiDecisionSource {
         choice.output_tokens = outcome.output_tokens;
         Ok(Some(choice))
     }
+
+    /// KP 回应调用：队员发言后，KP 决定是否补话。解析失败按沉默处理，绝不阻塞回合。
+    fn decide_keeper_respond(&mut self, ctx: &crate::keeper::KeeperContext)
+        -> Result<Option<crate::keeper::KeeperRespond>, String> {
+        let system_prompt = std::fs::read_to_string(self.data_dir.join("prompts").join("keeper_v1.md"))
+            .map_err(|e| format!("读取 keeper_v1.md 失败：{e}"))?;
+        let user_prompt = serde_json::to_string_pretty(ctx)
+            .map_err(|e| format!("KP 回应上下文序列化失败：{e}"))?;
+        let mut hasher = Sha256::new();
+        hasher.update(system_prompt.as_bytes());
+        hasher.update(b"\n--\n");
+        hasher.update(user_prompt.as_bytes());
+        let prompt_hash = format!("{:x}", hasher.finalize());
+        let seed = IdentitySeed {
+            role_id: "keeper".into(),
+            world_id: ctx.world_id.clone(),
+            round: ctx.round,
+            call_type: AiCallType::Action,
+            call_seq: 0,
+            character_card_version: "keeper_v1".into(),
+            prompt_hash,
+            world_data_version: ctx.world_data_version.clone(),
+            rules_version: ctx.rules_version.clone(),
+        };
+        let req = AiRequest {
+            seed,
+            system_prompt,
+            user_prompt,
+            visibility: "public".into(),
+            timeout_seconds: self.gateway.config.timeout_seconds,
+            request_id: format!("r{}-keeper-reply", ctx.round),
+        };
+        let outcome = self.gateway.call(&req);
+        if let Some(f) = outcome.failure {
+            return Err(format!("{}: {}", f.category.as_str(), f.message));
+        }
+        let trimmed = outcome.response_text.trim();
+        let json_text = match (trimmed.find('{'), trimmed.rfind('}')) {
+            (Some(a), Some(b)) if a <= b => &trimmed[a..=b],
+            _ => trimmed,
+        };
+        let respond: crate::keeper::KeeperRespond = serde_json::from_str(json_text)
+            .unwrap_or(crate::keeper::KeeperRespond::default());
+        let mut respond = respond;
+        respond.input_tokens = outcome.input_tokens;
+        respond.output_tokens = outcome.output_tokens;
+        Ok(Some(respond))
+    }
+
 }
 
 fn to_script_payload(stage: CallType, role_id: &str, out: StructuredOutput) -> ScriptPayload {

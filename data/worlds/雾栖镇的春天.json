@@ -1,0 +1,2868 @@
+{
+  "schema_version": 1,
+  "world_data_version": "2.1.0",
+  "world_id": "GLM",
+  "name": "雾栖镇的春天",
+  "description": "战后初春，你们扮作晨星侦探社的外援调查员，把一枚受诅咒的祖传戒指（K-105）护送回边境小镇雾栖。交接当夜，德高望重的老教士葛礼死在空置的教堂门口——再过一天，就是全镇欢庆的迎春节。",
+  "world_tier": 2,
+  "max_rounds": 20,
+  "starting_scene_id": "S01",
+  "world_rules": [
+    "身份保密：队伍对外身份是「晨星侦探社请来的外援调查员」；NPC 不主动点破。",
+    "证词可能不实：证人卡尔文在案为冒充者，其一切证言不可作为事实依据；对证人通灵/读心所得按剧本给定的战场幻象演出，不指向真实记忆。",
+    "反占卜：凡沾有水晶粉末的目标（教堂命案现场、小巷尸体、证物袋）不可被占卜或通灵，相关检定一律失败，演出为「一片漆黑」；未沾粉末的地点（公寓、餐厅、公司、山中避难所）占卜正常。",
+    "事实锁死：凶手真身、作案顺序、寄生者宿主以 facts 为准；KP 与角色 AI 不得发明新事实、新凶手或新结局，只允许演出 candidates 范围内的真相。",
+    "支线约束：餐厅流言、旧合照、军功章、公司账册等支线只提供信息与氛围，不得改变主线事实或结局判定。",
+    "空白时段：场景之间未写明的时段只做过渡演出（赶路、用餐、气氛），不得推进命案、内部肃清、献祭布置等主线事件。",
+    "终局约束：迎春夜对峙必须先经历「指认寄生者」；指认成立后神话生物才现形。TE 线（弥洛获救）与 NE 线（弥洛死亡）由 fact:milo_saved 决定。",
+    "里昂•罗契知晓自己将死于迎春之夜；在 fact:parasite_revealed=true 之前任何角色不得明说，只能以疲惫、失眠、反常的平静等细节暗示。",
+    "银盒中的 K-105 在 fact:parasite_revealed=true 前不得被任何角色打开或佩戴；里昂在终局的调包行为由 KP 演出，不属于玩家可探测信息。"
+  ],
+  "objectives": [
+    {
+      "objective_id": "O01",
+      "description": "完成 K-105 的交接，并在雾栖镇停留观察其封存状况",
+      "hidden": false
+    },
+    {
+      "objective_id": "O02",
+      "description": "查明葛礼教士命案的真正主使，并在迎春夜当众了结此事",
+      "hidden": false
+    },
+    {
+      "objective_id": "O03",
+      "description": "当众揭穿「泣血的新娘」的真身",
+      "hidden": true
+    },
+    {
+      "objective_id": "O04",
+      "description": "让弥洛•加兰活着看到迎春节之后",
+      "hidden": true
+    }
+  ],
+  "objective_rules": {
+    "O01": [
+      "fact:S02:relic_delivered=true"
+    ],
+    "O02": [
+      "fact:S12:parasite_revealed=true",
+      "fact:S13:finale_resolved=true"
+    ],
+    "O03": [
+      "fact:S12:parasite_revealed=true"
+    ],
+    "O04": [
+      "fact:S12:milo_saved=true"
+    ]
+  },
+  "ending_conditions": {
+    "world_cleared": [
+      "objective:O01",
+      "objective:O02"
+    ],
+    "world_failed": [
+      "all_objectives_impossible"
+    ]
+  },
+  "rewards": {
+    "clear_bonus": 120,
+    "items": [],
+    "notes": "O03 与 O04 全达成按 TE 线收尾（建议评级 A 及以上）：里昂以调包的戒指自救，弥洛活到春天之后，里昂死后留下早已写好的告别信。未达成按 NE 线收尾（建议评级 B 至 C）：里昂随神话生物一同消亡，戒指由队伍按 S13 的选择处置。"
+  },
+  "tags": [
+    "V2.0",
+    "改编",
+    "调查",
+    "推理",
+    "双结局",
+    "边境小镇"
+  ],
+  "scenes": [
+    {
+      "scene_id": "S01",
+      "name": "雾栖小站",
+      "description": "一座有些年头的边境小站：战争的侵袭让它显得破旧，候车厅的战时告示卷边斑驳，站内装饰带着明显的异域风格。出站口旁，柱子的阴影里站着一个黑发黑眼的少年，身材矮小，脖子上挂着一条坠着金币的项链。",
+      "visible_information": [
+        "车站有些年头了，战后一直没有修整，候车厅的告示卷边斑驳",
+        "站内装饰带着明显的异域风格",
+        "出站口柱影下站着一个黑发黑眼的少年，脖子上挂着一条坠着金币的项链，看上去有些疲惫"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S02",
+          "via_action_id": "move_to_manor",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "少年向导",
+        "战时告示"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "信息总线：场景可见信息不再每回合广播；只有「观察车站」检定成功者才看到现场细节（reveal_visible_information），其余认知来自 KP 旁白与公开事件",
+        "开场为固定剧本：1352年5月4日傍晚抵达凛冬郡边境小站，里昂•罗契迎上来自我介绍（B01）；不出现命案信息",
+        "接触向导（meet_guide）检定成功获线索 c01 并置 guide_met=true，之后不再可选；观察车站成功置 station_observed=true，之后不再可选",
+        "袭击者由 KP 择机宣布登场（剧情拍 B01A《柱影里的弯刀》）；登场当回结算阶段敌方立刻出手：单体攻击，命中=3D6+3 对抗 10+目标防御，伤害=max(1,3-目标防御)",
+        "袭击设计为一轮遭遇战：B01A 后的下一回合自动播 B01R《女爵到场，残党退走》，令袭击者离场（enemy_flee），不计击败；此后 move_to_manor 解锁",
+        "袭击者身份未公开前对外称呼「黑斗篷袭击者」；B01R 女爵点破或 B04 认出铜徽后换回「逐北会袭击者」",
+        "敌方回合在每回合结算阶段玩家行动之后执行；敌人离场或被击败后不再阻挡转场"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F01",
+          "type": "guide_introduction",
+          "initial_value": true,
+          "allowed_values": [
+            true
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F02",
+          "type": "raider_headcount",
+          "initial_value": 5,
+          "allowed_values": [
+            4,
+            5,
+            6
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "station_observed",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "guide_met",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察车站",
+          "description": "打量这座小站、出站口与柱影里的动静。",
+          "target_type": "none",
+          "preconditions": [
+            "fact:S01:station_observed=false"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information",
+            "fact:station_observed=true"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "meet_guide",
+          "name": "接触向导",
+          "description": "回应黑发少年的招呼，听取任务说明。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene",
+            "fact:S01:guide_met=false"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c01",
+            "fact:guide_met=true"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "repel_ambush",
+          "name": "迎击袭击者",
+          "description": "朝扑上来的黑斗篷袭击者迎上去，就地反击。",
+          "target_type": "character",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "strike:ENF_GLM_RAIDERS"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_manor",
+          "name": "随女爵入镇",
+          "description": "随瑞秋•加兰离开小站，前往加兰宅邸。",
+          "target_type": "scene",
+          "preconditions": [
+            "any:enemy_fled:ENF_GLM_RAIDERS|enemy_defeated:ENF_GLM_RAIDERS"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S02"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s01_station",
+      "image_hint": "清晨浓雾中的边境小火车站台，斑驳战时告示，黑发少年倚柱而立，冷色调水彩",
+      "chapter": "第一章·抵达"
+    },
+    {
+      "scene_id": "S02",
+      "name": "加兰宅邸",
+      "description": "镇西侧的鲁恩风格宅邸，建筑完好但庭院荒草丛生。门厅正对着一幅旧装束女子的画像，粉裙的女主人迎了出来。",
+      "visible_information": [
+        "先祖画像",
+        "荒草庭院",
+        "银盒交接礼仪",
+        "粉裙的玛格丽"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S01",
+          "via_action_id": "back_to_station",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S03",
+          "via_action_id": "rest_until_dawn",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "先祖画像",
+        "银盒",
+        "玛格丽•加兰"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "交接完成后镇中发生教士命案；本场景夜谈只推进人物关系与历史信息，不得提前揭示凶手"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "relic_delivered",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F04",
+          "type": "parasite_host",
+          "initial_value": "玛格丽•加兰",
+          "allowed_values": [
+            "玛格丽•加兰",
+            "弥洛•加兰",
+            "调查员",
+            "无"
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察宅邸",
+          "description": "留意宅邸内的人手、破败处与画作。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "hand_over_relic",
+          "name": "交接 K-105",
+          "description": "把银盒郑重交到瑞秋•加兰手中并确认封存方式。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:relic_delivered=true",
+            "gain_clue:c02"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "chat_margarete",
+          "name": "与玛格丽交谈",
+          "description": "应对热情超出礼数的粉裙女主人。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c03"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "examine_portrait",
+          "name": "细看先祖画像",
+          "description": "端详门厅那幅目光灼人的先祖油画。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c04"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "rest_until_dawn",
+          "name": "留宿过夜",
+          "description": "在宅邸住下，等待第二天。",
+          "target_type": "scene",
+          "preconditions": [
+            "fact:relic_delivered=true"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S03"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "back_to_station",
+          "name": "返回小站",
+          "description": "沿来路退回雾栖小站。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S01"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s02_manor",
+      "image_hint": "鲁恩风格宅邸外观，荒草庭院，二楼窗帘后透出微光，阴郁维多利亚风",
+      "chapter": "第二章·交接之夜"
+    },
+    {
+      "scene_id": "S03",
+      "name": "空教堂门前广场",
+      "description": "凌晨，向导里昂敲窗叫醒你们：老教士葛礼死在镇北空教堂门口。广场拉着警戒线，红黑色血迹旁散落着会发光的粉末。",
+      "visible_information": [
+        "警戒线内大滩红黑色血迹",
+        "被抹过的脚印",
+        "发光的水晶粉末",
+        "教堂墙上凌乱的涂鸦",
+        "祭坛上只剩一半的圣徽雕塑"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S04",
+          "via_action_id": "move_to_cathedral",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "血迹",
+        "发光粉末",
+        "涂鸦",
+        "圣徽雕塑",
+        "现场警察"
+      ],
+      "hazards": [
+        "建筑废墟碎石"
+      ],
+      "local_rules": [
+        "现场沾有反占卜粉末：所有针对现场与尸体的占卜、通灵检定自动失败"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F05",
+          "type": "powder_present",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F06",
+          "type": "body_moved",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察现场",
+          "description": "查看血迹、脚印与粉末的分布。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_powder",
+          "name": "化验发光粉末",
+          "description": "刮取血迹旁的发光粉末仔细辨认。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c05"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "survey_church",
+          "name": "勘查教堂内部",
+          "description": "进入空教堂查看涂鸦、灰尘与祭坛。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c06"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "question_officers",
+          "name": "询问现场警察",
+          "description": "向无精打采的警察打听案发经过。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c07"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "move_to_cathedral",
+          "name": "前往验尸房",
+          "description": "随里昂到圣心教堂地下查看尸体。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S04"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s03_church_square",
+      "image_hint": "凌晨的空教堂门前广场，警戒带围起，青灰色石阶，钟楼剪影压在雾里",
+      "chapter": "第三章·命案"
+    },
+    {
+      "scene_id": "S04",
+      "name": "圣心教堂地下",
+      "description": "昏暗的地下停尸间，老年男性的尸体躺在铁台上。验尸官纪黎守在旁边，长桌上摆着从现场收来的证物。",
+      "visible_information": [
+        "铁制停尸台上的尸体",
+        "三把弯刀",
+        "染血的圣徽",
+        "粉末小袋",
+        "脚印拓印纸",
+        "弯折的圆形徽章"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S03",
+          "via_action_id": "back_to_scene",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S05",
+          "via_action_id": "move_to_station",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "尸体",
+        "证物长桌",
+        "验尸官纪黎"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "徽章正面是无睫毛的眼睛；在 badge_identified=true 前只呈现图案本身"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F07",
+          "type": "wound_analysis",
+          "initial_value": "数十处刺伤，多人行凶，凶手力大",
+          "allowed_values": [
+            "数十处刺伤，多人行凶，凶手力大"
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "badge_identified",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察证物",
+          "description": "逐一查看停尸台与证物长桌。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "autopsy_body",
+          "name": "查验尸体",
+          "description": "亲自检查伤口的角度、深度与反抗痕迹。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c08"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_relics",
+          "name": "清点证物",
+          "description": "核对弯刀、圣徽、粉末与脚印拓印。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c09"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_badge",
+          "name": "辨认弯折徽章",
+          "description": "仔细研究那枚无睫毛眼睛的金属徽章。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:badge_identified=true",
+            "gain_clue:c10"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "question_coroner",
+          "name": "询问验尸官",
+          "description": "向纪黎打听徽章的来历与死者的背景。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c11"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "back_to_scene",
+          "name": "返回现场",
+          "description": "回空教堂门前广场再看一遍。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S03"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_station",
+          "name": "前往警察局",
+          "description": "去镇中心警察局找第一发现人做笔录。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S05"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s04_morgue",
+      "image_hint": "教堂地下停尸间，铁台上的老年男尸，煤油灯冷光，石壁潮湿",
+      "chapter": "第四章·证物无言"
+    },
+    {
+      "scene_id": "S05",
+      "name": "镇警察局",
+      "description": "色彩鲜艳的商户建筑被临时征作警局。证人是独臂退伍老兵卡尔文•陶布，方脸板寸，语气斩钉截铁。",
+      "visible_information": [
+        "独臂证人卡尔文",
+        "光头警察",
+        "证人所述的黑斗篷行凶场面"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S04",
+          "via_action_id": "back_to_morgue",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S06",
+          "via_action_id": "chase_out",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "证人卡尔文",
+        "光头警察"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "证人的证言来自冒充者；「集合交流情报」会触发「证人被劫走」事件，按剧本自动演出"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F09",
+          "type": "witness_impostor",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "witness_kidnapped",
+          "type": "trace_position",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察证人",
+          "description": "留意证人的神态、左臂空袖与措辞细节。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "interrogate_witness",
+          "name": "盘问证人",
+          "description": "核对证言与现场情况的出入。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c12"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "press_insight",
+          "name": "探查证人内心",
+          "description": "以读心、通灵或入梦手段探入证人的感知。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c13"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "private",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "debrief_team",
+          "name": "集合交流情报",
+          "description": "按流程与队友在警局另一房间汇总线索。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [
+            "gain_clue:c14",
+            "fact:witness_kidnapped=true"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "chase_out",
+          "name": "追出警局",
+          "description": "枪响之后，循着窗外黑斗篷的影子追出去。",
+          "target_type": "scene",
+          "preconditions": [
+            "fact:witness_kidnapped=true"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S06"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "back_to_morgue",
+          "name": "返回验尸房",
+          "description": "回圣心教堂地下复核证物。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S04"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s05_police",
+      "image_hint": "被征作警局的彩色商户建筑，柜台后独臂老兵，杂乱卷宗",
+      "chapter": "第五章·劫走证人"
+    },
+    {
+      "scene_id": "S06",
+      "name": "教堂旁小巷",
+      "description": "一个街区外的巷子里，被带走的证人仰面倒地，脖颈裂开大口子——一切为时已晚。",
+      "visible_information": [
+        "仰面倒地的独臂男人",
+        "脖颈裂开创口",
+        "水晶粉末沾在创口处",
+        "死者右臂指向教堂旁的公寓"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S05",
+          "via_action_id": "back_to_station",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S07",
+          "via_action_id": "move_to_apartment",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "尸体",
+        "指向的手臂",
+        "创口"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "尸体沾有水晶粉末，占卜/通灵按剧本给定的灭口画面演出；真卡尔文之死发生在追出之前"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F11",
+          "type": "real_witness_dead",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F12",
+          "type": "powder_on_wound",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察小巷",
+          "description": "查看尸体姿势、创口与周围痕迹。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_corpse",
+          "name": "查验小巷尸体",
+          "description": "推算死亡时间与凶器特征。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c15"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "divine_corpse",
+          "name": "通灵死者",
+          "description": "尝试以通灵或占卜回溯死者最后的所见。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c16"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "private",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "read_arm_point",
+          "name": "解读手臂指向",
+          "description": "确认死者右臂那个不自然的方向。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c17"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "back_to_station",
+          "name": "返回警察局",
+          "description": "回警局继续核实证词。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S05"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_apartment",
+          "name": "前往死者公寓",
+          "description": "按手臂的指向，去教堂旁的小楼。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S07"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s06_alley",
+      "image_hint": "教堂旁湿漉小巷，仰面倒地的证人，墙面涂鸦式的红黑双色标记",
+      "chapter": "第六章·死者的指向"
+    },
+    {
+      "scene_id": "S07",
+      "name": "卡尔文公寓",
+      "description": "战争中幸免于难的小楼二层，独居男人的狼藉。唯一干净的地方是柜上一排刻着海浪纹的军功章。",
+      "visible_information": [
+        "狼藉的单身公寓",
+        "柜上的军功章",
+        "抽屉里的制式合同",
+        "餐桌下的酒瓶与旧合照"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S06",
+          "via_action_id": "back_to_alley",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S08",
+          "via_action_id": "move_to_restaurant",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S09",
+          "via_action_id": "move_to_hills",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "军功章",
+        "抽屉",
+        "制式合同",
+        "旧合照",
+        "圆徽章"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "公寓内没有水晶粉末，占卜可以正常进行"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "contract_found",
+          "type": "visible_object_position",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "house_badge_found",
+          "type": "visible_object_position",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察公寓",
+          "description": "扫视屋内的生活痕迹与陈设。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "open_drawer",
+          "name": "翻查抽屉",
+          "description": "翻检木抽屉柜深处的杂物。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:contract_found=true",
+            "gain_clue:c18"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "view_photo",
+          "name": "查看旧合照",
+          "description": "拿起餐桌下那张压得破破烂烂的战前合照。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c19"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "divine_badge",
+          "name": "占卜徽章来历",
+          "description": "对餐桌旁发现的那枚同款徽章进行占卜。",
+          "target_type": "interactable",
+          "preconditions": [
+            "fact:house_badge_found=true"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c20"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "private",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "find_badge",
+          "name": "搜查餐桌周围",
+          "description": "在餐桌与酒瓶之间仔细搜寻掉落的物件。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:house_badge_found=true",
+            "gain_clue:c21"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "back_to_alley",
+          "name": "返回小巷",
+          "description": "回小巷复核尸体线索。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S06"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_restaurant",
+          "name": "前往羊角餐厅",
+          "description": "正值节日，先去全镇最好的餐厅歇脚听风声。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S08"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_hills",
+          "name": "前往山中",
+          "description": "循里昂的判断前往山中的战时避难所。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S09"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s07_apartment",
+      "image_hint": "独居老兵的狼藉公寓二层，柜上一排海浪纹军功章，斜射的晨光",
+      "chapter": "第七章·死人的路标"
+    },
+    {
+      "scene_id": "S08",
+      "name": "羊角餐厅",
+      "description": "红砖小楼窗台上摆着新鲜的缎带和花。镇民们围着桌子做手工饰品，聊春耕，也聊刚出的命案。",
+      "visible_information": [
+        "制作手工饰品的镇民",
+        "断成两半又拼起的菜单",
+        "邻桌的窃窃私语",
+        "神情紧张的望风者"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S07",
+          "via_action_id": "back_to_apartment",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S09",
+          "via_action_id": "move_to_hills",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S10",
+          "via_action_id": "move_to_company",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "邻桌闲谈",
+        "女侍",
+        "菜单"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "流言的传播源于逐北会按原定计划放出消息；支线对话不得超出线索表给出的传闻范围"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F15",
+          "type": "rumor_spread",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察餐厅",
+          "description": "留意镇民的话题与神情。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "eavesdrop",
+          "name": "偷听闲谈",
+          "description": "凑近邻桌听他们对命案与传说的议论。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c22"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "question_waitress",
+          "name": "询问女侍",
+          "description": "向艳丽衣裙的女侍打听节日安排。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c23"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "sense_tension",
+          "name": "察觉异样",
+          "description": "捕捉店内某些人频频望风的反常。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c24"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "private",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "意志"
+        },
+        {
+          "action_id": "back_to_apartment",
+          "name": "返回公寓",
+          "description": "回卡尔文公寓再翻一遍。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S07"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_hills",
+          "name": "前往山中",
+          "description": "动身去山中的战时避难所。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S09"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_company",
+          "name": "前往工程公司",
+          "description": "去海湾工程咨询公司调阅旧案卷宗。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S10"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s08_restaurant",
+      "image_hint": "红砖小楼餐厅，窗台缎带与鲜花，镇民围着长桌做手工饰品，表面温馨",
+      "chapter": "第八章·望风者的眼睛"
+    },
+    {
+      "scene_id": "S09",
+      "name": "山中避难所",
+      "description": "松林与山崖之间的灰绿色帆布帐篷群。某个帐篷里飘出尸臭与血腥味——七八具尸体堆叠在内，表情扭曲得像看见了什么。",
+      "visible_information": [
+        "帆布帐篷群",
+        "尸臭与血腥味",
+        "扭曲的尸体堆",
+        "染血的布置图（右上角写着今天的日期）",
+        "死者身上的同款圆徽章"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S08",
+          "via_action_id": "back_to_restaurant",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S10",
+          "via_action_id": "move_to_company",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S11",
+          "via_action_id": "move_to_manor",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "尸体",
+        "布置图",
+        "水晶粉末小包"
+      ],
+      "hazards": [
+        "山路崎岖"
+      ],
+      "local_rules": [
+        "此处未布置反占卜，占卜正常生效；内部肃清由「寄生者」执行，弥洛并不知情，此点在任何调查完成前不得明示"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F16",
+          "type": "purge_massacre",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F17",
+          "type": "map_date",
+          "initial_value": "5月5日（今天）",
+          "allowed_values": [
+            "5月5日（今天）"
+          ],
+          "mutable": false,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "map_found",
+          "type": "visible_object_position",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察营地",
+          "description": "查看帐篷群、尸体堆与散落的物品。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_bodies",
+          "name": "查验尸体堆",
+          "description": "辨认死者身份、伤口与随身标记。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c25"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "examine_map",
+          "name": "研究染血布置图",
+          "description": "把布置图上的标记与镇子地形对上。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "fact:map_found=true",
+            "gain_clue:c26"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "search_powder",
+          "name": "搜查水晶粉末",
+          "description": "在死者行囊里找出剩余的粉末小包。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c27"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "back_to_restaurant",
+          "name": "返回餐厅",
+          "description": "下山回羊角餐厅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S08"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_company",
+          "name": "前往工程公司",
+          "description": "循布置图的采买线索去海湾工程公司。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S10"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_manor",
+          "name": "前往宅邸",
+          "description": "天色将晚，回加兰宅邸赴迎春前夜的家宴。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S11"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s09_camp",
+      "image_hint": "松林与山崖间的帆布帐篷营地，一角帐篷帘布半掀，内部昏暗",
+      "chapter": "第九章·山里的答案"
+    },
+    {
+      "scene_id": "S10",
+      "name": "海湾工程公司",
+      "description": "镇东的红砖办公楼，铜牌上刻着「海湾工程咨询公司」。档案室里灰尘浮动，一个戴袖套的老管理员在账册间打盹。",
+      "visible_information": [
+        "蒙尘的档案室",
+        "打盹的老管理员",
+        "逐北会字样的采购账册",
+        "无睫毛眼睛的火漆印"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S08",
+          "via_action_id": "back_to_restaurant",
+          "locked": false
+        },
+        {
+          "to_scene_id": "S11",
+          "via_action_id": "move_to_manor",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "档案管理员",
+        "采购账册",
+        "旧档案柜"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "公司只是逐北会的白手套，管理员对真正的买家一无所知；不得让本场景产出超出线索表的信息"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F23",
+          "type": "company_front",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察公司",
+          "description": "留意招牌、火漆印与管理员的袖套。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "read_archive",
+          "name": "调阅采购账册",
+          "description": "翻出近三个月的采买记录逐条核对。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c28"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "question_clerk",
+          "name": "询问管理员",
+          "description": "向老管理员打听近来的大额客户。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c29"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "back_to_restaurant",
+          "name": "返回餐厅",
+          "description": "回羊角餐厅。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S08"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_manor",
+          "name": "前往宅邸",
+          "description": "天色将晚，回加兰宅邸赴迎春前夜的家宴。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S11"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s10_office",
+      "image_hint": "海湾工程公司红砖办公楼档案室，尘埃浮动的光柱，成排铁皮柜",
+      "chapter": "第十章·白手套"
+    },
+    {
+      "scene_id": "S11",
+      "name": "宅邸家宴",
+      "description": "迎春前夜，加兰宅邸点起烛光家宴。弥洛坐在长桌末端，眼下乌青；玛格丽的粉裙在烛光下艳得反常；里昂靠在窗边，几乎没动过餐具。",
+      "visible_information": [
+        "烛光家宴",
+        "弥洛的黑眼圈",
+        "玛格丽袖口的微光",
+        "里昂的反常沉默"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S12",
+          "via_action_id": "move_to_square",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "弥洛•加兰",
+        "玛格丽•加兰",
+        "里昂•罗契"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "本场景是终局前的最后缓冲：只演人物，不揭底牌；fact:parasite_revealed 在此场景不可为真"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "F24",
+          "type": "margarete_powder",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "F25",
+          "type": "leon_foreknowledge",
+          "initial_value": true,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": false,
+          "visible_to": [],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察宴席",
+          "description": "留意三个加兰家人的神情与小动作。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "chat_milo",
+          "name": "陪弥洛说话",
+          "description": "坐到长桌末端，陪那个局促的少年聊几句。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c30"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "watch_margarete",
+          "name": "盯着玛格丽",
+          "description": "在敬酒与递菜之间，盯住女主人袖口的反光。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c31"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "talk_leon",
+          "name": "与里昂对饮",
+          "description": "端着酒杯到窗边，陪向导站一会儿。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c32"
+          ],
+          "failure_effects": [
+            "no_clue"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "move_to_square",
+          "name": "前往迎春广场",
+          "description": "钟声响起，随人流前往镇中心的迎春广场。",
+          "target_type": "scene",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S12"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s11_dinner",
+      "image_hint": "烛光家宴长桌，眼下发青的少年坐在末端，粉裙女主人举杯，暖光与阴影对切",
+      "chapter": "第十一章·家宴三张脸"
+    },
+    {
+      "scene_id": "S12",
+      "name": "迎春广场对峙",
+      "description": "迎春之夜的广场火把如潮。点灯仪式上，K-105 将被当众展示——人群里，粉裙的女主人捧着银盒走向高台。",
+      "visible_information": [
+        "点灯仪式的高台",
+        "捧着银盒的玛格丽",
+        "人群里的里昂",
+        "弥洛躲在人后"
+      ],
+      "exits": [
+        {
+          "to_scene_id": "S13",
+          "via_action_id": "move_to_dawn",
+          "locked": false
+        }
+      ],
+      "interactables": [
+        "玛格丽•加兰",
+        "弥洛•加兰",
+        "里昂•罗契",
+        "K-105"
+      ],
+      "hazards": [
+        "密集人群"
+      ],
+      "local_rules": [
+        "指认成立（fact:parasite_revealed=true）后神话生物才现形；指认错误只引来骚乱；里昂的调包在指认成立时由 KP 演出"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "parasite_revealed",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        },
+        {
+          "fact_id": "milo_saved",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "观察广场",
+          "description": "盯住高台、银盒与加兰一家的位置。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "accuse_parasite",
+          "name": "当众指认寄生者",
+          "description": "在点灯仪式的高台下，当众揭穿「泣血的新娘」。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:parasite_revealed=true",
+            "gain_clue:c33"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "accuse_milo",
+          "name": "指认弥洛",
+          "description": "把怀疑指向那个黑眼圈的少年。",
+          "target_type": "character",
+          "preconditions": [],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "no_clue"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "protect_milo",
+          "name": "护住弥洛",
+          "description": "混乱乍起时，把少年拉到身后护住。",
+          "target_type": "character",
+          "preconditions": [
+            "fact:parasite_revealed=true"
+          ],
+          "check_type": "check",
+          "difficulty": "normal",
+          "costs": {},
+          "priority": "restrain",
+          "success_effects": [
+            "fact:milo_saved=true",
+            "gain_clue:c34"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "fight_parasite",
+          "name": "迎战神话生物",
+          "description": "「泣血的新娘」现形——拔刃，迎战。",
+          "target_type": "character",
+          "preconditions": [
+            "fact:parasite_revealed=true"
+          ],
+          "check_type": "check",
+          "difficulty": "hard",
+          "costs": {},
+          "priority": "lethal",
+          "success_effects": [
+            "strike:ENF_GLM_PARASITE"
+          ],
+          "failure_effects": [
+            "noise_alert"
+          ],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "move_to_dawn",
+          "name": "等到天亮",
+          "description": "火把燃尽，喧嚣落定——迎春之晨来了。",
+          "target_type": "scene",
+          "preconditions": [
+            "fact:parasite_revealed=true"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "move",
+          "success_effects": [
+            "scene:S13"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        }
+      ],
+      "image_key": "s12_plaza",
+      "image_hint": "迎春之夜广场，火把如潮的人群，中央展示台与银盒，气氛绷紧",
+      "chapter": "第十二章·迎春夜"
+    },
+    {
+      "scene_id": "S13",
+      "name": "迎春之晨",
+      "description": "晨光落在雾栖镇的屋顶上。广场的火堆只剩白灰，有人在收拾缎带，有人在低声议论昨夜的事。戒指的归宿，要有人来定。",
+      "visible_information": [
+        "广场的白灰与缎带",
+        "镇民的议论",
+        "封存的银盒",
+        "里昂的告别信（TE 线）"
+      ],
+      "exits": [],
+      "interactables": [
+        "银盒",
+        "镇民",
+        "告别信"
+      ],
+      "hazards": [],
+      "local_rules": [
+        "本场景只做收束演出与处置选择：按 fact:milo_saved 演出 TE/NE 线；选定的处置落成事实后世界结算"
+      ],
+      "difficulty_overrides": {},
+      "facts": [
+        {
+          "fact_id": "finale_resolved",
+          "type": "switch",
+          "initial_value": false,
+          "allowed_values": [
+            true,
+            false
+          ],
+          "mutable": true,
+          "visible_to": [
+            "all"
+          ],
+          "discovered_by": []
+        }
+      ],
+      "legal_actions": [
+        {
+          "action_id": "wait",
+          "name": "等待",
+          "description": "不做任何事，观察局势变化。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "wait",
+          "success_effects": [],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "observe",
+          "name": "环顾清晨",
+          "description": "看看劫后的广场与镇民的脸。",
+          "target_type": "none",
+          "preconditions": [],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "reveal_visible_information"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        },
+        {
+          "action_id": "seal_ring",
+          "name": "重新封存 K-105",
+          "description": "验明银盒封条完好，把戒指交由加兰家重新封存。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:finale_resolved=true"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "交际"
+        },
+        {
+          "action_id": "sink_ring",
+          "name": "把戒指沉入雾河",
+          "description": "按里昂信中的嘱托，让诅咒随春水东去。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "acquire",
+          "success_effects": [
+            "fact:finale_resolved=true"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "体魄"
+        },
+        {
+          "action_id": "read_letter",
+          "name": "读告别信",
+          "description": "展开那封按 TE 线留下的信，或 NE 线里里昂写了一半的草稿。",
+          "target_type": "interactable",
+          "preconditions": [
+            "target_in_scene"
+          ],
+          "check_type": "none",
+          "difficulty": "simple",
+          "costs": {},
+          "priority": "recon",
+          "success_effects": [
+            "gain_clue:c35"
+          ],
+          "failure_effects": [],
+          "visibility": "public",
+          "allowed_roles": [
+            "all"
+          ],
+          "check_attr": "观察"
+        }
+      ],
+      "image_key": "s13_dawn",
+      "image_hint": "迎春之晨的屋顶晨光，广场火堆只剩白灰，散落的缎带",
+      "chapter": "终章·迎春之晨"
+    }
+  ]
+}

@@ -584,10 +584,10 @@ pub fn project_ui(state: &EngineState, events: &EventBuilder) -> UiView {
         })
     }).collect();
     let enemies: Vec<Value> = state.combat_catalog.enemies.iter()
-        .filter(|e| e.world_id == state.world.world_id)
+        .filter(|e| e.world_id == state.world.world_id && crate::combat::enemy_engaged(state, &e.enemy_id))
         .map(|e| serde_json::json!({
             "enemy_id": e.enemy_id,
-            "name": e.name,
+            "name": crate::combat::enemy_display_name(state, e),
             "description": e.description,
             "scene_id": e.scene_id,
             "hp": crate::combat::enemy_current_hp(state, &e.enemy_id),

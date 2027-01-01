@@ -248,6 +248,9 @@ pub struct Scene {
     pub difficulty_overrides: std::collections::BTreeMap<String, Difficulty>,
     pub facts: Vec<Fact>,
     pub legal_actions: Vec<ActionDef>,
+    /// 章节名（可选）：一个场景即一章，转场时随事件交给前端做章节切换提示。
+    #[serde(default)]
+    pub chapter: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
