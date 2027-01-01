@@ -87,7 +87,7 @@ fn main() {
 
             let url: tauri::Url = "http://127.0.0.1:5271/".parse().unwrap();
             let result = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("主神空间 v0.17.0")
+                .title("主神空间 v0.17.1")
                 .inner_size(1440.0, 900.0)
                 .build();
             log_startup(&format!("window build={:?}", result.as_ref().map(|_| "ok").map_err(|e| e.to_string())));
@@ -106,5 +106,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("启动主神空间 v0.17.0 失败");
+        .expect("启动主神空间 v0.17.1 失败");
 }
