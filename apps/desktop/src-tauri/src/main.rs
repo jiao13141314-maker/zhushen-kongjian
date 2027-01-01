@@ -108,6 +108,22 @@ async fn manual_save_slot(state: State<'_, SessionState>, slot: u32) -> Result<M
 }
 
 #[tauri::command]
+async fn delete_manual_slot(state: State<'_, SessionState>, slot: u32, save_dir: Option<String>) -> Result<(), String> {
+    let session = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || session.delete_manual_slot(save_dir, slot))
+        .await
+        .map_err(|e| format!("会话任务中断：{e}"))?
+}
+
+#[tauri::command]
+async fn delete_autosave(state: State<'_, SessionState>, save_dir: Option<String>) -> Result<(), String> {
+    let session = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || session.delete_autosave(save_dir))
+        .await
+        .map_err(|e| format!("会话任务中断：{e}"))?
+}
+
+#[tauri::command]
 async fn ai_select_next_world(state: State<'_, SessionState>, participant_ids: Option<Vec<String>>) -> Result<String, String> {
     // 玩家投票使用同步网关，避免阻塞 WebView 的消息循环。
     let session = state.inner().clone();
@@ -213,6 +229,8 @@ fn main() {
             manual_save,
             manual_slots,
             manual_save_slot,
+            delete_manual_slot,
+            delete_autosave,
             ai_select_next_world,
             set_paused,
             reload_autosave,

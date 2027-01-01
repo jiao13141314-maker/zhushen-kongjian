@@ -611,3 +611,48 @@ pub fn load_data_dir(dir: &Path) -> Result<LoadedData, Vec<String>> {
         worlds,
     })
 }
+
+
+/// 只读取出战小队（角色卡与天赋），不解析剧本。
+/// 剧本只是本局的故事；即使剧本文件出问题，也不应该让主界面的出战小队跟着消失。
+pub fn load_roster(dir: &Path) -> Result<Vec<crate::model::CharacterCard>, Vec<String>> {
+    let mut errs = Vec::new();
+    let innate = load_innate_catalog(dir)?;
+    let inborn = load_inborn_catalog(dir)?;
+    let character_dir = dir.join("characters");
+    let mut character_files: Vec<_> = match fs::read_dir(&character_dir) {
+        Ok(entries) => entries
+            .filter_map(|entry| entry.ok().map(|e| e.path()))
+            .filter(|path| path.extension().and_then(|e| e.to_str()) == Some("json"))
+            .collect(),
+        Err(e) => {
+            errs.push(format!("读取角色目录 {} 失败: {}", character_dir.display(), e));
+            Vec::new()
+        }
+    };
+    character_files.sort();
+    let mut characters = Vec::new();
+    for character_path in character_files {
+        let name = character_path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+        let rel = format!("characters/{}", name);
+        let parsed = (|| -> Result<crate::model::CharacterCard, String> {
+            let text = std::fs::read_to_string(&character_path)
+                .map_err(|e| format!("读取 {} 失败: {}", character_path.display(), e))?;
+            let value: Value = serde_json::from_str(&text)
+                .map_err(|e| format!("解析 characters/{} 失败: {}", name, e))?;
+            serde_json::from_value::<crate::model::CharacterCard>(value)
+                .map_err(|e| format!("{}: {}", rel, e))
+        })();
+        match parsed {
+            Ok(mut c) => {
+                c.innate_talent = innate.as_ref().and_then(|catalog| catalog.starter(&c.id));
+                c.inborn_talent = inborn.as_ref().and_then(|catalog| catalog.starter(&c.id));
+                errs.extend(validate_character(&c));
+                characters.push(c);
+            }
+            Err(e) => errs.push(e),
+        }
+    }
+    if !errs.is_empty() { return Err(errs); }
+    Ok(characters)
+}

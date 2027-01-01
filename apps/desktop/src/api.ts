@@ -82,6 +82,8 @@ export const api = {
       saveDir: saveDir?.trim() ?? null,
     }),
   manualSaveSlot: (slot: number) => invoke<ManualSaveInfo>("manual_save_slot", { slot }),
+  deleteManualSlot: (slot:number, saveDir?:string) => invoke<void>("delete_manual_slot", {slot, saveDir:saveDir?.trim()??null}),
+  deleteAutosave: (saveDir?:string) => invoke<void>("delete_autosave", {saveDir:saveDir?.trim()??null}),
   aiSelectNextWorld: (participantIds:string[]) => invoke<string>("ai_select_next_world", {participantIds}),
   setPaused: (paused: boolean) => invoke<boolean>("set_paused", { paused }),
   reloadAutosave: () => invoke<void>("reload_autosave"),

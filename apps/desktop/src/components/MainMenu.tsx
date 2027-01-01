@@ -34,6 +34,7 @@ export type MenuProps = {
   onHelp: () => void;
   onArchive: () => void;
   onSettings: () => void;
+  onCheckUpdate?: () => void;
   notice: ReactNode;
 };
 
@@ -289,6 +290,7 @@ function ClassicMenu(p:Props){
         {p.native && <button onClick={p.onArchive}><Icon name="archive"/>存档管理</button>}
         <button onClick={p.onHelp}><Icon name="book"/>玩法手册</button>
         {p.native && <button onClick={p.onSettings}><Icon name="settings"/>游戏设置</button>}
+        {p.native && p.onCheckUpdate && <button onClick={p.onCheckUpdate}>检查更新</button>}
       </div>
       <div className="realm-message">{p.notice}</div>
     </div>

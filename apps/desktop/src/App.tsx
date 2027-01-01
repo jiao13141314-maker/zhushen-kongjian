@@ -126,7 +126,7 @@ export function App() {
       document.title=edition11?huntId+" · 主神空间 11":edition10?huntId+" · 主神空间 10":(active?active.id+" · ":"")+(huntEdition?"主神空间 09 · 追猎篇":"主神空间 08")+(solWeb?" · Sol":"");
       const path=active?.path??(edition11?"/cliff":edition10?"/oath":huntEdition&&featured?"/mall":"/");
       if(!started&&location.pathname!==path)history.replaceState(history.state,"",path+location.search+location.hash);
-     }else if (localWeb) document.title=(edition07?mallId+" · 主神空间 07":(featured?entryWorld+" · ":"")+"主神空间 v0.17.0")+(solWeb?" · Sol":" · 本地");
+     }else if (localWeb) document.title=(edition07?mallId+" · 主神空间 07":(featured?entryWorld+" · ":"")+"主神空间 v0.17.1")+(solWeb?" · Sol":" · 本地");
   },[featured,entryWorld,worldId,preparing,started,view?.world_id]);
   const ended = !!view?.growth.world_ended;
   const hunt=useHuntPlayback(huntEdition?view:null);
@@ -636,6 +636,34 @@ export function App() {
 
 
 
+  const deleteManual = async (manualSlot:number) => {
+    if(huntEdition)return;
+    const info=manualSlots[manualSlot-1];
+    if(!info)return;
+    if(!window.confirm(`删除手动槽 ${manualSlot}「${info.world_name}」第 ${info.round} 回合的存档吗？删除后不能恢复，自动存档不受影响。`))return;
+    await runSessionAction("正在删除手动存档…",async()=>{
+      try{
+        await api.deleteManualSlot(manualSlot,saveDir.trim());
+        setManualSlots(prev=>prev.map((x,i)=>i===manualSlot-1?null:x));
+        setNotice(`已删除手动槽 ${manualSlot}。自动存档不受影响。`);
+      }catch(e){setNotice(`删除手动存档失败：${String(e)}`);}
+    });
+  };
+
+  const deleteAuto = async () => {
+    if(huntEdition||started)return;
+    if(!autoInfo&&!autoError)return;
+    const which=autoInfo?`「${autoInfo.world_name}」第 ${autoInfo.round} 回合`:"（当前自动档无法读取）";
+    if(!window.confirm(`删除自动存档${which}吗？手动槽和角色配置不受影响，删除后不能恢复。`))return;
+    await runSessionAction("正在删除自动存档…",async()=>{
+      try{
+        await api.deleteAutosave(saveDir.trim());
+        setAutoInfo(null);setAutoError("");
+        setNotice("已删除自动存档。手动槽和角色配置未改动。");
+      }catch(e){setNotice(`删除自动存档失败：${String(e)}`);}
+    });
+  };
+
   const togglePause = async () => {
     try {
       const next = await api.setPaused(!paused);
@@ -763,7 +791,7 @@ export function App() {
         onTalents={()=>setSheet("talents")} autosave={autoInfo} onLearn={beginGuide} onPrepare={()=>{if(canOpen){setNotice("");setPreparing(true)}}}
         onContinue={huntEdition?huntContinue:paused?()=>void runSessionAction("正在继续游戏…",resumePaused):
           autoInfo?()=>void runSessionAction("正在读取自动存档…",()=>startSession(true)):undefined}
-        onArchive={showArchive} onSettings={showSettings} onHelp={()=>setSheet("handbook")} notice={noticeEl}/>:
+        onArchive={showArchive} onSettings={showSettings} onCheckUpdate={()=>{closeSheet();setUpdateOpen(true);void updater.checkForUpdate()}} onHelp={()=>setSheet("handbook")} notice={noticeEl}/>:
         !started?<Lobby native={native} solWeb={solWeb} learned={learned} busy={!!busy} hasAI={hasAI}
         onTalents={()=>setSheet("talents")} onMenu={()=>{setSpotlight(false);setPreparing(false);setNotice("")}}
         worlds={scenarios} world={scenario} setWorld={setWorldId} roster={rosterPreview}
@@ -830,6 +858,7 @@ export function App() {
         <div className="slot-row auto-slot"><div><b>自动存档</b><small>{autoError||(autoInfo?describeSlot(autoInfo):"未找到自动存档")}</small></div>
           <button className="secondary" disabled={!autoInfo||!!busy||!readyToRead}
             onClick={()=>void runSessionAction("正在读取自动存档…",()=>started?loadAutosave():startSession(true))}>读取自动档</button>
+          {(autoInfo||autoError)&&<button className="secondary" disabled={!!busy||started} onClick={()=>void deleteAuto()} aria-label="删除自动存档">删除</button>}
         </div>
         {slotStatus&&<p role="status" className="muted">{slotStatus}</p>}
         {!slotStatus&&manualSlots.map((slot,i)=>
@@ -837,6 +866,7 @@ export function App() {
             <div><b>手动槽 {i+1}</b><small>{describeSlot(slot)}</small></div>
             {view&&<button className="secondary" disabled={!!busy||otherEdition(slot)} onClick={()=>void runSessionAction("正在保存…",()=>saveManual(i+1))} aria-label={"保存到手动槽 "+(i+1)}>{slot?"覆盖":"保存"}</button>}
             <button className="secondary" disabled={!!busy||!slot||otherEdition(slot)||!readyToRead} onClick={()=>void runSessionAction("正在读档…",()=>loadManual(i+1))} aria-label={"读取手动槽 "+(i+1)}>读取</button>
+            {slot&&<button className="secondary" disabled={!!busy} onClick={()=>void deleteManual(i+1)} aria-label={"删除手动槽 "+(i+1)}>删除</button>}
           </div>)}
         {started&&!readyToRead&&<button className="primary full" disabled={!!busy} onClick={()=>void runSessionAction("正在请求暂停…",togglePause)}>暂停后读档</button>}
       </Dialog>}

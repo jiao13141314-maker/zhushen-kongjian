@@ -34,6 +34,8 @@ fn call(s: &SessionState, save: &str, request: &Value) -> Result<Value, String> 
         "autosave_info" => value(s.autosave_info(Some(save.into()))?),
         "manual_slots" => value(s.manual_slots(Some(save.into()))?),
         "manual_save_slot" => value(s.manual_save_slot(read(args, "slot")?)?),
+        "delete_manual_slot" => value(s.delete_manual_slot(Some(save.into()), read(args, "slot")?)?),
+        "delete_autosave" => value(s.delete_autosave(Some(save.into()))?),
         "reload_autosave" => value(s.reload_autosave()?),
         "reset_for_new_game" => value(s.reset_for_new_game_at(Some(std::path::Path::new(save)))?),
         "set_playback_busy" => value(s.set_playback_busy(read(args, "busy")?)?),

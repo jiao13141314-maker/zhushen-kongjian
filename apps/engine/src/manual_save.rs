@@ -179,3 +179,14 @@ fn restore_slot_locked(save_dir: &Path, data_dir: &Path, slot: u32) -> Result<Ma
     write_logs(save_dir, &public, &review)?;
     Ok(info_from(&loaded.snapshot, &world.name))
 }
+
+
+/// 删除一个手动存档槽。只移除该槽自己的目录，不影响自动存档、其它槽和角色配置。
+pub fn delete_slot(save_dir: &Path, slot: u32) -> Result<(), String> {
+    let dir = slot_dir(save_dir, slot)?;
+    match fs::remove_dir_all(&dir) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("删除手动存档槽 {slot} 失败：{e}")),
+    }
+}

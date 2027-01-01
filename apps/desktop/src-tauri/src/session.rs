@@ -475,6 +475,27 @@ impl SessionState {
         manual_save::save_slot(&dir, &Self::data_dir(), slot, remaining)
     }
 
+    /// 删除一个手动槽；只删该槽，不影响自动存档、其它槽和角色配置。
+    pub fn delete_manual_slot(&self, save_dir: Option<String>, slot: u32) -> Result<(), String> {
+        let dir = match save_dir {
+            Some(path) if path.trim().is_empty() => default_save_dir(),
+            other => self.resolve_save_dir(other)?,
+        };
+        manual_save::delete_slot(&dir, slot)
+    }
+
+    /// 删除自动存档；仅移除自动进度文件，不碰手动槽、角色卡与 API 配置。
+    pub fn delete_autosave(&self, save_dir: Option<String>) -> Result<(), String> {
+        let dir = match save_dir {
+            Some(path) if path.trim().is_empty() => default_save_dir(),
+            other => self.resolve_save_dir(other)?,
+        };
+        if self.inner.lock().map_err(|e| e.to_string())?.running {
+            return Err("游戏进行中，请先回到主菜单再删除自动存档。".into());
+        }
+        maingodspace_engine::persistence::clear_autosave(&dir)
+    }
+
     /// 原地恢复。旧线程只在已经可续跑的位置交还控制权，无需复制或回滚整个目录。
     pub fn reload_autosave(&self) -> Result<(), String> {
         let _operation = self.begin_operation()?;
@@ -593,8 +614,8 @@ recent: Vec::new(),
     /// 新开局前的只读候选名册（来自 data.characters），供主神勾选出战名单。
     /// 不读取、不修改任何存档；已有的周目/存档恢复走 ui_view 的 lineup。
     pub fn roster_preview(&self) -> Result<Vec<serde_json::Value>, String> {
-        let data = load_data_dir(&Self::data_dir()).map_err(|e| e.join("；"))?;
-        Ok(data.characters.iter().map(|c| serde_json::json!({
+        let characters = maingodspace_core::schema::load_roster(&Self::data_dir()).map_err(|e| e.join("；"))?;
+        Ok(characters.iter().map(|c| serde_json::json!({
             "id": c.id,
             "name": c.name,
             "innate_talent": maingodspace_engine::innate::preview(c),

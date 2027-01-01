@@ -1,6 +1,6 @@
-﻿# 主神空间 v0.17.0 · 本地程序版（雾栖镇的春天）
+﻿# 主神空间 v0.17.1 · 本地程序版（雾栖镇的春天）
 
-这是 v0.17.0 桌面安装包（NSIS）对应的修改源码快照。
+这是 v0.17.1 桌面安装包（NSIS）对应的修改源码快照。
 
 ## 这一版包含
 
@@ -28,7 +28,7 @@
 1. 前端：在 `apps/desktop` 下执行 `npm ci`，`node node_modules/typescript/bin/tsc --noEmit`，再 `node node_modules/vite/bin/vite.js build`
 2. Rust：`cargo build --offline --release --manifest-path tools/playthrough/Cargo.toml --target-dir target --bin web_session`
 3. 便携目录 `portable/` 组成：`apps/desktop/dist` → `dist/`、`data/`、`server.mjs`、`open.mjs`、`party_setup.mjs`、`choose.mjs`、`target/release/web_session.exe`、`runtime/node.exe`、`01-开始游戏.cmd`
-4. 桌面壳：在 `apps/desktop-shell` 下运行 `npx tauri build --bundles nsis`，产物为 `src-tauri/target/release/bundle/nsis/MainGodSpace_0.17.0_x64-setup.exe` 与 `.sig`；签名私钥不入库，用环境变量 `TAURI_SIGNING_PRIVATE_KEY` 提供
+4. 桌面壳：在 `apps/desktop-shell` 下运行 `npx tauri build --bundles nsis`，产物为 `src-tauri/target/release/bundle/nsis/MainGodSpace_0.17.1_x64-setup.exe` 与 `.sig`；签名私钥不入库，用环境变量 `TAURI_SIGNING_PRIVATE_KEY` 提供
 5. `apps/desktop-shell/src-tauri/tauri.conf.json` 的 updater 公钥和 GitHub Releases 地址已配置；发布前同步版本号到 `tauri.conf.json` / `Cargo.toml` / `apps/desktop/package.json` / `apps/web/*.mjs`，并更新 `latest.json`
 
 `apps/desktop/src-tauri/` 是上游原始桌面工程源码（其中 `session.rs` 被 `tools/playthrough` 引用）；正式桌面版使用 `apps/desktop-shell`。
@@ -36,3 +36,12 @@
 ## 更新镜像
 
 `tauri.conf.json` 的 updater endpoints 使用六个由 MirrorHub 验证的免费 GitHub 镜像节点，最后回退 GitHub 直连；每个节点对应一个独立的 `latest-mN.json` 清单和镜像下载地址。节点由 MirrorHub 提供（https://mihsian77.github.io/MirrorHub/）。
+
+
+## v0.17.1 修复
+
+- 启动先进入主界面；主界面工具栏可直接点「检查更新」。
+- 存档管理支持删除自动档（仅主界面）与手动槽 1/2/3，删除只影响所选存档。
+- 修复 0.17.0 安装包旧引擎仍硬性要求 R03 的问题：源码里的动态人数校验/版本锁修复已重新编进 `web_session.exe`。
+- `roster_preview` 改为只读角色卡与天赋，不再解析剧本；出战小队与剧本加载失败互不拖累。
+- 不改角色卡和剧本数据，改名/2 人队/四人队都保留。
