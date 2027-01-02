@@ -49,7 +49,7 @@ export type Transition = { from: string; to: string; detail?: string };
 export type FeedLine = StoryLine & {
   speaker?:string; person?:string; relation?:string; question?:string;
   kind?:Caption["kind"]|"判定"|"决策"|"转场"; sight?:Sight;
-  room?:string; split?:boolean;
+  room?:string; split?:boolean; image?:string;
   chapter?:string; check?:CheckSpec; transition?:Transition;
 };
 const important = new Set(["InterventionUsed","CharacterDied","CharacterRevived","ItemGranted",
@@ -122,6 +122,7 @@ export function conversation(view:UiView) {
     const room=c.room;
     const split=c.split || view.world_id==="闹鬼屋" && (room==="朝南客厅" || room==="北楼梯");
     const line:FeedLine={key:c.key,round:c.round,tone:e.event_type,text:c.text,kind:c.kind,speaker:c.speaker};
+    if(c.image)line.image=c.image;
     // 单线世界同样携带场景名：视觉小说分镜按场景切换开新段。
     // 平行世界保留原始 id 供分栏逻辑使用。
     if(room){
@@ -215,6 +216,7 @@ export function makeFeed(view:UiView,channel:Channel,narrate:(v:UiView,e:EventEn
         if(!crossing||crossing.to!==to||crossing.from!==from||crossing.row.round!==e.round_id||
             crossing.row!==out[out.length-1]){
           crossing={from,to,who:new Set(),row:{...entry,kind:"转场",text:"",speaker:"",chapter,
+            image:text(p.scene_image_key)||undefined,
             room:toName,transition:{from:fromName,to:toName,detail}}};
           out.push(crossing.row);
         }
@@ -229,7 +231,7 @@ export function makeFeed(view:UiView,channel:Channel,narrate:(v:UiView,e:EventEn
       // Compress one party crossing the same door. Never infer unobserved actors.
       if(!crossing||crossing.to!==to||crossing.from!==from||crossing.row.round!==e.round_id||
           crossing.row!==out[out.length-1]){
-        crossing={from,to,who:new Set(),row:{...entry,text:""}};
+        crossing={from,to,who:new Set(),row:{...entry,text:"",image:text(p.scene_image_key)||undefined}};
         out.push(crossing.row);
       }
       crossing.who.add(who);

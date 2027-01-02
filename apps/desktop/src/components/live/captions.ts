@@ -24,6 +24,7 @@ export type Caption = {
   transcript?: Caption;
   reading?: string;
   voice?: "旁白"|"线索";
+  image?: string;
 };
 
 export type VoicePort = {
@@ -282,7 +283,7 @@ export function captionsFor(view:UiView): Caption[] {
         parallel && narrative && authored(e) && clean(p.beat_id)
         ? caseVoice(text,title)
         : {reading:reading===text?undefined:reading,voice:narrative && pureNarration(reading,title) ? "旁白" as const : undefined};
-      if (text) result.push({...base,kind:"旁白",speaker:"旁白",text,...voiced,beforeReply:!!raw});
+      if (text) result.push({...base,kind:"旁白",speaker:"旁白",text,image:clean(p.image_key)||undefined,...voiced,beforeReply:!!raw});
       if (raw){
         const reply=replyTo(e,room,speaker);
         const to=recipient(p.npc_to);

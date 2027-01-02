@@ -1,0 +1,68 @@
+{
+  "generator": "ComfyUI 0.41.0 (local ROCm)",
+  "checkpoint": "sd_xl_base_1.0.safetensors",
+  "sampler": "dpmpp_2m karras",
+  "steps": "25-30",
+  "size": [
+    1024,
+    640
+  ],
+  "images": {
+    "s01_station": {
+      "source_png": "mgs_glm_s01_station_00001_.png",
+      "seed": 410101
+    },
+    "s01_raiders": {
+      "source_png": "mgs_glm_s01_raiders_blade2_00001_.png",
+      "seed": 702
+    },
+    "s02_manor": {
+      "source_png": "mgs_glm_s02_manor_00001_.png",
+      "seed": 410102
+    },
+    "s03_church_square": {
+      "source_png": "mgs_glm_alt_s03_church_square_00001_.png",
+      "seed": 420104
+    },
+    "s04_morgue": {
+      "source_png": "mgs_glm_s04_morgue_00001_.png",
+      "seed": 410104
+    },
+    "s05_police": {
+      "source_png": "mgs_glm_alt_s05_police_00001_.png",
+      "seed": 420106
+    },
+    "s06_alley": {
+      "source_png": "mgs_glm_s06_alley_chalk_00001_.png",
+      "seed": 801
+    },
+    "s07_apartment": {
+      "source_png": "mgs_glm_s07_apartment_00001_.png",
+      "seed": 410107
+    },
+    "s08_restaurant": {
+      "source_png": "mgs_glm_alt_s08_restaurant_00001_.png",
+      "seed": 420109
+    },
+    "s09_camp": {
+      "source_png": "mgs_glm_s09_camp_00001_.png",
+      "seed": 410109
+    },
+    "s10_office": {
+      "source_png": "mgs_glm_s10_office_00001_.png",
+      "seed": 410110
+    },
+    "s11_dinner": {
+      "source_png": "mgs_glm_alt_s11_dinner_00001_.png",
+      "seed": 420112
+    },
+    "s12_plaza": {
+      "source_png": "mgs_glm_s12_plaza_00001_.png",
+      "seed": 410112
+    },
+    "s13_dawn": {
+      "source_png": "mgs_glm_s13_dawn_00001_.png",
+      "seed": 410113
+    }
+  }
+}

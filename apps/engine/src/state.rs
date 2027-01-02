@@ -539,12 +539,14 @@ impl EngineState {
             let from_name = from_scene.map(|s| s.name.clone()).unwrap_or_default();
             let to_name = to_scene.map(|s| s.name.clone()).unwrap_or_default();
             let chapter = to_scene.map(|s| s.chapter.clone()).unwrap_or_default();
+            let scene_image_key = to_scene.map(|s| s.image_key.clone()).unwrap_or_default();
             self.scene_by_character.insert(actor.to_string(), to.clone());
             events.push("WorldAdvanced", Some(actor), None,
                 serde_json::json!({
                     "scene_from": scene_id, "scene_to": to,
                     "scene_from_name": from_name, "scene_to_name": to_name,
                     "scene_chapter": chapter,
+                    "scene_image_key": scene_image_key,
                 }),
                 "public", "program", self.round, correlation_id, self.save_seq);
         }

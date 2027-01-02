@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { UiView } from "../../types";
 import { scenarioInfo } from "../../scenarioInfo";
 import { Icon, Dialog } from "../Interface";
 import type { FeedLine } from "./conversation";
 import { CheckRoll } from "./CheckRoll";
 import { OnTheScene } from "./OnTheScene";
+import { StoryPicture } from "./StoryPicture";
 import "./novel.css";
 
 const names=["#f7c784","#9bcaff","#83debc","#efac99","#cfbcfc","#ace3eb"];
@@ -69,6 +70,7 @@ function Words({row,view,pause,fresh}:{row:FeedLine;view:UiView;pause:()=>void;f
 type Props={view:UiView;rows:readonly FeedLine[];pause:()=>void;full?:boolean;fresh?:ReadonlySet<string>};
 export function Novel({view,rows,pause,full,fresh}:Props){
   const sections=useMemo(()=>chapters(view,rows),[view,rows]);
+  let lastIllustration="";
   return <>{sections.map((group,index)=>
     <li key={group.id} className="novel-section" data-location={group.room}>
       {(group.title||group.room)&& <div className={"novel-cut"+(group.multi?" is-parallel":"")}>
@@ -76,10 +78,17 @@ export function Novel({view,rows,pause,full,fresh}:Props){
         {group.room&&<span><Icon name="target" size={12}/>{group.room}</span>}
         <small>第 {group.entries[0].round} 回合</small>
       </div>}
-      {group.entries.map((row,i)=><div key={row.key} data-kind={row.kind} data-round={row.round}
-        className={"novel-paragraph"+(!full&&index===sections.length-1&&i===group.entries.length-1?" active-para":"")}>
-        <Words row={row} view={view} pause={pause} fresh={!!fresh?.has(row.key)}/>
-      </div>)}
+      {group.entries.map((row,i)=>{
+        const illustration=row.image&&row.image!==lastIllustration?row.image:"";
+        if(row.image)lastIllustration=row.image;
+        return <Fragment key={row.key}>
+          {illustration&&<StoryPicture image={illustration}/>}
+          <div data-kind={row.kind} data-round={row.round}
+            className={"novel-paragraph"+(!full&&index===sections.length-1&&i===group.entries.length-1?" active-para":"")}>
+            <Words row={row} view={view} pause={pause} fresh={!!fresh?.has(row.key)}/>
+          </div>
+        </Fragment>;
+      })}
     </li>)}</>;
 }
 

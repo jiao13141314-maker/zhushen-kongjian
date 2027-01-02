@@ -22,7 +22,7 @@ async function running(){
   try{res=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(2000)})}
   catch(e){if(e?.cause?.code==="ECONNREFUSED")return false;throw Error("本机游戏端口正忙，请稍后再试。")}
   const html=await res.text();
-  if(res.status!==200||survival!==html.includes('name="mgs-revision" content="survival"')||revised!==html.includes('name="mgs-revision" content="sol-r1"')||!html.includes('name="mgs-edition" content="v0.17.1"')||
+  if(res.status!==200||survival!==html.includes('name="mgs-revision" content="survival"')||revised!==html.includes('name="mgs-revision" content="sol-r1"')||!html.includes('name="mgs-edition" content="v0.17.2"')||
       !html.includes('name="mgs-roles" content="'+profile+'"'))throw Error("该端口已有其他程序，请保留原窗口，检查游戏版本。");
   return true;
 }

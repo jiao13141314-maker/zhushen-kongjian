@@ -251,6 +251,12 @@ pub struct Scene {
     /// 章节名（可选）：一个场景即一章，转场时随事件交给前端做章节切换提示。
     #[serde(default)]
     pub chapter: String,
+    /// 可选：把这一场景关联到一张剧情插图（前端用 key 查图）。
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub image_key: String,
+    /// 可选：画面提示（给作者/生图用，不参与玩法）。
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub image_hint: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

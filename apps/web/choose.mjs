@@ -1,4 +1,4 @@
-// v0.17.1 single entry: ask 本地版 / Sol 版, start the chosen profile on its
+// v0.17.2 single entry: ask 本地版 / Sol 版, start the chosen profile on its
 // own port and continue to the new party / per-character API setup page.
 import http from "node:http";
 import { spawn } from "node:child_process";
@@ -27,7 +27,7 @@ function page(error = "") {
     </a>`).join("");
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>主神空间 v0.17.1</title>
+<title>主神空间 v0.17.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d1118;color:#f4ead8;font-family:"Microsoft YaHei",system-ui,sans-serif}
 main{width:min(880px,94vw);padding:38px 26px}h1{margin:0 0 6px;font-size:34px;color:#e8bd78;letter-spacing:2px}
@@ -37,7 +37,7 @@ main{width:min(880px,94vw);padding:38px 26px}h1{margin:0 0 6px;font-size:34px;co
 .card strong{display:block;font-size:24px;margin:12px 0 10px}.card p{min-height:72px;color:#aab4c3;line-height:1.65}.card b{color:#e8bd78}
 .sol{background:#1b1820}.err{color:#ffb4a8;white-space:pre-wrap}footer{margin-top:20px;color:#758090;font-size:12px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}}
-</style></head><body><main><h1>主神空间 <small style="font-size:16px;color:#758090">v0.17.1</small></h1>
+</style></head><body><main><h1>主神空间 <small style="font-size:16px;color:#758090">v0.17.2</small></h1>
 <p class="lead">先进入「开局编队」选人数、随机/捏人；可以在每位队员和旁白处单独配置 API，不配的走本地策略。</p>
 ${error ? `<div class="err">${error.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}</div>` : ""}
 <div class="grid">${cards}</div>
@@ -51,7 +51,7 @@ async function isReady(mode) {
     });
     if (res.status !== 200) return false;
     const html = await res.text();
-    return html.includes('name="mgs-edition" content="v0.17.1"') &&
+    return html.includes('name="mgs-edition" content="v0.17.2"') &&
       html.includes('name="mgs-roles" content="' + (mode === "sol" ? "codex-sol" : "local") + '"');
   } catch { return false; }
 }
@@ -111,7 +111,7 @@ server.on("error", error => {
   process.exitCode = 1;
 });
 server.listen(gatePort, "127.0.0.1", () => {
-  console.log(`主神空间 v0.17.1 入口  ${gateUrl}`);
+  console.log(`主神空间 v0.17.2 入口  ${gateUrl}`);
   console.log("正在进入 Sol / AI 编队入口。保留此窗口；关闭它即停止。");
   if (!noOpen && process.platform === "win32") {
     const open = spawn("explorer.exe", [gateUrl], { windowsHide: true, detached: true, stdio: "ignore" });

@@ -96,6 +96,9 @@ pub struct KeeperBeat {
     pub memory_key: String,
     #[serde(default)]
     pub chapter: String,
+    /// 可选：该剧情拍的插图 key；进入 KeeperBeatPlayed 事件供前端展示。
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub image_key: String,
     pub beat_id: String,
     pub title: String,
     /// 全部成立才进入候选；支持 objective:/clue:/item:/fact:/enemy_defeated:/
@@ -668,6 +671,7 @@ pub fn apply_choice(
         "narration": narration,
         "source": if from_ai { "ai" } else { "script_fallback" }
     });
+    if !beat.image_key.is_empty() { payload["image_key"] = json!(beat.image_key); }
     // 本地事件写入事发房间。队员在别处时，不能补听 NPC 的话。
     // 未注明场景的全队广播保留全局可听性。
     let scene = beat.trigger.iter().find_map(|c| c.strip_prefix("at_scene:")).or_else(|| {
@@ -736,6 +740,7 @@ pub(crate) fn play_epilogue(state: &mut EngineState, events: &mut EventBuilder) 
         "narration": beat.fallback_narration,
         "source": "script_fallback"
     });
+    if !beat.image_key.is_empty() { payload["image_key"] = json!(beat.image_key); }
     if let Some(npc) = &beat.npc {
         npc.speak(state, &mut payload);
     }

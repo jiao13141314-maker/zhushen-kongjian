@@ -74,3 +74,13 @@ dialog.novel-dialog .dialog-body{gap:0;overflow:hidden;padding:0;max-height:91dv
 /* 行动决定、天赋生效等机制附注：弱化显示，不抢正文 */
 .novel-roll p.novel-meta{font-size:.8em;color:#88a2af;letter-spacing:.02em;margin:.28em 0;line-height:1.7}
 @media(prefers-reduced-motion:reduce){.novel-roll .novel-transit{animation:none}}
+
+
+/* Story illustrations (scene / KeeperBeatPlayed image_key), inserted into the text timeline. */
+.novel-roll .novel-illustration{
+  margin:1.05em 0 .8em;padding:0;border:1px solid #6e5c3e80;border-radius:12px;overflow:hidden;
+  background:#0b161d;box-shadow:0 12px 32px #00000038;
+}
+.novel-roll .novel-illustration img{display:block;width:100%;height:auto;aspect-ratio:8 / 5;object-fit:cover;user-select:none}
+.story-feed.full-novel .novel-illustration{margin-top:1.4em}
+@media(max-width:580px){.novel-roll .novel-illustration{border-radius:8px;margin:.8em 0 .6em}}
